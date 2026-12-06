@@ -2,6 +2,10 @@
 
 Srotosshini's portfolio: a shelf of handmade shoebox dioramas. Vite, Three.js, plain JavaScript.
 
+This is the **low-poly version**: the same shelf, with every box as a little 3D model whose light is worked out ahead of time. Open `poly.html` to see it. The hand-drawn version lives in [portfolio-2026](https://github.com/Srotosshini/portfolio-2026).
+
+After changing a model in `src/poly/scenes/`, bake its light again: `node tools/bake.mjs <box>` (add `--quick` for a rough pass).
+
 Everything on screen right now is a **placeholder**. The site is built so that the real artwork goes in by dropping files into `public/` with the right name. No code changes.
 
 ## Run it

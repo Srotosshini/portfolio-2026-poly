@@ -86,7 +86,7 @@ export default defineConfig({
     // three.js alone is most of the main bundle (about 160 kB once gzipped), so the default 500 kB warning always fires
     chunkSizeWarningLimit: 800,
     rolldownOptions: {
-      input: { index: resolve(root, 'index.html'), list: resolve(root, 'list.html') },
+      input: { index: resolve(root, 'index.html'), list: resolve(root, 'list.html'), poly: resolve(root, 'poly.html') },
     },
   },
 })

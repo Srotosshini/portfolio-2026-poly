@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Low-poly try-out</title>
+    <link rel="stylesheet" href="/src/styles/site.css" />
+    <!--shoebox:head-->
+    <style>
+      /* Fraunces for whatever is printed or engraved; Shantell Sans for what is
+         handwritten, until their own handwriting font (fonts/hand) exists. */
+      @font-face {
+        font-family: 'Shelf Print';
+        src: url('/fonts/fraunces.woff2') format('woff2');
+        font-weight: 400 800;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Shelf Hand';
+        src: url('/fonts/shantell-sans.woff2') format('woff2');
+        font-weight: 400 700;
+        font-display: block;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      /* the buttons laid over things you can press (see live.js) */
+      .spots {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .spot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      .spot:focus-visible {
+        outline: 2px solid #fff6e6;
+        outline-offset: 2px;
+      }
+      /* only the picture: ?bare, or one thing by itself */
+      .is-bare > :not(canvas, .spots, #card, #back) {
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="shelf-page" data-place="shelf">
+    <canvas id="scene"></canvas>
+    <header class="masthead"><h1 class="hand">{{name}}</h1></header>
+    <a class="index-card hand" href="list.html">{{list}}</a>
+    <!--shoebox:note-->
+    <script type="module" src="/src/poly/main.js"></script>
+  </body>
+</html>

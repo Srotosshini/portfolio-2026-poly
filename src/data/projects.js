@@ -238,6 +238,19 @@ export const projects = [
 // one is and which game it comes from (while the claw holds it up, the
 // machine's little screen plays that game's clip and shows its title).
 // A drawing of her own goes in drawings/plush-<id>.png.
+// Mini game collections: the game cases on the spinning rack in the games box.
+// TODO: give each its real name and colours, and add or remove as many as you
+// like (the rack fills its shelves by repeating them, like copies in a shop).
+// Pressing the rack opens a collection's page, made like a project's: it can
+// have a pitch, tools, a clip, a build to play, process pictures and links too.
+//   look: [cover, lettering]
+export const minis = [
+  { id: 'minis-1', title: 'Mini games vol. 1', look: ['#ff7aa8', '#2b2f6b'], pitch: 'TODO: what is in this collection' },
+  { id: 'minis-2', title: 'Mini games vol. 2', look: ['#3fd1c1', '#1d2a4a'], pitch: 'TODO: what is in this collection' },
+  { id: 'minis-3', title: 'Mini games vol. 3', look: ['#ffd24a', '#3a2a5a'], pitch: 'TODO: what is in this collection' },
+  { id: 'minis-4', title: 'Mini games vol. 4', look: ['#8b97e8', '#fff3e2'], pitch: 'TODO: what is in this collection' },
+]
+
 export const plushies = [
   { id: 'raccoon', game: 'snikisnak' },
   { id: 'chameleon', game: 'snikisnak' },
