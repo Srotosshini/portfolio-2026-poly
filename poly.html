@@ -57,8 +57,30 @@
         outline: 2px solid #fff6e6;
         outline-offset: 2px;
       }
+      /* a box opened on the shelf: the way back, where the card's own would be */
+      #to-shelf {
+        position: fixed;
+        z-index: 5;
+        top: 4.1rem;
+        left: 1.25rem;
+      }
+      @media (max-width: 640px) {
+        #to-shelf {
+          top: 3.4rem;
+        }
+      }
+      /* (the note and the list card step aside while a box is open) */
+      body[data-open] .sticky-note,
+      body[data-open] .index-card {
+        opacity: 0;
+        visibility: hidden; /* (the keyboard skips them too) */
+      }
+      .sticky-note,
+      .index-card {
+        transition: opacity 0.4s, visibility 0.4s, transform 0.25s steps(3, end);
+      }
       /* only the picture: ?bare, or one thing by itself */
-      .is-bare > :not(canvas, .spots, #card, #back) {
+      .is-bare > :not(canvas, .spots, #card, #back, #to-shelf) {
         display: none;
       }
     </style>

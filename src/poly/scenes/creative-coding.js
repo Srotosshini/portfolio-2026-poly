@@ -7,6 +7,7 @@ import { cell } from '../layout.js'
 import { planks } from '../parts.js'
 import { fit, letter } from '../type.js'
 import { cardsOf, chaseOf, pack, slab } from '../cards.js'
+import { packs } from '../packs.js'
 import { boxes } from '../../data/projects.js'
 import { sets as SETS } from '../../data/sets.js'
 import { sketches, words } from '../../data/sketches.js'
@@ -248,26 +249,29 @@ function binder(m) {
 
 // ------------------------------------------------------------------------ it moves
 // One after another, from the first semester up: its glass comes up, the pack
-// hops and turns right round, and the glass comes down again.
+// hops and turns right round, and the glass comes down again. Press one and it
+// opens (packs.js).
 const LOOP = 8.25, FIRST = 0.4, NEXT = 0.9
 const LIFT = 0.17
 
-export function play({ parts }) {
-  const list = sets.map((_, i) => ({ pack: parts['pack-' + i], glass: parts['glass-' + i], lid: parts['lid-' + i], y: parts['pack-' + i].position.y, cy: parts['glass-' + i].position.y }))
-  const sign = parts.sign
-  return (time) => {
-    const t = time % LOOP
-    list.forEach((o, i) => {
-      const s = t - FIRST - i * NEXT
-      const up = smooth(0, 0.35, s) * (1 - smooth(1.15, 1.5, s))
-      o.glass.position.y = o.lid.position.y = o.cy + LIFT * up
-      const k = Math.max(0, Math.min(1, (s - 0.32) / 0.85))
-      o.pack.position.y = o.y + Math.sin(Math.PI * k) * 0.12
-      o.pack.rotation.y = Math.PI * 2 * smooth(0, 1, k)
-      // (it lands with a little squash)
-      const land = s > 1.17 && s < 1.4 ? Math.sin(((s - 1.17) / 0.23) * Math.PI) : 0
-      o.pack.scale.set(1 + 0.04 * land, 1 - 0.06 * land, 1)
-    })
-    sign.rotation.z = Math.sin(time * 0.9) * 0.012
+export function play(built) {
+  const { parts } = built
+  const cases = sets.map((set, i) => ({ set, pack: parts['pack-' + i], glass: parts['glass-' + i], lid: parts['lid-' + i], w: packW(i), h: packH(i), deep: CASE.d, tall: caseH(i) }))
+  let t = 0
+  const idle = (i) => {
+    const s = t - FIRST - i * NEXT
+    const k = Math.max(0, Math.min(1, (s - 0.32) / 0.85))
+    // (it lands with a little squash)
+    const land = s > 1.17 && s < 1.4 ? Math.sin(((s - 1.17) / 0.23) * Math.PI) : 0
+    return { up: LIFT * smooth(0, 0.35, s) * (1 - smooth(1.15, 1.5, s)), hop: Math.sin(Math.PI * k) * 0.12, spin: Math.PI * 2 * smooth(0, 1, k), sx: 1 + 0.04 * land, sy: 1 - 0.06 * land }
+  }
+  const { tick, spots } = packs(built, cases, idle)
+  return {
+    tick(time) {
+      t = time % LOOP
+      tick(time)
+      parts.sign.rotation.z = Math.sin(time * 0.9) * 0.012
+    },
+    spots,
   }
 }

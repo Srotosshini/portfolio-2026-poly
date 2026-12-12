@@ -6,6 +6,7 @@ import files from 'virtual:public-files'
 import { photoList, renderPhoto, renderProject } from '../lib/pages.js'
 import { site } from '../data/projects.js'
 import { words as market } from '../data/design.js'
+import { words as cards } from '../data/sketches.js'
 
 export const base = import.meta.env.BASE_URL
 // the photos for the reel room: what is in public/photos, or stand-ins
@@ -71,12 +72,32 @@ export const photo = (p, o) => show(renderPhoto(p, { list: photos, base }), o)
 // one stall of the Christmas market: `o` as for show()
 export const stall = (s, o) => show(renderStall(s), o)
 
+// one of her sketches, a card out of a pack: `o` as for show(), and whether it
+// is the first or last of its pack, or the chase card
+export const sketch = (s, o) => show(renderSketch(s, o), o)
+
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const todo = (t) => typeof t === 'string' && t.startsWith('TODO')
 const say = (t) => (!t || (todo(t) && !site.placeholders) ? '' : esc(t))
 function picture(file, alt = '') {
   if (file && files.includes(file)) return `<img src="${base}${esc(file)}" alt="${esc(todo(alt) ? '' : alt)}" loading="lazy" decoding="async">`
   return site.placeholders && file ? `<p class="todo slot">${esc(alt || 'a picture')} <code>public/${esc(file)}</code></p>` : ''
+}
+function renderSketch(s, { first, last, chase } = {}) {
+  const L = site.labels
+  const out = [`<h2 class="hand title" id="title-${esc(s.slug)}" tabindex="-1">${esc(s.title)}</h2>`]
+  out.push(`<p class="sketch-date">${esc(s.date)}${chase ? ` · ${esc(cards.chase)}` : ''}</p>`)
+  if (say(s.oneLiner)) out.push(`<p class="pitch">${say(s.oneLiner)}</p>`)
+  if (files.includes(s.video)) out.push(`<video class="sketch-loop" src="${base}${esc(s.video)}" ${files.includes(s.poster) ? `poster="${base}${esc(s.poster)}"` : ''} controls muted loop playsinline preload="metadata"></video>`)
+  else out.push(picture(s.poster, s.title))
+  const facts = [[cards.vibe, say(s.vibe)], [cards.uses, s.uses.map((u) => esc(cards.names[u] ?? u)).join(', ')], [cards.learned, say(s.learned)]].filter(([, t]) => t)
+  if (facts.length) out.push(`<dl class="facts">${facts.map(([k, t]) => `<div><dt>${esc(k)}</dt><dd>${t}</dd></div>`).join('')}</dl>`)
+  for (const p of s.process) out.push(picture(p.src, p.alt))
+  const needs = s.uses.map((u) => cards.needs[u]).find(Boolean)
+  if (s.editorUrl) out.push(`<p><a class="button hand" href="${esc(s.editorUrl)}" target="_blank" rel="noopener">${esc(cards.tryIt)}</a>${needs ? ` <span class="note">${esc(needs)}</span>` : ''}</p>`)
+  const turn = [!first && `<a class="button hand" rel="prev" href="#">${esc(L.previous)}</a>`, !last && `<a class="button hand" rel="next" href="#">${esc(L.next)}</a>`].filter(Boolean)
+  if (turn.length) out.push(`<p class="turn">${turn.join(' ')}</p>`)
+  return out.join('\n')
 }
 function renderStall(s) {
   const out = [`<h2 class="hand title" id="title-${esc(s.slug)}" tabindex="-1">${esc(s.title)}</h2>`]

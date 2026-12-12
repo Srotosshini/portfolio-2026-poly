@@ -2,10 +2,11 @@
 // own (?room=about). Its light was worked out beforehand, so it runs smoothly.
 import * as THREE from 'three'
 import { Model, Atlas, lerp } from './kit.js'
-import { SCALE, cells, place } from './layout.js'
+import { SCALE, cells, cell, place } from './layout.js'
 import { aimWindow, assemble, shared } from './look.js'
 import * as card from './card.js'
 import { FLOOR, VIEW, SUN } from './scenes/delivery.js'
+import { site, boxes } from '../data/projects.js'
 
 const q = new URLSearchParams(location.search)
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
@@ -27,6 +28,7 @@ await Promise.all([document.fonts.load('600 40px "Shelf Hand"'), document.fonts.
 // ---- the models, and the light on them
 const scenes = import.meta.glob('./scenes/*.js')
 let corners = 0, modelMs = 0
+const made = {} // what show() has built, by name
 const players = [] // what moves in each box: called with the time, in seconds
 async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   const module = await scenes[`./scenes/${name}.js`]()
@@ -47,6 +49,7 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   built.only = !!room // the one box on the page
   built.look = looker(built.group) // so it can have the camera come in close
   built.camera = camera // (so a cat can look at where you point)
+  made[name] = built
   const moves = module.play?.(built)
   if (typeof moves === 'function') players.push((built.tick = moves))
   else if (moves) {
@@ -131,35 +134,156 @@ addEventListener('pointercancel', letGo)
 // ---- a box can ask the camera to come in close on something, and let it go:
 //   built.look([x, y, z], size)  its middle, in the box's own terms, and how
 //                                high a piece of it to see
+//   built.look([x, y, z], size, back)  the same, with a way back of its own: the
+//                                tape and Escape call back() (a page has the card's)
 //   built.look(null)             back out again
 // While the paper card is open, what it looks at moves left, out from under it.
+// Two of them can be wanted at once: a box opened on the shelf (box), and
+// something in it a box asked for (item); the item wins, and when it is let go
+// the camera goes back to the box, not all the way out.
 const close = {
   k: 0, // 0 out, 1 in
   aside: 0, // how far left, as a share of the view
-  at: new THREE.Vector3(),
+  above: 0, // or how far up, where the card comes in from below (an upright screen)
+  at: new THREE.Vector3(), // (where it is looking now, eased toward what is wanted)
   size: 1,
-  want: false,
+  item: null, // { at, size }
+  box: null, // the cell of the box that is open
+  inBox: 0, // how far into the open box the eye has come, 0 to 1
   eased: 0,
+  boxed: 0,
+  goal() {
+    if (this.item) return this.item
+    if (!this.box) return null
+    const c = this.box
+    // all of the box, with a little of the shelf round it
+    return { at: new THREE.Vector3(c.x, c.y + c.out.h / 2 + 0.12, 0), size: Math.max(c.out.h * 1.32, (c.out.w * 1.14) / camera.aspect) }
+  },
   ease(dt) {
-    this.eased += ((this.want ? 1 : 0) - this.eased) * (1 - Math.exp(-dt * 3.2))
+    const g = this.goal(), f = 1 - Math.exp(-dt * 3.2)
+    this.eased += ((g ? 1 : 0) - this.eased) * f
     this.k = this.eased < 0.0005 ? 0 : this.eased * this.eased * (3 - 2 * this.eased)
-    this.aside += ((card.isOpen() ? 0.2 : 0) - this.aside) * (1 - Math.exp(-dt * 4))
+    if (g) {
+      // (from all the way out it starts where it is going; from one close-up to another it glides)
+      if (this.eased < 0.02) this.at.copy(g.at), (this.size = g.size)
+      else this.at.lerp(g.at, f * 1.3), (this.size *= Math.pow(g.size / this.size, f * 1.3))
+    }
+    this.boxed += ((this.box ? 1 : 0) - this.boxed) * f
+    this.inBox = this.boxed < 0.0005 ? 0 : this.boxed * this.boxed * (3 - 2 * this.boxed)
+    const upright = camera.aspect <= 1, g2 = 1 - Math.exp(-dt * 4)
+    this.aside += ((card.isOpen() && !upright ? 0.2 : 0) - this.aside) * g2
+    this.above += ((card.isOpen() && upright ? 0.26 : 0) - this.above) * g2
   },
 }
 function looker(group) {
-  return (p, size = 1) => {
-    if (!p) return void (close.want = false)
+  return (p, size = 1, back = null) => {
+    if (!p) return void (close.item = null)
     group.updateMatrixWorld(true)
-    close.at.set(...p).applyMatrix4(group.matrixWorld)
-    close.size = size * new THREE.Vector3().setFromMatrixScale(group.matrixWorld).y
-    close.want = true
+    const at = new THREE.Vector3(...p).applyMatrix4(group.matrixWorld)
+    close.item = { at, size: size * new THREE.Vector3().setFromMatrixScale(group.matrixWorld).y, back }
+  }
+}
+
+// ---- opening a box on the shelf: press it and the camera comes in to it, and
+// what is in it can be pressed; the tape, Escape, a press on the shelf round it
+// or the browser's back button put it back.
+const toShelf = Object.assign(document.createElement('button'), { id: 'to-shelf', type: 'button', className: 'tape-button hand', hidden: true })
+document.body.append(toShelf)
+let hovered = null // the box the pointer is on, from the shelf
+let pushed = false // whether opening it put a step in the browser's history (or it was opened by its address)
+function openBox(id, { push = true } = {}) {
+  const c = cell(id)
+  if (!c || close.box === c) return
+  card.close()
+  close.item?.back?.()
+  close.item = null
+  close.box = c
+  hovered = null
+  document.body.dataset.open = id
+  if (push) history.pushState({ box: id }, '', '#' + id)
+  pushed = push
+  // (the keyboard goes on into the box: its first button, once there is one)
+  setTimeout(() => pressable.find((p) => p.name === id && !p.b.hidden)?.b.focus({ preventScroll: true }), 700)
+}
+function closeBox({ pop = false } = {}) {
+  if (!close.box) return
+  const id = close.box.id
+  card.close()
+  close.item?.back?.()
+  close.item = null
+  close.box = null
+  delete document.body.dataset.open
+  // (back a step if opening it took one; if it came by its address, just drop that)
+  if (!pop && pushed) history.back()
+  else if (!pop) history.replaceState(null, '', location.pathname + location.search)
+  pushed = false
+  setTimeout(() => pressable.find((p) => p.name === 'door' && p.spot.id === id)?.b.focus({ preventScroll: true }), 50)
+}
+// one step back: out of what is open in the box, or out of the box
+const stepBack = () => (close.item?.back ? close.item.back() : closeBox())
+toShelf.addEventListener('click', stepBack)
+addEventListener('popstate', () => {
+  const id = location.hash.slice(1)
+  if (cell(id)) openBox(id, { push: false })
+  else closeBox({ pop: true })
+})
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !card.isOpen() && (close.item?.back || (close.box && !close.item))) stepBack()
+})
+// where on the screen eight points are (a box's own, or the world's)
+function onScreen(corners, group) {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const c of corners) {
+    corner.copy(c).applyMatrix4(group.matrixWorld).project(camera)
+    const x = (corner.x + 1) * 0.5 * innerWidth, y = (1 - corner.y) * 0.5 * innerHeight
+    ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
+  }
+  return [x0, y0, x1, y1]
+}
+const front = (c) => [-1, 1].flatMap((sx) => [0, 1].flatMap((sy) => [0, 0.12].map((z) => v3([c.x + (sx * c.out.w) / 2, c.y + sy * c.out.h, z]))))
+// a press round the open box: back out to the shelf
+// (the canvas lets presses through, so they land on the page itself)
+addEventListener('click', (e) => {
+  if (e.target !== document.body && e.target !== document.documentElement && e.target !== canvas) return
+  if (card.isOpen()) return
+  if (close.item?.back) return stepBack()
+  if (!close.box || close.item || close.inBox < 0.9) return
+  const [x0, y0, x1, y1] = onScreen(front(close.box), scene)
+  if (e.clientX < x0 || e.clientX > x1 || e.clientY < y0 || e.clientY > y1) closeBox()
+})
+// each box on the shelf, as a button of its own (the boxes slide out a little to the pointer)
+function doors(world) {
+  for (const c of cells) {
+    if (!made[c.id]) continue
+    const label = boxes.find((b) => b.id === c.id)?.label ?? c.id
+    press(world, { id: c.id, label: `${label}: open the box`, corners: front(c).map((p) => p.toArray()), hover: (on) => (hovered = on ? c.id : hovered === c.id ? null : hovered), press: () => openBox(c.id) }, 'door')
+  }
+  const id = location.hash.slice(1)
+  if (cell(id) && made[id]) {
+    openBox(id, { push: false })
+  }
+}
+const pulled = {}
+function slideBoxes(dt) {
+  for (const c of cells) {
+    const g = made[c.id]?.group
+    if (!g) continue
+    const want = hovered === c.id && !close.box ? 1 : 0
+    pulled[c.id] = (pulled[c.id] ?? 0) + (want - (pulled[c.id] ?? 0)) * (1 - Math.exp(-dt * 12))
+    g.position.z = 0.16 * pulled[c.id]
+    g.position.y = place(c)[1] + 0.03 * pulled[c.id]
   }
 }
 
 const corner = new THREE.Vector3()
 function placeButtons() {
   for (const { b, group, spot, name, corners: still } of pressable) {
-    const shown = unpacking === (name === 'delivery') && (spot.visible ? !!spot.visible() : true)
+    let shown = unpacking === (name === 'delivery') && (spot.visible ? !!spot.visible() : true)
+    if (!room && shown) {
+      if (name === 'door') shown = !close.box && ready
+      else if (name === 'shelf') shown = !close.box
+      else shown = close.box?.id === name && close.inBox > 0.6
+    }
     if (b.hidden === shown) b.hidden = !shown
     if (!shown) continue
     const corners = still ?? spot.corners()
@@ -201,13 +325,20 @@ const field = { ...SHELF.field }, eye = { ...SHELF.eye } // (where they are now:
 let jolt = () => 0 // how hard the camera shakes (when the delivery bursts open)
 function throughWindow() {
   // (coming in close on something a box asked for: a smaller window round it)
-  const ht = close.size, wt = ht * camera.aspect
-  let f = close.k > 0 ? { x: lerp(field.x, close.at.x + wt * close.aside, close.k), y: lerp(field.y, close.at.y, close.k), w: lerp(field.w, wt, close.k), h: lerp(field.h, ht, close.k) } : field
+  // (in an open box the eye comes nearer too, so you see into it, and round it as the pointer moves)
+  const ez = lerp(eye.z, Math.max(7, (close.box ? close.goal()?.size ?? 4 : close.size) * 2.5), close.inBox)
+  // (and over towards it, though not all the way: its side still shows a little)
+  const ex = lerp(eye.x, close.at.x, close.inBox * 0.65) + px * num('sway', 3) * (1 - close.k * 0.75), ey = lerp(eye.y, close.at.y + 0.6, close.inBox * 0.65) - py * 1.3 * (1 - close.k * 0.75)
+  // (what is looked at, as it is seen from there on the window: z = 0)
+  const s = ez / Math.max(0.5, ez - close.at.z)
+  const ht = close.size * s, wt = ht * camera.aspect
+  const cx = ex + (close.at.x - ex) * s, cy = ey + (close.at.y - ey) * s
+  let f = close.k > 0 ? { x: lerp(field.x, cx + wt * close.aside, close.k), y: lerp(field.y, cy - ht * close.above, close.k), w: lerp(field.w, wt, close.k), h: lerp(field.h, ht, close.k) } : field
   const j = jolt(), at = performance.now() / 1000
   const [jx, jy] = j > 0.01 ? [Math.sin(at * 71) * j * 0.09, Math.cos(at * 57) * j * 0.07] : [0, 0]
   if (jx) f = { ...f, x: f.x + jx, y: f.y + jy }
   const h = Math.max(f.h, f.w / camera.aspect), w = h * camera.aspect
-  camera.position.set(eye.x + jx + px * num('sway', 3) * (1 - close.k * 0.8), eye.y + jy - py * 1.3 * (1 - close.k * 0.8), eye.z)
+  camera.position.set(ex + jx, ey + jy, ez)
   const k = camera.near / camera.position.z
   const [l, r] = [f.x - w / 2, f.x + w / 2].map((x) => (x - camera.position.x) * k)
   const [t, b] = [f.y + h / 2, f.y - h / 2].map((y) => (y - camera.position.y) * k)
@@ -243,6 +374,10 @@ function frame(now) {
   shared.uTime.value = time
   for (const p of players) p(time)
   close.ease(dt)
+  if (!room) slideBoxes(dt)
+  const way = card.isOpen() ? null : close.item?.back ? (site.ui?.toRoom ?? 'back to the box') : close.box ? (site.ui?.toShelf ?? 'back to the shelf') : null
+  if (toShelf.hidden === !!way) toShelf.hidden = !way
+  if (way && toShelf.textContent !== way) toShelf.textContent = way
   if (room) around()
   else throughWindow()
   renderer.render(scene, camera)
@@ -277,9 +412,10 @@ if (room) {
   const world = new THREE.Group() // the shelf and every box on it, so they can come out of the delivery together
   scene.add(world)
   if (!unbox) {
-    const made = await Promise.all(list.map((a) => show(a[0], a[1], a[2], a[3], world)))
+    await Promise.all(list.map((a) => show(a[0], a[1], a[2], a[3], world)))
     aimWindow(...shelfAim)
     ready = true
+    doors(world)
     settle()
     renderer.setAnimationLoop(frame)
   } else await unpack(list, world)
@@ -411,6 +547,7 @@ async function unpack(list, world) {
   jolt = () => 0
   settle()
   for (let i = pressable.length - 1; i >= 0; i--) if (pressable[i].name === 'delivery') pressable[i].b.remove(), pressable.splice(i, 1)
+  doors(world)
   setTimeout(() => {
     scene.remove(box.group)
     players.splice(players.indexOf(box.tick), 1)
