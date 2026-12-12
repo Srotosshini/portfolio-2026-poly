@@ -23,7 +23,7 @@ export function build(m) {
   // (the gaps up the middle are kept clear: Pieni's way up and down)
   m.at([6.02, shelves[0], -1.2], { ry: 0.3 }, () => jar(m))
   m.at([5.92, shelves[2], -1.1], { ry: 0.5 }, () => roll(m))
-  m.at([-1.24, TOP, -0.63], { s: 0.86 }, () => ginger(m))
+  m.at([-1.3, TOP, -0.72], { s: CAT }, () => ginger(m))
   m.at([PARCEL.x, TOP, PARCEL.z], { s: CAT }, () => parcel(m))
   // on top, too: a trailing plant at the left end, a few books and a cactus
   m.at([-5.35, TOP, -1.35], {}, () => trailing(m))
@@ -38,13 +38,18 @@ export function build(m) {
       sag: [0, 0.3, 0.42, 0.36, 0.42, 0.36, 0.3, 0], gap: 0.4, r: 0.085, wire: '#3e5a46', c: BULBS, glow: 2.6, group: 2, power: 0.07, light: '#ffcf8a', halo: 0.3,
     }),
   )
-  for (const s of [-1, 1]) m.at([s * (OUT + 1.6), 5.35, WALL], {}, () => sconce(m))
+  m.at([OUT + 1.6, 5.35, WALL], {}, () => sconce(m))
+  // cat steps up the wall on the left: Pieni's way down from the top, and back
+  WALLSTEPS.forEach(([x, y], i) => m.at([x, y, WALL], {}, () => catStep(m, i)))
 }
 
 export const FLOOR_Y = -0.7 // where the bookcase stands
-export const CAT = 0.86 // how big the cats are
-export const PIENI_REST = [1.75, TOP, -0.6] // where she is made (and her light worked out)
-export const PARCEL = { x: 3.75, z: -0.72, w: 2.12 * CAT, h: 0.82 * CAT, d: 1.36 * CAT }
+export const CAT = 1.2 // how big the cats are
+export const PIENI_REST = [-4.6, FLOOR_Y, 2.1] // where she is made (and her light worked out): on the floor
+export const PARCEL = { x: 4.1, z: -0.86, w: 2.12 * CAT, h: 0.82 * CAT, d: 1.36 * CAT }
+// the cat steps: where the top of each one is, zigzagging down the left wall
+export const WALLSTEPS = [[-9.05, 8.5], [-11.25, 6.75], [-9.05, 5.0], [-11.25, 3.25], [-9.05, 1.5]]
+const FELT = ['#f4b8c6', '#bcd9c2', '#f7e3b5', '#c9d6f2', '#f4b8c6']
 const BULBS = ['#ffd27a', '#ff9fb8', '#9fd8ff', '#ffe9a6', '#b7f0b4']
 const RAIL = 2.35 // the rail along the wall, and the panels below it
 const PLASTER = '#fbeedd', SAGE = '#b9cfb7', TRIM = '#fff8ec'
@@ -100,6 +105,17 @@ function wall(m) {
     const [r0, r1] = [0.2 + i * 0.42, 0.62 + i * 0.42]
     m.lathe([[r1 + 0.02, 0.0], [r1, 0.03], [r0, 0.03]], { at: [0.4, FLOOR_Y, 2.4], s: [1, 1, 0.55], c, sides: 48 })
   })
+}
+
+// one cat step: a board on two brackets, with a felt pad on top
+function catStep(m, i) {
+  const wood = { c: '#e2b47e', r: 0.04, seg: 2, gloss: 0.35, grid: 0.25 }
+  m.box(2.3, 0.15, 1.22, { ...wood, at: [0, -0.15, 0.61] })
+  m.box(2.08, 0.04, 1.0, { at: [0, 0, 0.64], c: FELT[i % FELT.length], r: 0.02, seg: 1, gloss: 0.05, flat: true, chip: 0.02 })
+  for (const x of [-0.75, 0.75]) {
+    m.box(0.09, 0.62, 0.06, { at: [x, -0.77, 0.03], c: '#c99863', r: 0.02, seg: 1 })
+    m.tube([[x, -0.72, 0.06], [x, -0.42, 0.5], [x, -0.17, 0.95]], 0.035, { c: '#c99863', sides: 6, n: 4 })
+  }
 }
 
 // a lamp on the wall: a brass arm, and a pleated shade that glows
@@ -538,7 +554,7 @@ export function play(built) {
     })
   }
   // up on her back legs against the right side of the bookcase, scratching
-  const SCRATCH = { x: OUT + 0.52, y: FLOOR_Y, z: -1.05 }
+  const SCRATCH = { x: OUT + 0.6 * CAT, y: FLOOR_Y, z: -1.25 }
   let scratching = false
   const scratch = (time) => {
     scratching = true
@@ -563,13 +579,12 @@ export function play(built) {
   group.add(fly.mesh)
 
   // ---- the whole loop, for ever
-  const STEPS = [
-    { x: 0.4, y: TOP, z: -0.25 }, // the front of the top, by the gap below
-    { x: 0.0, y: shelves[2], z: -0.85 }, // the gap between photography and creative coding
-    { x: 1.65, y: shelves[1], z: -0.85 }, // between games and about
-    { x: 0.6, y: shelves[0], z: -0.85 }, // between design and research
-    { x: 1.1, y: FLOOR_Y, z: 1.3 }, // the floor
-  ]
+  // her way about: along the back of the top, and the cat steps on the wall
+  const ON_STEP = WALLSTEPS.map(([x, y]) => ({ x, y: y + 0.04, z: WALL + 0.64 }))
+  const TOP_BACK = { x: 2.45, y: TOP, z: -2.6 } // behind the books, by her box
+  const TOP_LEFT = { x: -6.25, y: TOP, z: -2.6 } // the left end of the top
+  const FLOOR_LEFT = { x: -9.3, y: FLOOR_Y, z: -0.8 } // under the last step
+  const look = (t) => ({ ...here(), yaw: pose.yaw, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) })
   Object.assign(pose, inTheBox()(0))
   show(pose, 0.016)
   const idle = (t) => [0.45 * Math.sin(t * 0.7) + 0.2 * Math.sin(t * 1.9), 0.12 * Math.sin(t * 0.43)]
@@ -580,27 +595,32 @@ export function play(built) {
       phase = 'sees a butterfly'
       fly.tease()
       await doing(2.6, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }))
-      // out after it, and down the shelf
+      // out of the box, along the back of the top, and down the steps after it
       phase = 'down'
       inBox = false
-      await hop(BOX, STEPS[0], { high: 0.9, time: 0.7, look: () => fly.at })
+      await hop(BOX, TOP_BACK, { high: 0.8, time: 0.6, look: () => fly.at })
       fly.down()
-      await doing(0.6, (t) => ({ ...here(), yaw: 0, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) }))
-      for (let i = 0; i + 1 < STEPS.length; i++) {
-        await hop(STEPS[i], STEPS[i + 1], { high: 0.35, time: 0.5 + Math.abs(STEPS[i].y - STEPS[i + 1].y) * 0.04, out: 1.0 })
-        if (i + 2 < STEPS.length) await doing(0.3, (t) => ({ ...here(), yaw: pose.yaw, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) }))
+      await doing(0.4, look)
+      await go(TOP_LEFT, { speed: 2.4 })
+      await doing(0.45, look)
+      let from = TOP_LEFT
+      for (const p of ON_STEP) {
+        await hop(from, p, { high: 0.35, time: 0.55 })
+        await doing(0.25, look)
+        from = p
       }
+      await hop(from, FLOOR_LEFT, { high: 0.3, time: 0.6 })
       // after it round the floor
       phase = 'chase'
       for (let n = 0; n < 4; n++) {
         const b = fly.land()
-        const stop = { x: b.x - Math.sign(b.x - pose.x || 1) * 1.15, y: FLOOR_Y, z: b.z + 0.1 }
-        await go(stop, { speed: 4.2, run: true, look: () => fly.at })
+        const stop = { x: b.x - Math.sign(b.x - pose.x || 1) * 1.6, y: FLOOR_Y, z: b.z + 0.1 }
+        await go(stop, { speed: 4.6, run: true, look: () => fly.at })
         // down low, a wiggle of the hips, and pounce
         const yaw = facing(pose, b)
         await doing(0.7, (t, k) => ({ ...stop, yaw, ...STAND, lift: -0.24, pitch: 0.2, flex: 0.1, flA: -0.5, flB: 1.1, frA: -0.5, frB: 1.1, blA: -0.8, blB: 1.6, brA: -0.8, brB: 1.6, roll: 0.12 * Math.sin(t * 28) * smooth01(k * 2), ...gaze(fly.at), ...tail('low', 0, 0.9) }))
         fly.startle()
-        await hop(pose, { x: b.x, y: FLOOR_Y, z: b.z }, { high: 0.6, time: 0.42, look: () => fly.at })
+        await hop(pose, { x: b.x, y: FLOOR_Y, z: b.z }, { high: 0.6, time: 0.45, look: () => fly.at })
         await wait(0.1)
       }
       // it is gone: she sits and watches it go
@@ -608,17 +628,23 @@ export function play(built) {
       fly.away()
       await doing(2.2, sitting(here(), pose.yaw, () => { const g = gaze(fly.at, -0.62); return [g.hy, g.hp - 0.55] }))
       // round to the right side of the bookcase, for a scratch
-      await path([{ x: OUT + 1.3, y: FLOOR_Y, z: 0.3 }, { x: SCRATCH.x + 0.35, y: FLOOR_Y, z: SCRATCH.z }], { speed: 1.7 })
+      await path([{ x: OUT + 1.6, y: FLOOR_Y, z: 0.5 }, { x: SCRATCH.x + 0.4, y: FLOOR_Y, z: SCRATCH.z }], { speed: 1.9 })
       await turn(-Math.PI / 2)
       phase = 'scratch'
       await scratch(3.4)
-      await doing(0.6, (t) => ({ ...SCRATCH, yaw: -Math.PI / 2, ...STAND, flex: -0.25, pitch: -0.1, flA: -0.6, frA: -0.6, blA: 0.4, brA: 0.4, hp: -0.35, ...tail('up', 0, 0.3) })) // (a stretch)
-      // back up the shelf, and into her box
+      await doing(0.7, (t) => ({ ...SCRATCH, x: SCRATCH.x + 0.7, yaw: -Math.PI / 2, ...STAND, flex: -0.25, pitch: -0.1, flA: -0.6, frA: -0.6, blA: 0.4, brA: 0.4, hp: -0.35, ...tail('up', 0, 0.3) })) // (a stretch)
+      // across the floor, up the steps, along the top, and into her box
       phase = 'up'
-      await path([{ x: OUT + 1.3, y: FLOOR_Y, z: 0.6 }, STEPS[4]], { speed: 1.7 })
-      for (let i = STEPS.length - 1; i > 0; i--) await hop(STEPS[i], STEPS[i - 1], { high: 0.5, time: 0.48 + Math.abs(STEPS[i].y - STEPS[i - 1].y) * 0.035, out: 1.0 })
-      await go({ x: 2.35, y: TOP, z: -0.45 }, { speed: 1.4 })
-      await hop(here(), BOX, { high: 0.8, time: 0.55 })
+      await path([{ x: OUT + 1.6, y: FLOOR_Y, z: 0.8 }, { x: -7.6, y: FLOOR_Y, z: 0.8 }, FLOOR_LEFT], { speed: 2.3 })
+      from = FLOOR_LEFT
+      for (const p of [...ON_STEP].reverse()) {
+        await hop(from, p, { high: 1.0, time: 0.6 })
+        await wait(0.2)
+        from = p
+      }
+      await hop(from, TOP_LEFT, { high: 1.0, time: 0.6 })
+      await go(TOP_BACK, { speed: 2.2 })
+      await hop(TOP_BACK, BOX, { high: 1.0, time: 0.6 })
       inBox = true
       phase = 'box'
       await doing(4 + rand() * 4, inTheBox(idle))
@@ -763,7 +789,7 @@ function butterfly() {
       speed = 2.2
     },
     down() {
-      mode = 'hover', home.set(0.9, FLOOR_Y + 1.1, 2.2), speed = 2.6
+      mode = 'hover', home.set(-8.4, 6.0, -0.6), speed = 2.2
     },
     // it settles somewhere on the floor (and says where)
     land() {
