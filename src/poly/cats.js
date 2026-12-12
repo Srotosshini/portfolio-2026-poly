@@ -8,7 +8,7 @@ const WHITE = '#fffaf3'
 const PINK = '#f3a7a3'
 const DARK = '#2b1f1b'
 
-const PIENI = {
+export const PIENI = {
   lid: '#fbf1e7',
   ear: '#8a6c57',
   eye: '#a9bd62',
@@ -24,7 +24,7 @@ const PIENI = {
 
 const FUR = '#eda558'
 const BAR = '#d98a3d'
-const GINGER = {
+export const GINGER = {
   lid: '#e99d4e',
   ear: '#e99d4e',
   eye: '#c3bd5a',
@@ -42,7 +42,7 @@ const GINGER = {
 }
 
 // its middle is at 0, 0, 0
-function head(m, coat) {
+export function head(m, coat) {
   const f = { flat: true, chip: 0.025 }
   m.ball([0.5, 0.42, 0.43], {
     ...f,
@@ -93,7 +93,7 @@ function paw(m, s = 1) {
   })
 }
 
-function tail(m, pts, r, coat, n = 26) {
+export function tail(m, pts, r, coat, n = 26) {
   // the tube's corners come ring by ring, so count along
   const sides = 8
   let k = 0

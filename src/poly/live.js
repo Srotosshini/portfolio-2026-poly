@@ -1,10 +1,11 @@
 // The low-poly try-out, moving: the whole shelf (poly.html), or one box on its
 // own (?room=about). Its light was worked out beforehand, so it runs smoothly.
 import * as THREE from 'three'
-import { Model, Atlas } from './kit.js'
+import { Model, Atlas, lerp } from './kit.js'
 import { SCALE, cells, place } from './layout.js'
 import { aimWindow, assemble, shared } from './look.js'
 import * as card from './card.js'
+import { FLOOR, VIEW, SUN } from './scenes/delivery.js'
 
 const q = new URLSearchParams(location.search)
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
@@ -17,6 +18,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.toneMapping = THREE.NeutralToneMapping
 renderer.toneMappingExposure = num('exposure', 1.15)
 const scene = new THREE.Scene()
+if (q.has('debug')) window.__scene = scene
 if (q.has('wall')) globalThis.__wall = '#' + q.get('wall')
 scene.background = new THREE.Color(q.has('bg') ? '#' + q.get('bg') : room ? '#a9b7f3' : '#f2e9da')
 
@@ -26,7 +28,7 @@ await Promise.all([document.fonts.load('600 40px "Shelf Hand"'), document.fonts.
 const scenes = import.meta.glob('./scenes/*.js')
 let corners = 0, modelMs = 0
 const players = [] // what moves in each box: called with the time, in seconds
-async function show(name, at = [0, 0, 0], size = 1, turn = 0) {
+async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   const module = await scenes[`./scenes/${name}.js`]()
   const t = performance.now()
   const model = new Model({ seed: module.seed ?? 11, atlas: new Atlas(module.atlas ?? 2048) })
@@ -37,43 +39,134 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0) {
   built.group.rotation.y = turn
   built.group.scale.setScalar(size)
   built.on.set(num('day', 0.78), num('lamps', 0.9), num('sun', 0.9))
-  scene.add(built.group)
+  parent.add(built.group)
   corners += built.corners
   // what moves: a function of the time, or { tick, spots } when it can be poked too
   built.open = card // so a box can open a page on the paper card
+  built.name = name
+  built.only = !!room // the one box on the page
+  built.look = looker(built.group) // so it can have the camera come in close
   const moves = module.play?.(built)
-  if (typeof moves === 'function') players.push(moves)
+  if (typeof moves === 'function') players.push((built.tick = moves))
   else if (moves) {
-    players.push(moves.tick)
-    for (const s of moves.spots ?? []) press(built.group, s)
+    players.push((built.tick = moves.tick))
+    for (const s of moves.spots ?? []) press(built.group, s, name)
   }
-  return module
+  return { module, built }
 }
 
 // ---- things you can point at and press: a real button laid over each, so the
 // mouse, touch, the keyboard and screen readers all work the same.
-//   spot: { label, corners (8 points in the box's own terms), hover(on), press() }
+//   spot: { label, corners, hover(on), press() }, and if it likes:
+//     corners   8 points in the box's own terms, or a function giving them (for
+//               something that moves)
+//     visible() whether it can be pressed just now
+//     drag      { span: [a, b] (two points, so a move can be told in the box's
+//               own units), move(d), end() }: a press that slides along drags
+//     wheel(dy) the mouse wheel over it
 const layer = Object.assign(document.createElement('div'), { className: 'spots' })
 document.body.append(layer)
 const pressable = []
-function press(group, spot) {
+const v3 = (p) => new THREE.Vector3(...p)
+let held = null, swallow = false // a drag going on, and the click that ends it
+function press(group, spot, name) {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'spot' })
   b.setAttribute('aria-label', spot.label)
+  b.dataset.box = name
   const on = (v) => () => spot.hover?.(v)
   b.addEventListener('pointerenter', on(true))
   b.addEventListener('pointerleave', on(false))
   b.addEventListener('focus', on(true))
   b.addEventListener('blur', on(false))
-  b.addEventListener('click', () => spot.press?.())
+  b.addEventListener('click', () => {
+    if (swallow) return void (swallow = false)
+    spot.press?.()
+  })
+  if (spot.drag) {
+    b.style.touchAction = 'none'
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button === 0) held = { id: e.pointerId, x: e.clientX, gone: 0, moved: false, group, drag: spot.drag }
+    })
+  }
+  if (spot.wheel)
+    b.addEventListener('wheel', (e) => {
+      e.preventDefault()
+      spot.wheel(e.deltaY)
+    }, { passive: false })
   layer.append(b)
-  pressable.push({ b, group, corners: spot.corners.map((p) => new THREE.Vector3(...p)) })
+  pressable.push({ b, group, spot, name, corners: typeof spot.corners === 'function' ? null : spot.corners.map(v3) })
 }
+// how far in the box's own units one pixel across the screen is, along a span
+const ends = [new THREE.Vector3(), new THREE.Vector3()]
+function unitsPerPixel(group, [a, b]) {
+  ends[0].set(...a).applyMatrix4(group.matrixWorld).project(camera)
+  ends[1].set(...b).applyMatrix4(group.matrixWorld).project(camera)
+  const px = Math.hypot((ends[1].x - ends[0].x) * innerWidth, (ends[1].y - ends[0].y) * innerHeight) / 2
+  return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / Math.max(1, px)
+}
+addEventListener('pointermove', (e) => {
+  if (!held || e.pointerId !== held.id) return
+  let dx = e.clientX - held.x
+  held.x = e.clientX
+  held.gone += dx
+  if (!held.moved && Math.abs(held.gone) > 6) {
+    held.moved = true
+    dx = held.gone
+  }
+  if (held.moved) held.drag.move(dx * unitsPerPixel(held.group, held.drag.span))
+})
+const letGo = (e) => {
+  if (!held || e.pointerId !== held.id) return
+  if (held.moved) {
+    swallow = true // the click this press ends in is not a press
+    setTimeout(() => (swallow = false))
+    held.drag.end?.()
+  }
+  held = null
+}
+addEventListener('pointerup', letGo)
+addEventListener('pointercancel', letGo)
+
+// ---- a box can ask the camera to come in close on something, and let it go:
+//   built.look([x, y, z], size)  its middle, in the box's own terms, and how
+//                                high a piece of it to see
+//   built.look(null)             back out again
+// While the paper card is open, what it looks at moves left, out from under it.
+const close = {
+  k: 0, // 0 out, 1 in
+  aside: 0, // how far left, as a share of the view
+  at: new THREE.Vector3(),
+  size: 1,
+  want: false,
+  eased: 0,
+  ease(dt) {
+    this.eased += ((this.want ? 1 : 0) - this.eased) * (1 - Math.exp(-dt * 3.2))
+    this.k = this.eased < 0.0005 ? 0 : this.eased * this.eased * (3 - 2 * this.eased)
+    this.aside += ((card.isOpen() ? 0.2 : 0) - this.aside) * (1 - Math.exp(-dt * 4))
+  },
+}
+function looker(group) {
+  return (p, size = 1) => {
+    if (!p) return void (close.want = false)
+    group.updateMatrixWorld(true)
+    close.at.set(...p).applyMatrix4(group.matrixWorld)
+    close.size = size * new THREE.Vector3().setFromMatrixScale(group.matrixWorld).y
+    close.want = true
+  }
+}
+
 const corner = new THREE.Vector3()
 function placeButtons() {
-  for (const { b, group, corners } of pressable) {
+  for (const { b, group, spot, name, corners: still } of pressable) {
+    const shown = unpacking === (name === 'delivery') && (spot.visible ? !!spot.visible() : true)
+    if (b.hidden === shown) b.hidden = !shown
+    if (!shown) continue
+    const corners = still ?? spot.corners()
     let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
     for (const c of corners) {
-      corner.copy(c).applyMatrix4(group.matrixWorld).project(camera)
+      if (still) corner.copy(c)
+      else corner.set(...c)
+      corner.applyMatrix4(group.matrixWorld).project(camera)
       const x = (corner.x + 1) * 0.5 * innerWidth, y = (1 - corner.y) * 0.5 * innerHeight
       ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
     }
@@ -82,16 +175,6 @@ function placeButtons() {
     b.style.height = `${(y1 - y0).toFixed(1)}px`
   }
 }
-let view
-if (room) {
-  view = (await show(room)).view
-  aimWindow(num('sx', 0.3), num('sy', 0.8), num('sz', -0.9), num('ss', 0.5), num('sw', 0.09))
-} else {
-  const only = q.get('boxes')?.split(',')
-  await Promise.all([show('shelf'), ...cells.filter((c) => !only || only.includes(c.id)).map((c) => show(c.id, place(c), SCALE, c.turn))])
-  aimWindow(num('sx', -3.4), num('sy', 5.4), num('sz', -1.9), num('ss', 1.4), num('sw', 0.07))
-}
-
 // ---- the camera
 const camera = new THREE.PerspectiveCamera(num('fov', 20), 1, 0.5, 90)
 let [px, py, tx, ty] = [0, 0, num('mx', 0), num('my', 0)]
@@ -109,43 +192,239 @@ resize()
 
 // The whole shelf is looked at as through a window: its front (z = 0) stays put
 // on the screen, and you see into it from wherever the pointer is.
-const field = { x: num('x', 0), y: num('y', 5.8), w: num('w', 14.9), h: num('h', 12.9) }
-const eye = { x: num('ex', 0), y: num('ey', 6.5), z: num('ez', 23) }
+const SHELF = {
+  field: { x: num('x', 0), y: num('y', 5.8), w: num('w', 14.9), h: num('h', 12.9) },
+  eye: { x: num('ex', 0), y: num('ey', 6.5), z: num('ez', 23) },
+}
+const field = { ...SHELF.field }, eye = { ...SHELF.eye } // (where they are now: the delivery's, on the way)
+let jolt = () => 0 // how hard the camera shakes (when the delivery bursts open)
 function throughWindow() {
-  const h = Math.max(field.h, field.w / camera.aspect), w = h * camera.aspect
-  camera.position.set(eye.x + px * num('sway', 3), eye.y - py * 1.3, eye.z)
+  // (coming in close on something a box asked for: a smaller window round it)
+  const ht = close.size, wt = ht * camera.aspect
+  let f = close.k > 0 ? { x: lerp(field.x, close.at.x + wt * close.aside, close.k), y: lerp(field.y, close.at.y, close.k), w: lerp(field.w, wt, close.k), h: lerp(field.h, ht, close.k) } : field
+  const j = jolt(), at = performance.now() / 1000
+  const [jx, jy] = j > 0.01 ? [Math.sin(at * 71) * j * 0.09, Math.cos(at * 57) * j * 0.07] : [0, 0]
+  if (jx) f = { ...f, x: f.x + jx, y: f.y + jy }
+  const h = Math.max(f.h, f.w / camera.aspect), w = h * camera.aspect
+  camera.position.set(eye.x + jx + px * num('sway', 3) * (1 - close.k * 0.8), eye.y + jy - py * 1.3 * (1 - close.k * 0.8), eye.z)
   const k = camera.near / camera.position.z
-  const [l, r] = [field.x - w / 2, field.x + w / 2].map((x) => (x - camera.position.x) * k)
-  const [t, b] = [field.y + h / 2, field.y - h / 2].map((y) => (y - camera.position.y) * k)
+  const [l, r] = [f.x - w / 2, f.x + w / 2].map((x) => (x - camera.position.x) * k)
+  const [t, b] = [f.y + h / 2, f.y - h / 2].map((y) => (y - camera.position.y) * k)
   camera.projectionMatrix.makePerspective(l, r, t, b, camera.near, camera.far, camera.coordinateSystem)
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
 }
 
 // One box: around it.
-const orbit = { x: 0, y: 1.06, z: -0.5, yaw: 9, pitch: 11, dist: 9.6, ...view }
-if (room) for (const k of Object.keys(orbit)) orbit[k] = num(k, orbit[k])
-const look = new THREE.Vector3(orbit.x, orbit.y, orbit.z)
+const orbit = { x: 0, y: 1.06, z: -0.5, yaw: 9, pitch: 11, dist: 9.6 }
+const look = new THREE.Vector3()
+const target = new THREE.Vector3()
 function around() {
-  const [a, b] = [((orbit.yaw + px * num('sway', 5)) * Math.PI) / 180, ((orbit.pitch - py * 2.5) * Math.PI) / 180]
-  camera.position.set(look.x + Math.sin(a) * Math.cos(b) * orbit.dist, look.y + Math.sin(b) * orbit.dist, look.z + Math.cos(a) * Math.cos(b) * orbit.dist)
-  camera.lookAt(look)
+  const [a, b] = [((orbit.yaw + px * num('sway', 5) * (1 - close.k * 0.6)) * Math.PI) / 180, ((orbit.pitch - py * 2.5) * Math.PI) / 180]
+  // (coming in close: nearer, on what was asked for, moved aside for the card)
+  const near = close.size / (2 * Math.tan((camera.fov * Math.PI) / 360))
+  const dist = lerp(orbit.dist, near, close.k)
+  const across = 2 * dist * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * close.aside
+  target.copy(look).lerp(close.at, close.k)
+  target.x += Math.cos(a) * across * close.k
+  target.z -= Math.sin(a) * across * close.k
+  camera.position.set(target.x + Math.sin(a) * Math.cos(b) * dist, target.y + Math.sin(b) * dist, target.z + Math.cos(a) * Math.cos(b) * dist)
+  camera.lookAt(target)
 }
 
-let frames = 0, since = 0
-renderer.setAnimationLoop((now) => {
+let frames = 0, since = 0, then = 0
+function frame(now) {
   px += (tx - px) * 0.07
   py += (ty - py) * 0.07
   if (!frames) [px, py] = [tx, ty]
   const time = q.has('t') ? num('t') : now / 1000
+  const dt = Math.min(0.1, (now - (then || now)) / 1000)
+  then = now
   shared.uTime.value = time
   for (const p of players) p(time)
+  close.ease(dt)
   if (room) around()
   else throughWindow()
   renderer.render(scene, camera)
   placeButtons()
-  if (++frames === 1) {
+  frames++
+  if (!since && !unpacking && ready) {
     since = performance.now()
     window.__poly = { modelMs: Math.round(modelMs), shownMs: Math.round(since), waitedMs: Math.round(since - t0), corners, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
   }
-})
+}
 window.__fps = () => ({ frames, seconds: (performance.now() - since) / 1000 })
+
+// ---- what is shown: one box, or the shelf (out of its delivery box, the first
+// time: ?skip, or reduced motion, has it there already)
+let unpacking = false, ready = false
+// (the page starts out as if it were being unpacked, so her name and the note never flash up first)
+const settle = () => document.body.classList.remove('is-unpacking')
+const shelfAim = [num('sx', -3.4), num('sy', 5.4), num('sz', -1.9), num('ss', 1.4), num('sw', 0.07)]
+if (room) {
+  const { module } = await show(room)
+  Object.assign(orbit, module.view)
+  for (const k of Object.keys(orbit)) orbit[k] = num(k, orbit[k])
+  look.set(orbit.x, orbit.y, orbit.z)
+  aimWindow(num('sx', 0.3), num('sy', 0.8), num('sz', -0.9), num('ss', 0.5), num('sw', 0.09))
+  ready = true
+  settle()
+  renderer.setAnimationLoop(frame)
+} else {
+  const only = q.get('boxes')?.split(',')
+  const list = [['shelf'], ...cells.filter((c) => !only || only.includes(c.id)).map((c) => [c.id, place(c), SCALE, c.turn])]
+  const unbox = !q.has('skip') && !q.has('t') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const world = new THREE.Group() // the shelf and every box on it, so they can come out of the delivery together
+  scene.add(world)
+  if (!unbox) {
+    const made = await Promise.all(list.map((a) => show(a[0], a[1], a[2], a[3], world)))
+    aimWindow(...shelfAim)
+    ready = true
+    settle()
+    renderer.setAnimationLoop(frame)
+  } else await unpack(list, world)
+}
+
+// The load screen: a delivery box on the floor below the shelf (scenes/delivery.js).
+// It drops in and waits while the rooms are made, its tape peeling back as they
+// are; then it bursts open and the shelf comes up out of it, small and growing,
+// while the camera pulls back up to it.
+async function unpack(list, world) {
+  unpacking = true
+  // (till the shelf is up its wall is hidden: what shows is much the colour of it)
+  const behind = scene.background.clone()
+  scene.background.set('#e2d3c6')
+  const { built: box } = await show('delivery', [0, FLOOR, 0])
+  const { delivery } = box
+  if (q.has('debug')) window.__delivery = delivery
+  Object.assign(field, VIEW.field)
+  Object.assign(eye, VIEW.eye)
+  const sun = [SUN[0], SUN[1], SUN[2], SUN[3], 0.07]
+  aimWindow(...sun)
+  renderer.setAnimationLoop(frame)
+  // (what can be fetched meanwhile is; making the rooms waits till it has landed, so its fall is smooth)
+  for (const [name] of list) scenes[`./scenes/${name}.js`]()
+  await new Promise((r) => setTimeout(r, 120))
+  await delivery.drop()
+  // the rooms, all at once; each one done is a step along
+  world.visible = false
+  let done = 0
+  const made = await Promise.all(list.map((a) => show(a[0], a[1], a[2], a[3], world).then((m) => (delivery.progress(++done / list.length), m))))
+  // the wall is the room's own: it stays put, full size, behind everything
+  // (it has a hole where the shelf hangs, and the shelf's shadow on it: it is
+  // hidden till the shelf is nearly there, and then fades in, over a background
+  // of much its colour)
+  const wall = made[0].built.parts.wall
+  const fade = { value: 0 }
+  if (wall) {
+    scene.attach(wall)
+    const own = wall.material.clone()
+    own.uniforms = { ...wall.material.uniforms, uFade: fade }
+    own.transparent = true
+    own.customProgramCacheKey = () => 'wall-fading'
+    own.onBeforeCompile = (sh) => (sh.fragmentShader = 'uniform float uFade;\n' + sh.fragmentShader.replace('gl_FragColor = vec4(col, 1.0);', 'gl_FragColor = vec4(col, uFade);'))
+    wall.material = own
+    wall.visible = false
+  }
+  // the shelf waits in the box, shrunk (and its drawing is made ready now, not halfway up)
+  const S0 = 0.14
+  const start = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }
+  delivery.nest(S0).decompose(start.p, start.q, start.s)
+  const lamps = made.map((m) => m.built.on.y)
+  for (const m of made) m.built.on.y = 0 // (dark in the box: they light up once it is in its place)
+  jolt = () => delivery.jolt
+  world.position.copy(start.p)
+  world.quaternion.copy(start.q)
+  world.scale.copy(start.s)
+  world.visible = true
+  await renderer.compileAsync(scene, camera).catch(() => {})
+  world.visible = false // (hidden in there till it opens)
+  ready = true
+  if (q.has('hold')) await new Promise(() => {}) // (?hold: it stays in its box, to be looked at)
+  await delivery.open()
+  world.visible = true
+  // up out of the box, and growing, while the camera pulls back to the shelf
+  const from = { field: { ...field }, eye: { ...eye } }
+  const boxSun = box.on.z, shelfSun = made[0].built.on.z
+  const pop = start.p.clone().add(new THREE.Vector3(0, 1.05, 0))
+  const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2
+  const back = (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
+  const ident = new THREE.Quaternion()
+  await over(0.5, (k) => world.position.copy(start.p).lerp(pop, back(k)))
+  await over(1.9, (k) => {
+    const e = ease(k)
+    world.position.copy(pop).lerp(new THREE.Vector3(), e)
+    world.quaternion.slerpQuaternions(start.q, ident, e)
+    world.scale.setScalar(S0 * Math.pow(1 / S0, e))
+    for (const [a, b] of [[field, 'field'], [eye, 'eye']]) for (const k2 of Object.keys(a)) a[k2] = k2 === 'w' || k2 === 'h' ? from[b][k2] * Math.pow(SHELF[b][k2] / from[b][k2], e) : lerp(from[b][k2], SHELF[b][k2], e)
+    // (the camera swoops round as it climbs, and the shelf leaves sparkles behind it)
+    eye.x -= 3 * Math.sin(e * Math.PI)
+    eye.y += 1.6 * Math.sin(e * Math.PI)
+    if (e < 0.93) delivery.trail(world.localToWorld(new THREE.Vector3((Math.random() - 0.5) * 13, Math.random() * 0.5, -1.2 * Math.random())), 3)
+    // (the window's light moves over while it is off: off the box first, then on the shelf)
+    const away = Math.min(1, e / 0.3)
+    aimWindow(...sun.map((v, i) => lerp(v, shelfAim[i], away)))
+    box.on.z = boxSun * (1 - away)
+    if (box.air) box.air.material.uniforms.uPower.value = 1 - away // (the sunbeam in the air, too)
+    const late = Math.max(0, Math.min(1, (e - 0.8) / 0.2)) ** 2
+    for (const m of made) m.built.on.z = shelfSun * late
+    if (wall) (wall.visible = e > 0.8), (fade.value = late)
+    delivery.out(e)
+  })
+  // it lands in its place with a little give
+  await over(0.35, (k) => world.scale.set(1 + 0.012 * Math.sin(k * Math.PI * 2) * (1 - k), 1 - 0.02 * Math.sin(k * Math.PI * 2) * (1 - k), 1))
+  world.position.set(0, 0, 0)
+  world.quaternion.identity()
+  world.scale.set(1, 1, 1)
+  Object.assign(field, SHELF.field)
+  Object.assign(eye, SHELF.eye)
+  aimWindow(...shelfAim)
+  if (wall) (wall.visible = true), (fade.value = 1)
+  scene.background.copy(behind)
+  // the lights come on, the shelf's own first, then box by box from the top
+  const order = made.map((m, i) => i).sort((a, b) => (list[a][1] ? -list[a][1][1] * 10 + list[a][1][0] : -1e9) - (list[b][1] ? -list[b][1][1] * 10 + list[b][1][0] : -1e9))
+  const glowArt = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
+  const gg = glowArt.getContext('2d'), grad = gg.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.9)')
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  gg.fillStyle = grad
+  gg.fillRect(0, 0, 64, 64)
+  const glowMap = new THREE.CanvasTexture(glowArt)
+  order.forEach((i, n) => {
+    const on = made[i].built.on
+    const at = list[i][1]
+    ;[0.55, 0.08, 0.85, 0.3, 1].forEach((k, step) => setTimeout(() => (on.y = lamps[i] * k), 120 + n * 190 + step * 65))
+    if (!at) return
+    // (and a soft glow blooms out of it as they do)
+    const c = cells.find((c) => c.id === list[i][0])
+    const bloom = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))
+    bloom.position.set(c.x, c.y + c.out.h / 2, 0.6)
+    scene.add(bloom)
+    setTimeout(() => over(0.9, (k) => {
+      bloom.material.opacity = Math.sin(k * Math.PI) * 0.55
+      bloom.scale.set(c.out.w * (1.1 + k * 0.6), c.out.h * (1.3 + k * 0.6), 1)
+      if (k >= 1) scene.remove(bloom)
+    }), 120 + n * 190 + 130)
+  })
+  // the delivery goes: its buttons now, the rest once its sparkles are gone
+  unpacking = false
+  jolt = () => 0
+  settle()
+  for (let i = pressable.length - 1; i >= 0; i--) if (pressable[i].name === 'delivery') pressable[i].b.remove(), pressable.splice(i, 1)
+  setTimeout(() => {
+    scene.remove(box.group)
+    players.splice(players.indexOf(box.tick), 1)
+  }, 2200)
+}
+// a little animation, frame by frame: `fn` is told how far along it is, 0 to 1
+function over(seconds, fn) {
+  const from = performance.now()
+  return new Promise((done) => {
+    const step = () => {
+      const k = Math.min(1, (performance.now() - from) / 1000 / seconds)
+      fn(k)
+      if (k < 1) requestAnimationFrame(step)
+      else done()
+    }
+    step()
+  })
+}

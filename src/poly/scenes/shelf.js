@@ -15,7 +15,7 @@ const INK = '#1d2a5b'
 const TAPE = '#f0e2b8'
 
 export function build(m) {
-  wall(m)
+  m.part('wall', [0, 0, 0], {}, () => wall(m)) // (its own, so the shelf can come out of its box in front of it)
   bookcase(m)
   m.at([1.82, shelves[1], -1.1], { ry: 0.3 }, () => jar(m))
   m.at([0.2, shelves[2], -0.95], { ry: 0.5 }, () => roll(m))
