@@ -193,7 +193,7 @@ resize()
 // The whole shelf is looked at as through a window: its front (z = 0) stays put
 // on the screen, and you see into it from wherever the pointer is.
 const SHELF = {
-  field: { x: num('x', 0), y: num('y', 5.8), w: num('w', 14.9), h: num('h', 12.9) },
+  field: { x: num('x', 0), y: num('y', 5.25), w: num('w', 15.6), h: num('h', 15.1) }, // (with a strip of floor in front, where Pieni plays)
   eye: { x: num('ex', 0), y: num('ey', 6.5), z: num('ez', 23) },
 }
 const field = { ...SHELF.field }, eye = { ...SHELF.eye } // (where they are now: the delivery's, on the way)

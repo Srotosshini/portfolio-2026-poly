@@ -62,22 +62,21 @@ export function head(m, coat) {
       m.lathe(ear(1), { ...f, sides: 10, c: coat.ear, s: [1, 1, 0.46], crease: 80 })
       m.lathe(ear(0.74), { ...f, chip: 0.015, sides: 10, c: PINK, s: [1, 1, 0.42], at: [0.002, 0.03, 0.05], crease: 80 })
     })
-    // eyes: wide pupils, lids a third of the way down, not impressed
-    m.at([0.208, 0.015, 0.35], { ry: 0.36, rx: -0.03 }, () => {
-      m.ball([0.107, 0.102, 0.032], { c: DARK, detail: 2 })
-      m.ball([0.093, 0.089, 0.039], { at: [-0.003, 0, 0], c: coat.eye, detail: 2, gloss: 0.4 })
-      m.ball([0.06, 0.074, 0.0445], { at: [-0.01, -0.004, 0], c: '#120d0c', detail: 2, gloss: 0.9 })
-      m.ball([0.023, 0.026, 0.01], { at: [side * -0.026 - 0.008, 0.018, 0.041], c: '#ffffff', glow: 0.25, detail: 2 })
-      m.ball([0.011, 0.012, 0.006], { at: [side * 0.022 - 0.008, -0.036, 0.0415], c: '#ffffff', glow: 0.15, detail: 1 })
-      m.at([0, 0.002, 0], { rz: 0.02 }, () => {
-        const y0 = 0.05
-        m.ball([0.117, 0.113, 0.054], { c: coat.lid, detail: 2, warp: (x, y, z) => [x, Math.max(y, y0), z] })
-        m.tube([-0.104, -0.075, -0.04, 0, 0.04, 0.075, 0.104].map((x) => [x, y0, 0.054 * Math.sqrt(Math.max(0, 1 - (x / 0.117) ** 2 - (y0 / 0.113) ** 2)) - 0.001]), 0.0095, { c: DARK, sides: 5, n: 14 })
-      })
+    // eyes: big and round, dark pupils wide open, two catchlights each
+    m.at([0.2, 0.0, 0.352], { ry: 0.34, rx: -0.03 }, () => {
+      m.ball([0.122, 0.128, 0.034], { c: DARK, detail: 2 })
+      m.ball([0.108, 0.114, 0.041], { c: coat.eye, detail: 2, gloss: 0.5 })
+      m.ball([0.092, 0.1, 0.047], { at: [-0.004, -0.006, 0], c: '#140e0d', detail: 2, gloss: 0.9 })
+      m.ball([0.034, 0.038, 0.012], { at: [side * -0.024 - 0.012, 0.032, 0.046], c: '#ffffff', glow: 0.4, detail: 2 })
+      m.ball([0.016, 0.017, 0.007], { at: [side * 0.03 - 0.004, -0.04, 0.0475], c: '#ffffff', glow: 0.3, detail: 1 })
+      // a soft lash line along the top, flicking out at the corner
+      const top = [-0.1, -0.07, -0.035, 0, 0.035, 0.07, 0.1].map((x) => [x, 0.128 * Math.sqrt(Math.max(0, 1 - (x / 0.124) ** 2)) - 0.006, 0.03])
+      m.tube(top, 0.008, { c: DARK, sides: 5, n: 14 })
+      m.tube([[side > 0 ? 0.098 : -0.098, 0.068, 0.03], [side > 0 ? 0.13 : -0.13, 0.1, 0.025]].map(([x, y, z]) => [Math.abs(x), y, z]), (t) => lerp(0.008, 0.003, t), { c: DARK, sides: 4, n: 3 })
     })
     m.ball([0.118, 0.088, 0.085], { ...f, at: [0.076, -0.16, 0.345], c: WHITE, detail: 2 })
     m.tube([[0, -0.122, 0.43], [0.004, -0.17, 0.43], [0.045, -0.204, 0.424], [0.095, -0.19, 0.4], [0.125, -0.158, 0.385]], 0.0075, { c: '#a8706a', sides: 4, n: 10 })
-    m.ball([0.06, 0.034, 0.014], { at: [0.3, -0.115, 0.318], ry: 0.78, c: '#ffc3b8', detail: 2 })
+    m.ball([0.082, 0.05, 0.018], { at: [0.29, -0.13, 0.322], ry: 0.72, c: '#ffb2b6', detail: 2, glow: 0.08 })
     // whiskers
     for (const [y, z, lift] of [[-0.14, 0.4, 0.07], [-0.165, 0.4, -0.03], [-0.19, 0.39, -0.13]]) m.tube([[0.14, y, z], [0.36, y + lift * 0.7, z - 0.03], [0.6, y + lift, z - 0.12]], (t) => lerp(0.0075, 0.003, t), { c: '#ffffff', sides: 4, n: 5 })
   })
@@ -149,4 +148,72 @@ export function pieni(m, { h = 0.8, z = 0.68 } = {}) {
   })
   m.part('pieni-head', [0, h - 0.02, z - 0.36], { rz: -0.07, ry: -0.12, s: 1.1 }, () => m.at([0, 0.26, 0.08], {}, () => head(m, PIENI)))
   m.part('pieni-tail', [0.78, h - 0.2, z - 1.0], {}, () => tail(m, [[-0.1, -0.1, 0], [0.02, 0.2, 0], [0.12, 0.52, 0.02], [0.04, 0.82, 0.04], [-0.16, 0.9, 0.05]], (t) => lerp(0.12, 0.085, t), PIENI, 22))
+}
+
+// ---- Pieni, all of her, standing (for the shelf, where she gets about). She
+// is in pieces that bend at real joints, each a part of its own (pc-…) at its own
+// pivot: her back half and front half (meeting in the middle of her back, so it
+// can arch and stretch), her head (at the neck), five bits of tail, and each leg
+// in two (shoulder or hip, then elbow or hock). She faces +z; her feet are on
+// y = 0. shelf.js puts the pieces back together and moves them.
+export const RIG = {
+  mid: [0, 0.8, 0],
+  hip: [0, 0.74, -0.42],
+  neck: [0, 1.06, 0.58],
+  tail: [0, 0.9, -0.7],
+  link: 0.23, // how long a bit of tail is
+  front: [0.19, 0.68, 0.42],
+  back: [0.2, 0.72, -0.42],
+  upper: 0.34, // shoulder to elbow, and hip to hock
+}
+export function pieniRig(m) {
+  const f = { flat: true, chip: 0.025, c: WHITE }
+  const o = { cast: false }
+  const tabby = (x, y, z) => (Math.sin(z * 24 + Math.sin(x * 9) * 0.8) > 0.15 ? '#57432f' : '#94755a')
+  m.part('pc-hips', RIG.mid, o, () => {
+    m.ball([0.3, 0.3, 0.3], { ...f, at: [0, -0.02, 0.04], detail: 2 })
+    m.ball([0.33, 0.35, 0.46], { ...f, at: [0, -0.04, -0.32], detail: 3, warp: (x, y, z) => [x, Math.max(y, -0.29), z] })
+    m.twice(() => m.ball([0.18, 0.31, 0.3], { ...f, at: [0.16, -0.1, -0.42], detail: 2 }))
+    m.ball([0.27, 0.13, 0.4], { ...f, at: [0, 0.23, -0.3], c: tabby, detail: 2 })
+  })
+  m.part('pc-chest', RIG.mid, o, () => {
+    m.ball([0.32, 0.36, 0.4], { ...f, at: [0, 0.02, 0.3], detail: 3, warp: (x, y, z) => [x, Math.max(y, -0.3), z] })
+    m.ball([0.27, 0.3, 0.22], { ...f, at: [0, -0.06, 0.56], detail: 2 })
+    m.twice(() => m.ball([0.14, 0.22, 0.18], { ...f, at: [0.17, -0.06, 0.42], detail: 2 }))
+  })
+  m.part('pc-head', RIG.neck, o, () => {
+    m.ball([0.2, 0.24, 0.2], { ...f, at: [0, -0.02, 0], detail: 2 })
+    m.at([0, 0.3, 0.14], {}, () => head(m, PIENI))
+  })
+  const [tx, ty, tz] = RIG.tail, L = RIG.link
+  for (let i = 0; i < 5; i++) {
+    const [r0, r1] = [lerp(0.105, 0.072, i / 5), lerp(0.105, 0.072, (i + 1) / 5)]
+    m.part('pc-t' + i, [tx, ty, tz - L * i], o, () => {
+      m.tube([[0, 0, 0.04], [0, 0, -L / 2], [0, 0, -L - 0.01]], (t) => lerp(r0, r1, t), { flat: true, chip: 0.03, sides: 8, n: 4, c: (x, y, z) => PIENI.tail(clamp((i - z / L) / 5)) })
+      if (i === 4) m.ball(r1, { at: [0, 0, -L], c: PIENI.tail(1), flat: true, detail: 1 })
+    })
+  }
+  const U = RIG.upper
+  for (const s of [-1, 1]) {
+    const [fx, fy, fz] = RIG.front, [bx, by, bz] = RIG.back
+    const side = s < 0 ? 'r' : 'l'
+    m.part('pc-f' + side, [s * fx, fy, fz], o, () => {
+      m.ball([0.13, 0.18, 0.15], { ...f, at: [0, -0.03, 0], detail: 2 })
+      m.tube([[0, -0.04, 0], [0, -U / 2, 0.01], [0, -U, 0]], (t) => lerp(0.1, 0.085, t), { ...f, sides: 8, n: 4 })
+    })
+    m.part('pc-f' + side + '2', [s * fx, fy - U, fz], o, () => {
+      m.ball(0.085, { ...f, detail: 1 })
+      m.tube([[0, 0, 0], [0, -0.14, 0.01], [0, -0.26, 0.02]], (t) => lerp(0.085, 0.07, t), { ...f, sides: 8, n: 4 })
+      m.at([0, -(fy - U), 0.04], {}, () => paw(m, 0.84))
+    })
+    m.part('pc-b' + side, [s * bx, by, bz], o, () => {
+      m.ball([0.17, 0.29, 0.25], { ...f, at: [0, -0.1, 0.02], detail: 2 })
+      m.tube([[0, -0.2, 0.05], [0, -U, 0]], (t) => lerp(0.1, 0.08, t), { ...f, sides: 8, n: 4 })
+    })
+    m.part('pc-b' + side + '2', [s * bx, by - U, bz], o, () => {
+      m.ball(0.08, { ...f, detail: 1 })
+      m.tube([[0, 0, 0], [0, -0.15, -0.01], [0, -0.28, 0.0]], (t) => lerp(0.08, 0.068, t), { ...f, sides: 8, n: 4 })
+      m.at([0, -(by - U), 0.03], {}, () => paw(m, 0.84))
+    })
+  }
 }
