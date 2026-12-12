@@ -169,12 +169,10 @@ export const RIG = {
 export function pieniRig(m) {
   const f = { flat: true, chip: 0.025, c: WHITE }
   const o = { cast: false }
-  const tabby = (x, y, z) => (Math.sin(z * 24 + Math.sin(x * 9) * 0.8) > 0.15 ? '#57432f' : '#94755a')
   m.part('pc-hips', RIG.mid, o, () => {
     m.ball([0.3, 0.3, 0.3], { ...f, at: [0, -0.02, 0.04], detail: 2 })
     m.ball([0.33, 0.35, 0.46], { ...f, at: [0, -0.04, -0.32], detail: 3, warp: (x, y, z) => [x, Math.max(y, -0.29), z] })
     m.twice(() => m.ball([0.18, 0.31, 0.3], { ...f, at: [0.16, -0.1, -0.42], detail: 2 }))
-    m.ball([0.27, 0.13, 0.4], { ...f, at: [0, 0.23, -0.3], c: tabby, detail: 2 })
   })
   m.part('pc-chest', RIG.mid, o, () => {
     m.ball([0.32, 0.36, 0.4], { ...f, at: [0, 0.02, 0.3], detail: 3, warp: (x, y, z) => [x, Math.max(y, -0.3), z] })

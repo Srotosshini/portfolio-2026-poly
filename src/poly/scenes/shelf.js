@@ -48,8 +48,8 @@ export const CAT = 1.2 // how big the cats are
 export const PIENI_REST = [-4.6, FLOOR_Y, 2.1] // where she is made (and her light worked out): on the floor
 export const PARCEL = { x: 4.1, z: -0.86, w: 2.12 * CAT, h: 0.82 * CAT, d: 1.36 * CAT }
 // the cat steps: where the top of each one is, zigzagging down the left wall
-export const WALLSTEPS = [[-9.05, 8.5], [-11.25, 6.75], [-9.05, 5.0], [-11.25, 3.25], [-9.05, 1.5]]
-const FELT = ['#f4b8c6', '#bcd9c2', '#f7e3b5', '#c9d6f2', '#f4b8c6']
+export const WALLSTEPS = [[-9.1, 6.8], [-11.0, 3.0]]
+const FELT = ['#f4b8c6', '#c9d6f2']
 const BULBS = ['#ffd27a', '#ff9fb8', '#9fd8ff', '#ffe9a6', '#b7f0b4']
 const RAIL = 2.35 // the rail along the wall, and the panels below it
 const PLASTER = '#fbeedd', SAGE = '#b9cfb7', TRIM = '#fff8ec'
@@ -520,11 +520,13 @@ export function play(built) {
   }
   // a jump from a to b: down on her haunches, a spring, stretched out in the
   // air, front paws down first, and a give as she lands
-  async function hop(a, b, { time = 0.55, high = 0.5, out = 0, yaw = null, look = null } = {}) {
+  async function hop(a, b, { time = 0.55, high = 0.5, out = 0, yaw = null, look = null, ready = 0.24 } = {}) {
     const dir = yaw ?? (Math.hypot(b.x - a.x, b.z - a.z + out) > 0.2 ? Math.atan2(b.x - a.x, b.z - a.z + out * 1.6) : pose.yaw)
     const down = b.y < a.y - 0.5
     const crouch = { ...STAND, lift: -0.2, flex: 0.18, pitch: down ? 0.18 : -0.12, flA: -0.35, flB: 0.95, frA: -0.35, frB: 0.95, blA: -0.75, blB: 1.5, brA: -0.75, brB: 1.5, ...tail('low', 0, 0.1) }
-    await doing(0.24, (t, k) => ({ ...a, yaw: dir, ...crouch, roll: 0.06 * Math.sin(t * 30) * (1 - k), hp: down ? 0.35 : -0.25 }))
+    // (a long ready is a cat sizing up a big jump: eyes on where she'll land, a wiggle, then go)
+    const sizing = ready > 0.3 ? () => gaze({ x: b.x, y: b.y + 0.4, z: b.z }) : () => ({ hp: down ? 0.35 : -0.25 })
+    await doing(ready, (t, k) => ({ ...a, yaw: dir, ...crouch, roll: 0.07 * Math.sin(t * 30) * smooth01(Math.min(1, (ready - k * ready) * 4)) * (ready > 0.3 ? Math.min(1, k * 2.5) : 1), ...sizing() }))
     await doing(time, (t, k) => {
       ground = k < 0.5 ? a.y : b.y
       // stretched out going up; front paws reaching down coming down
@@ -584,65 +586,62 @@ export function play(built) {
   const TOP_BACK = { x: 2.45, y: TOP, z: -2.6 } // behind the books, by her box
   const TOP_LEFT = { x: -6.25, y: TOP, z: -2.6 } // the left end of the top
   const FLOOR_LEFT = { x: -9.3, y: FLOOR_Y, z: -0.8 } // under the last step
-  const look = (t) => ({ ...here(), yaw: pose.yaw, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) })
   Object.assign(pose, inTheBox()(0))
   show(pose, 0.016)
   const idle = (t) => [0.45 * Math.sin(t * 0.7) + 0.2 * Math.sin(t * 1.9), 0.12 * Math.sin(t * 0.43)]
   async function life() {
     await doing(8 + rand() * 2, inTheBox(idle))
     for (;;) {
-      // something goes by
+      // a butterfly comes in from the right, goes past her, and settles on the rug
       phase = 'sees a butterfly'
-      fly.tease()
-      await doing(2.6, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }))
-      // out of the box, along the back of the top, and down the steps after it
+      fly.visit()
+      await doing(0.1, inTheBox(idle))
+      while (!fly.resting) await doing(0.1, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }))
+      await doing(1.4, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }))
+      // out of the box, along the back of the top, and down the wall in two jumps
       phase = 'down'
       inBox = false
       await hop(BOX, TOP_BACK, { high: 0.8, time: 0.6, look: () => fly.at })
-      fly.down()
-      await doing(0.4, look)
-      await go(TOP_LEFT, { speed: 2.4 })
-      await doing(0.45, look)
+      await go(TOP_LEFT, { speed: 2.6, look: () => fly.at })
       let from = TOP_LEFT
-      for (const p of ON_STEP) {
-        await hop(from, p, { high: 0.35, time: 0.55 })
-        await doing(0.25, look)
+      for (const p of [...ON_STEP, FLOOR_LEFT]) {
+        await hop(from, p, { high: 1.0, time: 0.68, ready: 0.75 })
         from = p
       }
-      await hop(from, FLOOR_LEFT, { high: 0.3, time: 0.6 })
-      // after it round the floor
+      // creeping up on it, low; then the wiggle, and the pounce
       phase = 'chase'
-      for (let n = 0; n < 4; n++) {
-        const b = fly.land()
-        const stop = { x: b.x - Math.sign(b.x - pose.x || 1) * 1.6, y: FLOOR_Y, z: b.z + 0.1 }
-        await go(stop, { speed: 4.6, run: true, look: () => fly.at })
-        // down low, a wiggle of the hips, and pounce
+      for (let n = 0; n < 3; n++) {
+        while (!fly.resting) await doing(0.1, (t) => ({ ...here(), yaw: pose.yaw, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) }))
+        const b = { x: fly.at.x, y: FLOOR_Y, z: fly.at.z }
+        const stop = { x: b.x - Math.sign(b.x - pose.x || 1) * 1.7, y: FLOOR_Y, z: b.z + 0.15 }
+        if (Math.hypot(stop.x - pose.x, stop.z - pose.z) > 3) await go({ x: lerp(pose.x, stop.x, 0.6), y: FLOOR_Y, z: lerp(pose.z, stop.z, 0.6) }, { speed: 4.4, run: true, look: () => fly.at })
+        await go(stop, { speed: 0.9, look: () => fly.at })
         const yaw = facing(pose, b)
-        await doing(0.7, (t, k) => ({ ...stop, yaw, ...STAND, lift: -0.24, pitch: 0.2, flex: 0.1, flA: -0.5, flB: 1.1, frA: -0.5, frB: 1.1, blA: -0.8, blB: 1.6, brA: -0.8, brB: 1.6, roll: 0.12 * Math.sin(t * 28) * smooth01(k * 2), ...gaze(fly.at), ...tail('low', 0, 0.9) }))
-        fly.startle()
-        await hop(pose, { x: b.x, y: FLOOR_Y, z: b.z }, { high: 0.6, time: 0.45, look: () => fly.at })
-        await wait(0.1)
+        await doing(0.9, (t, k) => ({ ...stop, yaw, ...STAND, lift: -0.26, pitch: 0.2, flex: 0.1, flA: -0.5, flB: 1.1, frA: -0.5, frB: 1.1, blA: -0.8, blB: 1.6, brA: -0.8, brB: 1.6, roll: 0.12 * Math.sin(t * 28) * smooth01(k * 2), ...gaze(fly.at), ...tail('low', 0, 0.9) }))
+        // it is off the moment she goes, and it picks its own next spot
+        if (n < 2) fly.flee(b)
+        else fly.leave()
+        await hop(pose, b, { high: 0.7, time: 0.45, look: () => fly.at })
+        await wait(0.15)
       }
-      // it is gone: she sits and watches it go
+      // gone, up and away: she sits and watches it go
       phase = 'watch'
-      fly.away()
-      await doing(2.2, sitting(here(), pose.yaw, () => { const g = gaze(fly.at, -0.62); return [g.hy, g.hp - 0.55] }))
+      await doing(2.4, sitting(here(), pose.yaw, () => { const g = gaze(fly.at, -0.62); return [g.hy, g.hp - 0.55] }))
       // round to the right side of the bookcase, for a scratch
       await path([{ x: OUT + 1.6, y: FLOOR_Y, z: 0.5 }, { x: SCRATCH.x + 0.4, y: FLOOR_Y, z: SCRATCH.z }], { speed: 1.9 })
       await turn(-Math.PI / 2)
       phase = 'scratch'
       await scratch(3.4)
       await doing(0.7, (t) => ({ ...SCRATCH, x: SCRATCH.x + 0.7, yaw: -Math.PI / 2, ...STAND, flex: -0.25, pitch: -0.1, flA: -0.6, frA: -0.6, blA: 0.4, brA: 0.4, hp: -0.35, ...tail('up', 0, 0.3) })) // (a stretch)
-      // across the floor, up the steps, along the top, and into her box
+      // across the floor, up the wall in two big jumps, along the top, and into her box
       phase = 'up'
       await path([{ x: OUT + 1.6, y: FLOOR_Y, z: 0.8 }, { x: -7.6, y: FLOOR_Y, z: 0.8 }, FLOOR_LEFT], { speed: 2.3 })
       from = FLOOR_LEFT
-      for (const p of [...ON_STEP].reverse()) {
-        await hop(from, p, { high: 1.0, time: 0.6 })
-        await wait(0.2)
+      for (const p of [...[...ON_STEP].reverse(), TOP_LEFT]) {
+        await hop(from, p, { high: Math.max(1.2, (p.y - from.y) / 4 + 0.45), time: 0.62, ready: 1.0 })
+        await wait(0.25)
         from = p
       }
-      await hop(from, TOP_LEFT, { high: 1.0, time: 0.6 })
       await go(TOP_BACK, { speed: 2.2 })
       await hop(TOP_BACK, BOX, { high: 1.0, time: 0.6 })
       inBox = true
@@ -738,88 +737,201 @@ export function play(built) {
 }
 
 // A butterfly, pink and yellow, that flutters about where it is told.
-function butterfly() {
-  const art = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
+// a blue butterfly: it comes and goes as it likes, and the cat follows
+function wingArt(shape) {
+  const art = Object.assign(document.createElement('canvas'), { width: 256, height: 256 })
   const g = art.getContext('2d')
-  const wing = (cx, cy, rx, ry, a, c, spot) => {
-    g.save()
-    g.translate(cx, cy)
-    g.rotate(a)
-    g.fillStyle = c
+  const outline = new Path2D()
+  shape(outline)
+  // deep blue at the body, bright in the middle, pale at the edge, then a black rim with white dots
+  const fill = g.createRadialGradient(0, 128, 8, 0, 128, 250)
+  fill.addColorStop(0, '#0c1d5c')
+  fill.addColorStop(0.28, '#1450c8')
+  fill.addColorStop(0.55, '#2f8cff')
+  fill.addColorStop(0.78, '#7fd0ff')
+  fill.addColorStop(1, '#bfeaff')
+  g.save()
+  g.clip(outline)
+  g.fillStyle = fill
+  g.fillRect(0, 0, 256, 256)
+  // veins
+  g.strokeStyle = 'rgba(8,20,70,0.35)'
+  g.lineWidth = 2.2
+  for (let i = 0; i < 7; i++) {
+    const a = -1.25 + i * 0.42
     g.beginPath()
-    g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = spot
-    g.beginPath()
-    g.ellipse(rx * 0.2, -ry * 0.1, rx * 0.35, ry * 0.35, 0, 0, Math.PI * 2)
-    g.fill()
-    g.restore()
+    g.moveTo(0, 128)
+    g.quadraticCurveTo(70 * Math.cos(a), 128 + 70 * Math.sin(a) * 0.9, 300 * Math.cos(a), 128 + 300 * Math.sin(a))
+    g.stroke()
   }
-  wing(60, 44, 50, 34, -0.5, '#ff9ec0', '#fff0a8')
-  wing(52, 92, 34, 24, 0.5, '#ffc2d8', '#ffffff')
+  // a little shine
+  const shine = g.createLinearGradient(0, 0, 256, 256)
+  shine.addColorStop(0.3, 'rgba(255,255,255,0)')
+  shine.addColorStop(0.5, 'rgba(220,250,255,0.28)')
+  shine.addColorStop(0.62, 'rgba(255,255,255,0)')
+  g.fillStyle = shine
+  g.fillRect(0, 0, 256, 256)
+  g.lineWidth = 30
+  g.strokeStyle = '#0a1230'
+  g.stroke(outline)
+  g.restore()
+  // white dots along the rim
+  g.fillStyle = '#ffffff'
+  shape(null, (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill() })
   const map = new THREE.CanvasTexture(art)
   map.colorSpace = THREE.SRGBColorSpace
-  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+  map.anisotropy = 4
+  return new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: 0.05 })
+}
+// canvas: the body runs down the left edge, the front of the butterfly is the top
+const FORE = (p, dot) => {
+  if (p) {
+    p.moveTo(0, 214); p.lineTo(0, 150)
+    p.bezierCurveTo(60, 110, 150, 40, 236, 22)
+    p.bezierCurveTo(254, 70, 246, 150, 214, 204)
+    p.bezierCurveTo(150, 226, 70, 236, 0, 214)
+  }
+  if (dot) [[222, 44, 6], [236, 78, 5], [238, 112, 5], [232, 146, 4.5], [218, 178, 4], [196, 40, 4], [208, 62, 3.5]].forEach(([x, y, r]) => dot(x, y, r))
+}
+const HIND = (p, dot) => {
+  if (p) {
+    p.moveTo(0, 20); p.lineTo(0, 120)
+    p.bezierCurveTo(30, 200, 90, 250, 150, 242)
+    p.bezierCurveTo(210, 232, 236, 150, 222, 80)
+    p.bezierCurveTo(200, 30, 90, 8, 0, 20)
+  }
+  if (dot) [[220, 110, 5], [214, 150, 5], [196, 190, 5], [166, 222, 4.5], [128, 236, 4]].forEach(([x, y, r]) => dot(x, y, r))
+}
+function butterfly() {
   const mesh = new THREE.Group()
-  const wings = [1, -1].map((s) => {
+  const foreMat = wingArt(FORE), hindMat = wingArt(HIND)
+  const mats = [foreMat, hindMat]
+  // each wing: a flat card hinged at the body, x out to the tip, +z to the front
+  const card = (mat, w, h, z) => {
     const pivot = new THREE.Group()
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), mat)
-    w.position.set(0.31, 0, 0)
-    w.rotation.x = -Math.PI / 2
-    pivot.add(w)
-    pivot.scale.x = s
-    mesh.add(pivot)
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
+    c.rotation.x = Math.PI / 2
+    c.position.set(w / 2, 0, z)
+    pivot.add(c)
     return pivot
+  }
+  const wings = [1, -1].map((s) => {
+    const fore = card(foreMat, 0.56, 0.56, 0.17), hind = card(hindMat, 0.44, 0.46, -0.15)
+    fore.scale.x = hind.scale.x = s
+    fore.position.x = hind.position.x = s * 0.02
+    mesh.add(fore, hind)
+    return { fore, hind, s }
   })
-  const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.24, 3, 6), new THREE.MeshBasicMaterial({ color: '#5a3b4a' }))
-  bodyMesh.rotation.x = Math.PI / 2
-  mesh.add(bodyMesh)
+  // the body: head, a furry middle, a long tail end, and two antennae with knobs on
+  const dark = new THREE.MeshBasicMaterial({ color: '#141a33' })
+  const ball = (r, sx, sy, sz, z) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), dark)
+    b.scale.set(sx, sy, sz)
+    b.position.z = z
+    mesh.add(b)
+  }
+  ball(0.04, 1, 1, 1, 0.17)
+  ball(0.05, 1, 1, 1.7, 0.06)
+  ball(0.035, 1, 1, 4.6, -0.14)
+  for (const s of [1, -1]) {
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.015, 0.02, 0.19), new THREE.Vector3(s * 0.06, 0.08, 0.3), new THREE.Vector3(s * 0.11, 0.1, 0.42)])
+    mesh.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.006, 4), dark))
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 5), dark)
+    knob.position.set(s * 0.11, 0.1, 0.42)
+    mesh.add(knob)
+  }
   mesh.visible = false
-  const at = new THREE.Vector3(-9, TOP + 3, 1)
-  const goal = new THREE.Vector3()
-  let mode = 'gone', since = 0, home = new THREE.Vector3(), speed = 2.5
+
+  const at = new THREE.Vector3(14, TOP + 3, 1)
+  const route = [] // where it is going next; the last one may be a place to settle
+  let settle = false, resting = false, phase = 0, restT = 0, heading = -Math.PI / 2, bank = 0
   const R = Math.random
+  // a floor spot, somewhere it hasn't just been, away from the cat
+  const spot = (from) => {
+    for (let i = 0; i < 20; i++) {
+      const x = -4.5 + R() * 11, z = 0.9 + R() * 2.8
+      if (Math.hypot(x - from.x, z - from.z) > 3.2) return new THREE.Vector3(x, FLOOR_Y + 0.05, z)
+    }
+    return new THREE.Vector3(5, FLOOR_Y + 0.05, 2)
+  }
   const self = {
     mesh, at,
-    tease() {
-      mode = 'tease', since = 0
-      at.set(-1.5, TOP + 2.6, 0.9)
+    get resting() { return resting },
+    // in from the right, past her box and the books, and down onto the rug
+    visit() {
+      at.set(13.5, TOP + 1.2, 1.4)
       mesh.visible = true
-      home.set(PARCEL.x - 1.7, TOP + 1.8, 1.0)
-      speed = 2.2
+      resting = false, settle = true
+      route.length = 0
+      route.push(new THREE.Vector3(7.5, TOP + 0.9, 1.0), new THREE.Vector3(3.6, TOP + 1.7, 1.5), new THREE.Vector3(-0.5, TOP + 1.2, 2.0), new THREE.Vector3(-3.4, TOP - 0.6, 2.4),
+        new THREE.Vector3(-2.6, 4.5, 2.8), new THREE.Vector3(-0.4, 1.2, 2.9), new THREE.Vector3(-0.7, FLOOR_Y + 0.07, 2.55))
     },
-    down() {
-      mode = 'hover', home.set(-8.4, 6.0, -0.6), speed = 2.2
+    // up and off to a new spot of its own choosing
+    flee(cat) {
+      resting = false, settle = true
+      const to = spot(cat)
+      route.length = 0
+      route.push(new THREE.Vector3(at.x + (R() - 0.5) * 2, at.y + 2.2 + R(), at.z + 0.5), new THREE.Vector3((at.x + to.x) / 2, 3 + R() * 2, (at.z + to.z) / 2 + 0.6), new THREE.Vector3(to.x, to.y + 0.9, to.z), to)
     },
-    // it settles somewhere on the floor (and says where)
-    land() {
-      const x = clamp(at.x + (R() < 0.5 ? -1 : 1) * (2 + R() * 2), -4.5, 4.8)
-      home.set(x, FLOOR_Y + 0.12, 1.4 + R() * 1.6)
-      mode = 'hover'
-      speed = 3
-      return { x: home.x, z: home.z }
-    },
-    startle() {
-      home.y += 0.9
-      speed = 4
-    },
-    away() {
-      mode = 'away', home.set(-12, TOP + 5, 2), speed = 2.2
+    // up, and out of the room
+    leave() {
+      resting = false, settle = false
+      route.length = 0
+      route.push(new THREE.Vector3(at.x + 1, at.y + 2.5, at.z + 0.6), new THREE.Vector3(at.x - 3, 7, 1.5), new THREE.Vector3(-9, 10, 1.2), new THREE.Vector3(-17, 11.5, 1))
     },
     tick(now, dt) {
       if (!mesh.visible) return
-      since += dt
-      const wob = mode === 'away' ? 0.6 : 0.35
-      goal.copy(home).add(v2.set(Math.sin(now * 2.3) * wob, Math.sin(now * 3.7) * wob * 0.6, Math.cos(now * 1.9) * wob * 0.5))
-      const step = goal.sub(at)
-      const l = step.length()
-      if (l > 0.001) at.addScaledVector(step, Math.min(1, (speed * dt) / l))
-      mesh.position.copy(at)
-      mesh.rotation.y = Math.atan2(step.x, step.z) * 0.5
-      const flap = Math.sin(now * 26) * 0.9 + 0.3
-      wings[0].rotation.z = flap
-      wings[1].rotation.z = flap
-      if (mode === 'away' && at.x < -11) (mesh.visible = false), (mode = 'gone')
+      dt = Math.min(dt, 0.05)
+      let open // how far up the wings are (0 flat out, 1.45 shut over its back)
+      let fore, hind
+      if (resting) {
+        // sitting still, wings shut, opening slowly now and then
+        restT += dt
+        const o = Math.max(0, Math.sin(restT * 0.9 - 1)) ** 2
+        fore = hind = 1.42 - 1.15 * o
+        mesh.position.copy(at)
+      } else {
+        const to = route[0]
+        const d = v2.copy(to).sub(at)
+        const l = d.length()
+        const last = route.length === 1
+        // fast little flaps, with a bob on each one; a glide now and then
+        const glide = Math.sin(now * 0.8) * Math.sin(now * 1.3) > 0.55 && !last
+        phase += dt * (glide ? 4 : 15)
+        const fl = Math.sin(phase)
+        fore = glide ? 0.25 + 0.1 * fl : 0.45 + 0.95 * fl
+        hind = glide ? 0.2 + 0.1 * fl : 0.4 + 0.85 * Math.sin(phase - 0.45)
+        const speed = last && settle ? Math.max(0.6, Math.min(2.6, l * 2)) : 2.6
+        if (l > 0.001) at.addScaledVector(d, Math.min(1, (speed * dt) / l))
+        // a wandering line, not a straight one
+        const wob = last ? Math.min(1, l) * 0.25 : 0.35
+        at.x += Math.sin(now * 2.1) * wob * dt * 1.6
+        at.y += Math.cos(now * 3.3) * wob * dt * 1.4
+        mesh.position.copy(at)
+        mesh.position.y += glide ? 0 : -0.07 * fl
+        if (l > 0.05) {
+          const want = Math.atan2(d.x, d.z)
+          let diff = want - heading
+          diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+          heading += diff * Math.min(1, dt * 4)
+          bank = lerp(bank, clamp(diff, -0.6, 0.6), Math.min(1, dt * 5))
+        }
+        if (l < (last ? 0.04 : 0.45)) {
+          route.shift()
+          if (!route.length) {
+            if (settle) (resting = true), (restT = 0), (bank = 0)
+            else (mesh.visible = false)
+          }
+        }
+      }
+      mesh.rotation.set(resting ? 0 : -0.25, heading, resting ? 0 : bank * 0.6, 'YXZ')
+      for (const w of wings) {
+        w.fore.rotation.z = w.s * fore
+        w.hind.rotation.z = w.s * hind
+      }
+      // the blue catches the light as the wings turn
+      const shimmer = 0.85 + 0.4 * Math.max(0, Math.cos(fore * 1.3 + heading * 0.3))
+      for (const m of mats) m.color.setScalar(shimmer)
     },
   }
   return self
