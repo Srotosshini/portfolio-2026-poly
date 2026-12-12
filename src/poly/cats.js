@@ -42,7 +42,10 @@ export const GINGER = {
 }
 
 // its middle is at 0, 0, 0
-export function head(m, coat) {
+// where the eyes are in a head (from its middle), for pupils added afterwards
+export const EYES = { at: [0.2, 0, 0.352], ry: 0.34, rx: -0.03 }
+
+export function head(m, coat, { pupils = true } = {}) {
   const f = { flat: true, chip: 0.025 }
   m.ball([0.5, 0.42, 0.43], {
     ...f,
@@ -63,10 +66,11 @@ export function head(m, coat) {
       m.lathe(ear(0.74), { ...f, chip: 0.015, sides: 10, c: PINK, s: [1, 1, 0.42], at: [0.002, 0.03, 0.05], crease: 80 })
     })
     // eyes: big and round, dark pupils wide open, two catchlights each
-    m.at([0.2, 0.0, 0.352], { ry: 0.34, rx: -0.03 }, () => {
+    m.at(EYES.at, { ry: EYES.ry, rx: EYES.rx }, () => {
       m.ball([0.122, 0.128, 0.034], { c: DARK, detail: 2 })
       m.ball([0.108, 0.114, 0.041], { c: coat.eye, detail: 2, gloss: 0.5 })
-      m.ball([0.092, 0.1, 0.047], { at: [-0.004, -0.006, 0], c: '#140e0d', detail: 2, gloss: 0.9 })
+      // (pupils: false leaves them out, for a cat whose eyes move: the room adds them, see EYES)
+      if (pupils) m.ball([0.092, 0.1, 0.047], { at: [-0.004, -0.006, 0], c: '#140e0d', detail: 2, gloss: 0.9 })
       m.ball([0.034, 0.038, 0.012], { at: [side * -0.024 - 0.012, 0.032, 0.046], c: '#ffffff', glow: 0.4, detail: 2 })
       m.ball([0.016, 0.017, 0.007], { at: [side * 0.03 - 0.004, -0.04, 0.0475], c: '#ffffff', glow: 0.3, detail: 1 })
       // a soft lash line along the top, flicking out at the corner
@@ -102,7 +106,7 @@ export function tail(m, pts, r, coat, n = 26) {
 // ---- stretched out along x, its head to the left, its tail over the edge in
 // front: 3.1 long, and the edge is at z = 0.83
 
-export function ginger(m) {
+export function ginger(m, { pupils = true } = {}) {
   const f = { flat: true, chip: 0.025 }
   const coat = (x, y) => {
     if (y < 0.2 + 0.05 * Math.sin(x * 5)) return WHITE
@@ -133,7 +137,7 @@ export function ginger(m) {
     // the neck, white in front
     m.ball([0.43, 0.52, 0.4], { ...f, at: [-0.76, 0.74, 0.1], rz: 0.35, detail: 3, c: (x, y, z) => (x < -0.06 + y * 0.2 || (z > 0.16 && x < 0.12) ? WHITE : FUR) })
   })
-  m.part('ginger-head', [-0.95, 1.02, 0.18], { ry: -0.18, rz: 0.05, s: 1.1 }, () => m.at([0, 0.14, 0.1], {}, () => head(m, GINGER)))
+  m.part('ginger-head', [-0.95, 1.02, 0.18], { ry: -0.18, rz: 0.05, s: 1.1 }, () => m.at([0, 0.14, 0.1], {}, () => head(m, GINGER, { pupils })))
   m.part('ginger-tail', [1.42, 0.12, 0.84], {}, () => tail(m, [[-0.34, 0.2, -0.82], [-0.04, 0.07, -0.5], [0.03, 0.0, -0.1], [0.03, -0.08, 0.15], [0.02, -0.42, 0.22], [-0.02, -0.85, 0.21], [0.07, -1.16, 0.22]], (t) => lerp(0.15, 0.095, t), GINGER))
 }
 
@@ -166,6 +170,12 @@ export const RIG = {
   back: [0.2, 0.72, -0.42],
   upper: 0.34, // shoulder to elbow, and hip to hock
 }
+// Just her head, at her neck, for the shelf (where her body is made as she
+// moves: see pieni.js)
+export function pieniHead(m) {
+  m.part('pc-head', RIG.neck, { cast: false }, () => m.at([0, 0.3, 0.14], {}, () => head(m, PIENI)))
+}
+
 export function pieniRig(m) {
   const f = { flat: true, chip: 0.025, c: WHITE }
   const o = { cast: false }

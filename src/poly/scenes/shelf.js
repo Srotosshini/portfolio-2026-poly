@@ -4,7 +4,8 @@
 import { clamp, heart, lerp, lines, mix, shade } from '../kit.js'
 import * as THREE from 'three'
 import { HAND, books, cactus, carton, fairyLights, ginger, leaf, pot } from '../props.js'
-import { RIG, pieniRig } from '../cats.js'
+import { EYES, PIENI, RIG, pieniHead } from '../cats.js'
+import { pieniBody } from '../pieni.js'
 import { planks } from '../parts.js'
 import { CREAM, DUST, WOOD, glow } from '../box.js'
 import { BOARD, DEPTH, FRONT, LIP, SCALE, TOP, WIDTH, cells, shelves } from '../layout.js'
@@ -23,14 +24,14 @@ export function build(m) {
   // (the gaps up the middle are kept clear: Pieni's way up and down)
   m.at([6.02, shelves[0], -1.2], { ry: 0.3 }, () => jar(m))
   m.at([5.92, shelves[2], -1.1], { ry: 0.5 }, () => roll(m))
-  m.at([-1.3, TOP, -0.72], { s: CAT }, () => ginger(m))
+  m.at([-1.3, TOP, -0.72], { s: CAT }, () => ginger(m, { pupils: false }))
   m.at([PARCEL.x, TOP, PARCEL.z], { s: CAT }, () => parcel(m))
   // on top, too: a trailing plant at the left end, a few books and a cactus
   m.at([-5.35, TOP, -1.35], {}, () => trailing(m))
   m.at([0.9, TOP, -1.75], { ry: 0.04 }, () => shelfBooks(m))
   m.at([-4.1, TOP, -1.3], { s: 4.2 }, () => cactus(m))
   // Pieni, all of her: she gets about (see play)
-  m.at(PIENI_REST, { ry: Math.PI / 2, s: CAT }, () => pieniRig(m))
+  m.at(PIENI_REST, { ry: Math.PI / 2, s: CAT }, () => pieniHead(m))
   // fairy lights along the front of the top, hanging down a little at each end
   const z = FRONT + 0.06, y = TOP - 0.02
   m.part('lights', [0, 0, 0], {}, () =>
@@ -341,36 +342,20 @@ export function play(built) {
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
   const smooth01 = (k) => (k = clamp(k), k * k * (3 - 2 * k))
 
-  // ---- Pieni, put back together. Where she stands and which way she faces >
-  // her hips (she rears up from them) > her back half > her front half (which
-  // bends against it), and on those her legs, head and tail
-  const rest = new THREE.Matrix4().compose(new THREE.Vector3(...PIENI_REST), new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2), new THREE.Vector3(CAT, CAT, CAT))
-  const unrest = rest.clone().invert()
-  const at = {}, mesh = {}
-  for (const k of ['hips', 'chest', 'head', 't0', 't1', 't2', 't3', 't4', 'fl', 'fl2', 'fr', 'fr2', 'bl', 'bl2', 'br', 'br2']) {
-    mesh[k] = parts['pc-' + k]
-    mesh[k].updateMatrix()
-    at[k] = new THREE.Vector3()
-    unrest.clone().multiply(mesh[k].matrix).decompose(at[k], q, v)
-  }
-  const root = new THREE.Group(), pivot = new THREE.Group()
+  // ---- Pieni: one soft body on a skeleton (pieni.js), her drawn head on its
+  // head bone. Where she stands and which way she faces > her hips (she rears
+  // up from them) > her back half > her front half (which bends against it), and
+  // on those her legs, head and tail
+  const { root, bone: mesh, material: fur } = pieniBody(RIG, PIENI, '#fffaf3')
   root.scale.setScalar(CAT)
-  pivot.position.set(...RIG.hip)
-  root.add(pivot)
   group.add(root)
-  const hang = (child, parent, parentAt) => {
-    parent.add(mesh[child])
-    mesh[child].position.copy(at[child]).sub(parentAt)
-    mesh[child].quaternion.identity()
-    mesh[child].scale.set(1, 1, 1)
-  }
-  hang('hips', pivot, pivot.position)
-  hang('chest', mesh.hips, at.hips)
-  hang('head', mesh.chest, at.hips)
-  for (const k of ['bl', 'br']) hang(k, mesh.hips, at.hips), hang(k + '2', mesh[k], at[k])
-  for (const k of ['fl', 'fr']) hang(k, mesh.chest, at.hips), hang(k + '2', mesh[k], at[k])
-  hang('t0', mesh.hips, at.hips)
-  for (let i = 1; i < 5; i++) hang('t' + i, mesh['t' + (i - 1)], at['t' + (i - 1)])
+  const pivot = mesh.pivot
+  const headPart = parts['pc-head']
+  mesh.head.add(headPart)
+  headPart.position.set(0, 0, 0)
+  headPart.quaternion.identity()
+  headPart.scale.set(1, 1, 1)
+  headPart.material = fur
 
   // a soft shadow under her
   const dotArt = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
@@ -391,7 +376,7 @@ export function play(built) {
   //          elbow or hock (+ folds the paw back)
   //   t0…t4  her tail, bit by bit, curling up (+); ts swings it to the side
   const LEGS = ['flA', 'flB', 'frA', 'frB', 'blA', 'blB', 'brA', 'brB']
-  const KEYS = ['x', 'y', 'z', 'yaw', 'pitch', 'lift', 'flex', 'roll', ...LEGS, 'hy', 'hp', 'hr', 't0', 't1', 't2', 't3', 't4', 'ts', 'tw']
+  const KEYS = ['x', 'y', 'z', 'yaw', 'pitch', 'lift', 'flex', 'roll', ...LEGS, 'hy', 'hp', 'hr', 't0', 't1', 't2', 't3', 't4', 'ts', 'tw', 'plant']
   const TAIL = {
     up: [1.15, 0.25, 0.05, -0.45, -0.65], // walking about, pleased
     out: [0.3, 0.05, 0, 0.05, 0.12], // running
@@ -404,22 +389,37 @@ export function play(built) {
   const pose = {} // as she is
   let ground = TOP, inBox = true, phase = 'box'
   let tailYaw = 0, tailV = 0 // (her tail lags behind when she turns)
+  // what is shown follows the pose on springs, so nothing ever snaps: which way
+  // she faces, and her head
+  const sm = { yaw: null, yv: 0, hy: 0, hyv: 0, hp: 0, hpv: 0 }
+  const spring = (key, vel, to, k, dt) => {
+    sm[vel] += ((to - sm[key]) * k - sm[vel] * 2 * Math.sqrt(k)) * dt
+    sm[key] += sm[vel] * dt
+  }
+  // how far a leg's paw is off the ground (for its two angles), and the lowest
+  const drop = (a, b, lower) => RIG.upper * (1 - Math.cos(a)) + lower * (1 - Math.cos(a + b))
   function show(p, dt) {
+    if (sm.yaw === null) (sm.yaw = p.yaw), (sm.hy = p.hy), (sm.hp = p.hp)
+    spring('yaw', 'yv', near(p.yaw, sm.yaw), 70, dt)
+    spring('hy', 'hyv', p.hy, 110, dt)
+    spring('hp', 'hpv', p.hp, 110, dt)
     root.position.set(p.x, p.y, p.z)
-    root.rotation.y = p.yaw
-    pivot.position.y = RIG.hip[1] + p.lift
+    root.rotation.y = sm.yaw
+    const low = Math.min(drop(p.flA, p.flB, 0.34), drop(p.frA, p.frB, 0.34), drop(p.blA, p.blB, 0.38) - 0.016, drop(p.brA, p.brB, 0.38) - 0.016)
+    pivot.position.y = RIG.hip[1] + p.lift - (p.plant || 0) * low
     pivot.rotation.set(p.pitch, 0, p.roll)
+    fur.uniforms.uLevel.value = (built.on.x * 0.6 + built.on.y * 0.4) / 0.83
     mesh.chest.rotation.x = p.flex
     mesh.hips.rotation.x = -p.flex * 0.35
     for (const k of ['fl', 'fr', 'bl', 'br']) {
       mesh[k].rotation.x = p[k + 'A']
       mesh[k + '2'].rotation.x = p[k + 'B']
     }
-    mesh.head.rotation.set(p.hp, p.hy, p.hr, 'YXZ')
+    mesh.head.rotation.set(sm.hp, sm.hy, p.hr, 'YXZ')
     // the tail: its curl, a wave running down it, and a lag when she turns
-    tailV += ((p.yaw - tailYaw) * 40 - tailV * 9) * dt
+    tailV += ((sm.yaw - tailYaw) * 40 - tailV * 9) * dt
     tailYaw += tailV * dt
-    const lag = clamp(p.yaw - tailYaw, -0.8, 0.8)
+    const lag = clamp(sm.yaw - tailYaw, -0.8, 0.8)
     for (let i = 0; i < 5; i++) {
       const t = mesh['t' + i]
       t.rotation.order = 'YXZ'
@@ -438,7 +438,9 @@ export function play(built) {
 
   // what she is doing: a function of how long she has been at it (seconds, and 0 to 1)
   let act = null
-  const doing = (seconds, fn, melt = 0.2) => new Promise((done) => (act = { from: { ...pose }, start: now, seconds, fn, done, melt }))
+  const doing = (seconds, fn, melt = 0.3, until = null) => new Promise((done) => (act = { from: { ...pose }, vel: { ...poseV }, start: handoff ?? now, seconds, fn, done, melt, until }))
+  let handoff = null // (when the last move ended, exactly: the next starts then, not a frame late)
+  const poseV = {} // how fast each number of her pose was changing (so a new move carries on from it)
   const waits = []
   const wait = (seconds) => new Promise((done) => waits.push({ at: now + seconds, done }))
   const facing = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
@@ -463,7 +465,10 @@ export function play(built) {
     mesh.head.getWorldPosition(headAt)
     group.worldToLocal(headAt)
     const d = v.set(p.x - headAt.x, p.y - headAt.y, p.z - headAt.z).applyAxisAngle(UP, -pose.yaw)
-    return { hy: clamp(Math.atan2(d.x, d.z), -1.2, 1.2), hp: clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)) - tilt, -1.0, 1.0) }
+    let a = Math.atan2(d.x, d.z)
+    // (behind her: keep looking over the shoulder she was, not swap to the other)
+    if (Math.abs(a) > 1.7 && Math.abs(pose.hy) > 0.3 && Math.sign(a) !== Math.sign(pose.hy)) a = Math.sign(pose.hy) * Math.PI
+    return { hy: clamp(a, -1.2, 1.2), hp: clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)) - tilt, -1.0, 1.0) }
   }
 
   // ---- what she can do
@@ -486,32 +491,35 @@ export function play(built) {
     if (long < 0.02) return
     const yaw = facing(a, b)
     ground = a.y
-    const time = long / speed + (run ? 0.25 : 0.35)
+    // a big change of direction: round on the spot first
+    const by = Math.abs(near(yaw, pose.yaw) - pose.yaw)
+    if (by > 0.75) await turn(yaw, (run ? 0.18 : 0.28) + by * 0.16)
+    const time = long / speed + (run ? 0.35 : 0.35)
     await doing(time, (t, k) => {
-      const e = run ? k : smooth01(k * 1.1 - 0.05) * 0.5 + k * 0.5 // (eases in and out)
+      const e = run ? smooth01(k) * 0.45 + k * 0.55 : smooth01(k * 1.1 - 0.05) * 0.5 + k * 0.5 // (eases in and out)
       const gone = e * long
       if (run) {
         // a gallop: front paws together, then back, the back stretching and bunching
-        const c = gone / 2.1
-        const [flA, flB] = step(c, 0.75, 1.3, 0.4), [frA, frB] = step(c + 0.1, 0.75, 1.3, 0.4)
-        const [blA, blB] = step(c + 0.5, 0.8, 1.1, 0.4), [brA, brB] = step(c + 0.6, 0.8, 1.1, 0.4)
+        const c = gone / 2.45
+        const [flA, flB] = step(c, 0.6, 1.3, 0.4), [frA, frB] = step(c + 0.1, 0.6, 1.3, 0.4)
+        const [blA, blB] = step(c + 0.5, 0.62, 1.1, 0.4), [brA, brB] = step(c + 0.6, 0.62, 1.1, 0.4)
         const w = c * Math.PI * 2
         return {
           x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), z: lerp(a.z, b.z, e), yaw, ...STAND,
           flA, flB, frA, frB, blA: blA - 0.2, blB: blB + 0.3, brA: brA - 0.2, brB: brB + 0.3,
           flex: 0.22 * Math.sin(w), pitch: 0.08 * Math.sin(w + 1.4), lift: 0.06 + 0.07 * Math.sin(w - 0.5),
-          hp: -0.1 - 0.1 * Math.sin(w + 1.4), ...(look ? gaze(look()) : {}), ...tail('out', 0, 0.25),
+          hp: -0.1 - 0.1 * Math.sin(w + 1.4), ...(look ? gaze(look()) : {}), ...tail('out', 0, 0.25), plant: 1,
         }
       }
       // a walk: one paw after another, left back, left front, right back, right front
-      const c = gone / 1.15
+      const c = gone / 1.05
       const [blA, blB] = step(c, 0.38, 0.9), [flA, flB] = step(c + 0.25, 0.4, 1.1), [brA, brB] = step(c + 0.5, 0.38, 0.9), [frA, frB] = step(c + 0.75, 0.4, 1.1)
       const w = c * Math.PI * 4
       return {
         x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), z: lerp(a.z, b.z, e), yaw, ...STAND,
         flA, flB, frA, frB, blA: blA - 0.22, blB: blB + 0.42, brA: brA - 0.22, brB: brB + 0.42,
         lift: 0.025 * Math.sin(w), roll: 0.05 * Math.sin(c * Math.PI * 2), flex: 0.03 * Math.sin(w),
-        hp: 0.08 - 0.03 * Math.sin(w), hy: 0.1 * Math.sin(c * Math.PI), ...(look ? gaze(look()) : {}), ...tail('up', 0, 0.3),
+        hp: 0.08 - 0.03 * Math.sin(w), hy: 0.1 * Math.sin(c * Math.PI), ...(look ? gaze(look()) : {}), ...tail('up', 0, 0.3), plant: 1,
       }
     }, 0.25)
   }
@@ -521,29 +529,78 @@ export function play(built) {
   // a jump from a to b: down on her haunches, a spring, stretched out in the
   // air, front paws down first, and a give as she lands
   async function hop(a, b, { time = 0.55, high = 0.5, out = 0, yaw = null, look = null, ready = 0.24 } = {}) {
+    a = here() // (from where she really is: a landing may have carried her on a little)
     const dir = yaw ?? (Math.hypot(b.x - a.x, b.z - a.z + out) > 0.2 ? Math.atan2(b.x - a.x, b.z - a.z + out * 1.6) : pose.yaw)
     const down = b.y < a.y - 0.5
-    const crouch = { ...STAND, lift: -0.2, flex: 0.18, pitch: down ? 0.18 : -0.12, flA: -0.35, flB: 0.95, frA: -0.35, frB: 0.95, blA: -0.75, blB: 1.5, brA: -0.75, brB: 1.5, ...tail('low', 0, 0.1) }
+    const by = Math.abs(near(dir, pose.yaw) - pose.yaw)
+    if (by > 0.75) await turn(dir, 0.25 + by * 0.15)
+    const crouch = { ...STAND, lift: -0.24, flex: 0.18, pitch: down ? 0.18 : -0.12, ...feet(-0.24, down ? 0.18 : -0.12, 0.18), ...tail('low', 0, 0.1) }
     // (a long ready is a cat sizing up a big jump: eyes on where she'll land, a wiggle, then go)
     const sizing = ready > 0.3 ? () => gaze({ x: b.x, y: b.y + 0.4, z: b.z }) : () => ({ hp: down ? 0.35 : -0.25 })
     await doing(ready, (t, k) => ({ ...a, yaw: dir, ...crouch, roll: 0.07 * Math.sin(t * 30) * smooth01(Math.min(1, (ready - k * ready) * 4)) * (ready > 0.3 ? Math.min(1, k * 2.5) : 1), ...sizing() }))
+    // the push: her back legs straighten and she is already moving as she leaves the ground,
+    // as fast as the jump itself starts (so there's no jolt between the two)
+    const PUSH = 0.2
+    const D = Math.hypot(b.x - a.x, b.z - a.z), ux = D > 0.01 ? (b.x - a.x) / D : 0, uz = D > 0.01 ? (b.z - a.z) / D : 0
+    const d = (D * PUSH) / (2 * time + PUSH)
+    const v0 = (b.y - a.y + 4 * high) / time // how fast she is going up as she leaves
+    const rise = clamp((v0 * PUSH) / 2, 0.05, 0.5)
+    const p1 = { x: a.x + ux * d, y: a.y + rise, z: a.z + uz * d }
+    const lift0 = crouch.lift
+    const air = down ? { pitch: -0.15, flA: -1.25, flB: 0.3, frA: -1.15, frB: 0.35, blA: 1.0, blB: 0.15, brA: 1.05, brB: 0.15 } : { pitch: -0.7, flA: -1.25, flB: 0.3, frA: -1.15, frB: 0.35, blA: 1.0, blB: 0.15, brA: 1.05, brB: 0.15 }
+    await doing(PUSH, (t, kk) => {
+      const e = kk * kk, k = smooth01(kk)
+      return { x: lerp(a.x, p1.x, e), y: lerp(a.y, p1.y, e), z: lerp(a.z, p1.z, e), yaw: dir, ...crouch, lift: lerp(lift0, 0.05, k), flex: lerp(0.18, -0.3, k),
+        pitch: lerp(crouch.pitch, air.pitch, k), flA: lerp(crouch.flA, air.flA, k), flB: lerp(crouch.flB, air.flB, k), frA: lerp(crouch.frA, air.frA, k), frB: lerp(crouch.frB, air.frB, k),
+        blA: lerp(crouch.blA, air.blA, k), blB: lerp(crouch.blB, air.blB, k), brA: lerp(crouch.brA, air.brA, k), brB: lerp(crouch.brB, air.brB, k), ...sizing(), ...tail('out', 0, 0.05) }
+    }, 0.05)
+    const hi = high
     await doing(time, (t, k) => {
       ground = k < 0.5 ? a.y : b.y
       // stretched out going up; front paws reaching down coming down
       const s = smooth01(k)
       return {
-        x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) + high * 4 * k * (1 - k), z: lerp(a.z, b.z, k) + out * Math.sin(k * Math.PI), yaw: dir, ...STAND,
-        pitch: down ? lerp(-0.15, 0.6, s) : lerp(-0.7, 0.35, s), lift: 0.05, flex: lerp(-0.3, 0.05, s),
-        flA: lerp(-1.25, -0.55, s), flB: lerp(0.3, -0.15, s), frA: lerp(-1.15, -0.5, s), frB: lerp(0.35, -0.1, s),
-        blA: lerp(1.0, -0.4, s), blB: lerp(0.15, 0.9, s), brA: lerp(1.05, -0.45, s), brB: lerp(0.15, 0.95, s),
+        x: lerp(p1.x, b.x, k), y: lerp(p1.y, b.y, k) + hi * 4 * k * (1 - k), z: lerp(p1.z, b.z, k) + out * Math.sin(k * Math.PI), yaw: dir, ...STAND,
+        pitch: lerp(air.pitch, down ? 0.6 : 0.35, s), lift: 0.05, flex: lerp(-0.3, 0.05, s),
+        flA: lerp(air.flA, -0.55, s), flB: lerp(air.flB, -0.15, s), frA: lerp(air.frA, -0.5, s), frB: lerp(air.frB, -0.1, s),
+        blA: lerp(air.blA, -0.4, s), blB: lerp(air.blB, 0.9, s), brA: lerp(air.brA, -0.45, s), brB: lerp(air.brB, 0.95, s),
         hp: down ? lerp(0.1, -0.4, s) : lerp(0.3, 0, s), ...(look ? gaze(look()) : {}), ...tail('out', 0, 0.05),
       }
-    }, 0.08)
+    }, 0.04)
     ground = b.y
-    await doing(0.3, (t, k) => {
-      const give = Math.sin(Math.min(1, k * 1.6) * Math.PI) * (1 - k * 0.4)
-      return { ...b, yaw: dir, ...STAND, lift: -0.2 * give, flex: 0.15 * give, pitch: 0.12 * give, flA: -0.2 * give, flB: 0.7 * give, frA: -0.2 * give, frB: 0.7 * give, blA: -0.22 - 0.5 * give, blB: 0.42 + 0.9 * give, brA: -0.22 - 0.5 * give, brB: 0.42 + 0.9 * give, ...tail('out', 0, 0.2) }
-    }, 0.06)
+    // the landing: she comes down as fast as she was falling and her legs take it, like a
+    // spring (the harder she lands, the deeper); she slides on a touch the way she was going
+    const vy = (b.y - p1.y - 4 * hi) / time / CAT, vx = (b.x - p1.x) / time, vz = (b.z - p1.z + (out ? -out * Math.PI : 0)) / time
+    const w = Math.max(9, -vy / (0.4 * Math.E)), wx = Math.max(7, Math.hypot(vx, vz) / 0.3)
+    const lift1 = pose.lift, pitch1 = pose.pitch
+    await doing(0.6, (t, k) => {
+      const sink = Math.min(0, vy) * t * Math.exp(-w * t) // (0 at first, falling at her speed, then back up)
+      const give = clamp(-sink / 0.4)
+      const on = (1 - Math.exp(-wx * t)) / wx
+      const e = smooth01(t / 0.16)
+      const lift = lerp(lift1, 0, e) + sink, flex = 0.22 * give, pitch = lerp(pitch1, (down ? 0.22 : 0.1) * give, e)
+      // legs bent just enough that her paws stay on what she landed on
+      return { x: b.x + vx * on, y: b.y, z: b.z + vz * on, yaw: dir, ...STAND, lift, flex, pitch, ...feet(lift, pitch, flex), hp: -0.25 * give, ...tail('out', 0, 0.2) }
+    }, 0.1)
+  }
+  // the two angles that put a paw straight below its shoulder or hip, `h` below it
+  // (the top bone swings forward, the lower one back)
+  function legTo(h, U, L) {
+    h = clamp(h, Math.abs(U - L) + 0.02, U + L - 0.0001)
+    const a = Math.acos(clamp((U * U + h * h - L * L) / (2 * U * h), -1, 1))
+    const b = Math.asin(clamp((U * Math.sin(a)) / L, -1, 1))
+    return [-a, a + b]
+  }
+  // all four legs bent so her paws are flat on the ground under her, for how low
+  // her body is (lift), how it's tipped (pitch) and how her back bends (flex)
+  const rot = (y, z, t) => [y * Math.cos(t) - z * Math.sin(t), y * Math.sin(t) + z * Math.cos(t)]
+  function feet(lift, pitch, flex) {
+    const H = RIG.hip[1] + lift, mid = [RIG.mid[1] - RIG.hip[1], RIG.mid[2] - RIG.hip[2]]
+    const sh = rot(RIG.front[1] - RIG.mid[1], RIG.front[2] - RIG.mid[2], 0.65 * flex), hp = rot(RIG.back[1] - RIG.mid[1], RIG.back[2] - RIG.mid[2], -0.35 * flex)
+    const hf = H + rot(mid[0] + sh[0], mid[1] + sh[1], pitch)[0], hb = H + rot(mid[0] + hp[0], mid[1] + hp[1], pitch)[0]
+    const [fA, fB] = legTo(hf, 0.34, 0.34), [bA, bB] = legTo(hb + 0.016, 0.34, 0.38)
+    const tf = pitch + 0.65 * flex, tb = pitch - 0.35 * flex
+    return { flA: fA - tf, flB: fB, frA: fA - tf, frB: fB, blA: bA - tb, blB: bB, brA: bA - tb, brB: bB }
   }
   // turning on the spot, paw by paw
   const turn = (yaw, time = 0.45) => {
@@ -596,7 +653,7 @@ export function play(built) {
       phase = 'sees a butterfly'
       fly.visit()
       await doing(0.1, inTheBox(idle))
-      while (!fly.resting) await doing(0.1, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }))
+      await doing(30, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }), 0.3, () => fly.resting)
       await doing(1.4, inTheBox(() => { const g = gaze(fly.at); return [g.hy, g.hp - 0.5] }))
       // out of the box, along the back of the top, and down the wall in two jumps
       phase = 'down'
@@ -611,22 +668,21 @@ export function play(built) {
       // creeping up on it, low; then the wiggle, and the pounce
       phase = 'chase'
       for (let n = 0; n < 3; n++) {
-        while (!fly.resting) await doing(0.1, (t) => ({ ...here(), yaw: pose.yaw, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) }))
+        if (!fly.resting) { const h = here(), y = pose.yaw; await doing(30, () => ({ ...h, yaw: y, ...STAND, ...gaze(fly.at), ...tail('low', 0, 0.5) }), 0.35, () => fly.resting) }
         const b = { x: fly.at.x, y: FLOOR_Y, z: fly.at.z }
         const stop = { x: b.x - Math.sign(b.x - pose.x || 1) * 1.7, y: FLOOR_Y, z: b.z + 0.15 }
         if (Math.hypot(stop.x - pose.x, stop.z - pose.z) > 3) await go({ x: lerp(pose.x, stop.x, 0.6), y: FLOOR_Y, z: lerp(pose.z, stop.z, 0.6) }, { speed: 4.4, run: true, look: () => fly.at })
         await go(stop, { speed: 0.9, look: () => fly.at })
         const yaw = facing(pose, b)
-        await doing(0.9, (t, k) => ({ ...stop, yaw, ...STAND, lift: -0.26, pitch: 0.2, flex: 0.1, flA: -0.5, flB: 1.1, frA: -0.5, frB: 1.1, blA: -0.8, blB: 1.6, brA: -0.8, brB: 1.6, roll: 0.12 * Math.sin(t * 28) * smooth01(k * 2), ...gaze(fly.at), ...tail('low', 0, 0.9) }))
+        await doing(0.9, (t, k) => ({ ...stop, yaw, ...STAND, lift: -0.3, pitch: 0.16, flex: 0.1, ...feet(-0.3, 0.16, 0.1), roll: 0.12 * Math.sin(t * 28) * smooth01(k * 2), ...gaze(fly.at), ...tail('low', 0, 0.9) }))
         // it is off the moment she goes, and it picks its own next spot
         if (n < 2) fly.flee(b)
         else fly.leave()
         await hop(pose, b, { high: 0.7, time: 0.45, look: () => fly.at })
-        await wait(0.15)
       }
       // gone, up and away: she sits and watches it go
       phase = 'watch'
-      await doing(2.4, sitting(here(), pose.yaw, () => { const g = gaze(fly.at, -0.62); return [g.hy, g.hp - 0.55] }))
+      await doing(2.4, sitting(here(), pose.yaw, () => { const g = gaze(fly.at, -0.62); return [g.hy, g.hp - 0.55] }), 0.5)
       // round to the right side of the bookcase, for a scratch
       await path([{ x: OUT + 1.6, y: FLOOR_Y, z: 0.5 }, { x: SCRATCH.x + 0.4, y: FLOOR_Y, z: SCRATCH.z }], { speed: 1.9 })
       await turn(-Math.PI / 2)
@@ -639,7 +695,6 @@ export function play(built) {
       from = FLOOR_LEFT
       for (const p of [...[...ON_STEP].reverse(), TOP_LEFT]) {
         await hop(from, p, { high: Math.max(1.2, (p.y - from.y) / 4 + 0.45), time: 0.62, ready: 1.0 })
-        await wait(0.25)
         from = p
       }
       await go(TOP_BACK, { speed: 2.2 })
@@ -665,24 +720,60 @@ export function play(built) {
   let nextFlake = 0, flakeI = 0
   const paw = new THREE.Vector3()
 
-  // ---- the ginger one watches her, and swishes its tail
+  // ---- Tigger (the ginger one) watches wherever you point, eyes first, then its head
   const gHead = parts['ginger-head'], gHeadQ = gHead.quaternion.clone(), gTail = parts['ginger-tail'], gTailQ = gTail.quaternion.clone()
   const gLook = { yaw: 0, pitch: 0, vy: 0, vp: 0 }
   const gq = new THREE.Quaternion()
+  // its pupils: dark lenses over each eye that slide about (its head was made without them)
+  const pupilMat = new THREE.MeshBasicMaterial({ color: '#140e0d' })
+  const pupilGeo = new THREE.SphereGeometry(1, 20, 12)
+  const pupils = [1, -1].map((side) => {
+    const eye = new THREE.Group()
+    eye.position.set(side * EYES.at[0], 0.14 + EYES.at[1], 0.1 + EYES.at[2])
+    eye.rotation.set(EYES.rx, side * EYES.ry, 0, 'YXZ')
+    const p = new THREE.Mesh(pupilGeo, pupilMat)
+    p.scale.set(0.074, 0.084, 0.012)
+    p.position.z = 0.033
+    eye.add(p)
+    gHead.add(eye)
+    return p
+  })
+  // where you point: a spot on the line from the camera through the pointer, about level with the cats
+  let pointer = new THREE.Vector2(0, 0.1)
+  addEventListener('pointermove', (e) => pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1))
+  const ray = new THREE.Raycaster(), target = new THREE.Vector3(), headW = new THREE.Vector3()
+  const eyeLook = { x: 0, y: 0 }
 
   if (!still) life()
   function tick() {
     now = clock()
     const dt = Math.min(0.05, now - last)
     last = now
+    handoff = null
     for (let i = waits.length - 1; i >= 0; i--) if (now >= waits[i].at) waits.splice(i, 1)[0].done()
     if (act) {
       const t = now - act.start, k = Math.min(1, t / act.seconds)
       const want = act.fn(t, k)
       want.yaw = near(want.yaw, act.from.yaw ?? want.yaw)
-      const b = act.melt ? smooth01(t / act.melt) : 1
-      for (const key of KEYS) pose[key] = lerp(act.from[key] ?? want[key], want[key] ?? 0, b)
-      if (k >= 1) {
+      // melt from the last move into this one: from where she was, still going the way
+      // she was going (that slows to a stop as the new move takes over), so nothing jolts
+      const m = act.melt, b = m ? smooth01(t / m) : 1, carry = m ? Math.min(t, m) - Math.min(t, m) ** 2 / (2 * m) : 0
+      for (const key of KEYS) {
+        const was = pose[key]
+        pose[key] = lerp((act.from[key] ?? want[key]) + (act.vel[key] || 0) * carry, want[key] ?? 0, b)
+        poseV[key] = dt > 0.001 ? (pose[key] - (was ?? pose[key])) / dt : 0
+      }
+      if (k >= 1 || (act.until && act.until())) {
+        if (k >= 1) {
+          // how fast it was all going at the very end, worked out from the move itself
+          const T = act.seconds, e = Math.min(0.012, T / 4)
+          const a1 = act.fn(T, 1), a0 = act.fn(T - e, (T - e) / T)
+          a0.yaw = near(a0.yaw, a1.yaw)
+          for (const key of KEYS) poseV[key] = ((a1[key] ?? 0) - (a0[key] ?? 0)) / e
+          // (it ended between frames: she carries on at that speed for the bit since)
+          const over = Math.min(0.03, t - T)
+          if (over > 0) for (const key of KEYS) pose[key] += poseV[key] * over
+        }
         const done = act.done
         act = null
         done()
@@ -690,6 +781,10 @@ export function play(built) {
     }
     show(pose, dt)
     fly.tick(now, dt)
+    if (window.__rec) {
+      const w = (b) => b.getWorldPosition(new THREE.Vector3()).toArray().map((n) => +n.toFixed(4))
+      window.__rec.push([+now.toFixed(4), phase, ...w(mesh.head), ...w(mesh.fl2), ...w(mesh.br2), ...w(mesh.t4), ...w(mesh.chest)])
+    }
     // shavings flying off her claws
     if (scratching && now > nextFlake) {
       nextFlake = now + 0.08
@@ -717,13 +812,24 @@ export function play(built) {
       f.sp.material.rotation += f.spin * dt
       f.sp.material.opacity = 1 - smooth01((age - 1.1) / 0.5)
     }
-    // the ginger one: its head after Pieni's, its tail going
-    mesh.head.getWorldPosition(headAt)
-    group.worldToLocal(headAt)
-    const d = headAt.sub(gHead.position).applyQuaternion(gq.copy(gHeadQ).invert())
-    const ty = clamp(Math.atan2(d.x, d.z), -1.0, 1.0), tp = clamp(Math.atan2(-d.y, Math.hypot(d.x, d.z)), -0.5, 0.75)
-    gLook.vy += (-(gLook.yaw - ty) * 30 - gLook.vy * 7) * dt
-    gLook.vp += (-(gLook.pitch - tp) * 30 - gLook.vp * 7) * dt
+    // Tigger: eyes on your pointer straight away, its head turning after them
+    const cam = built.camera
+    if (cam) {
+      gHead.getWorldPosition(headW)
+      ray.setFromCamera(pointer, cam)
+      ray.ray.at(ray.ray.origin.distanceTo(headW) * 0.7, target)
+    } else target.set(0, 0, 30)
+    group.worldToLocal(target)
+    const d = target.sub(gHead.position).applyQuaternion(gq.copy(gHeadQ).invert())
+    const wy = Math.atan2(d.x, d.z), wp = Math.atan2(-d.y, Math.hypot(d.x, d.z))
+    const ty = clamp(wy, -0.95, 0.95), tp = clamp(wp, -0.55, 0.6)
+    gLook.vy += (-(gLook.yaw - ty) * 26 - gLook.vy * 8) * dt
+    gLook.vp += (-(gLook.pitch - tp) * 26 - gLook.vp * 8) * dt
+    // the pupils take up what the head hasn't turned yet, and a little of the rest
+    const ex = clamp((wy - gLook.yaw) * 0.05 + wy * 0.012, -0.026, 0.026), ey = clamp(-(wp - gLook.pitch) * 0.05 - wp * 0.012, -0.022, 0.022)
+    eyeLook.x += (ex - eyeLook.x) * Math.min(1, dt * 22)
+    eyeLook.y += (ey - eyeLook.y) * Math.min(1, dt * 22)
+    for (const p of pupils) p.position.set(eyeLook.x, eyeLook.y - 0.004, 0.033)
     gLook.yaw += gLook.vy * dt
     gLook.pitch += gLook.vp * dt
     gHead.quaternion.copy(gHeadQ)
@@ -732,7 +838,7 @@ export function play(built) {
     gTail.quaternion.copy(gTailQ)
     gTail.rotateZ(0.18 * Math.sin(now * 1.3) + 0.08 * Math.sin(now * 3.1))
   }
-  if (new URLSearchParams(location.search).has('debug')) window.__pieni = { get pose() { return { ...pose } }, get phase() { return phase }, fly }
+  if (new URLSearchParams(location.search).has('debug')) window.__pieni = { get pose() { return { ...pose } }, get phase() { return phase }, fly, head: mesh.head, camera: built.camera }
   return { tick, spots: [] }
 }
 

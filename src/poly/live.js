@@ -46,6 +46,7 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   built.name = name
   built.only = !!room // the one box on the page
   built.look = looker(built.group) // so it can have the camera come in close
+  built.camera = camera // (so a cat can look at where you point)
   const moves = module.play?.(built)
   if (typeof moves === 'function') players.push((built.tick = moves))
   else if (moves) {
