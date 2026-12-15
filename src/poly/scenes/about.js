@@ -1,13 +1,15 @@
 // Her room, low-poly. The same things as in the paper one: the pinboard with a
 // polaroid for every city, her camera taking her photo, her pennants, her desk
 // (lamp, laptop, notebook, envelope, cards, CV), the violin, the suitcase, the
-// window with a city outside, and her cat on the rug.
+// window with a city outside, and her cat on the rug. What each of them does when
+// it is pressed is in ../room.js.
 import { circle, rect, star, heart, soften, curve, clamp, lerp, smooth } from '../kit.js'
 import { girl, cat, leaf, pot, bigPlant, cactus, books, fairyLights, HAND } from '../props.js'
 import { land, onMap } from '../land.js'
 import { niche, rim, tape } from '../box.js'
-import { places } from '../../data/places.js'
+import { places, windowViews } from '../../data/places.js'
 import { about, boxes } from '../../data/projects.js'
+import { live } from '../room.js'
 
 export const W = 3.2
 export const H = 2.3
@@ -41,34 +43,39 @@ const DOT = [0.15, 0.024, -0.37]
 const LAMP = [DESK.x - 0.44, DESK.y + 0.335, DESK.z + 0.04]
 const LANTERN = [-0.16, 2.02, -0.66]
 
+// Something that moves, made where it stands: it turns about `at`.
+const held = (m, name, at, fn, o = {}) => m.part(name, at, o, () => m.at(at.map((v) => -v), {}, fn))
+
 export function build(m) {
   shell(m)
   windowAndCity(m)
   m.at([PIN.x, PIN.y, BACK], {}, () => pinboard(m))
-  m.at([-0.15, 1.66, BACK + 0.012], { rz: -0.07 }, () => pennant(m, 'NYU Abu Dhabi', '#6a1aa0', '#ffffff'))
-  m.at([-0.15, 1.45, BACK + 0.012], { rz: 0.04 }, () => pennant(m, 'NYU Shanghai', '#7c3ab4', '#ffd45e'))
-  m.at([0.07, 1.16, BACK + 0.004], { rz: 0.04 }, () => wallNote(m))
+  m.at([-0.15, 1.66, BACK + 0.012], { rz: -0.07 }, () => m.part('pennant-0', [0, 0, 0], {}, () => pennant(m, 'NYU Abu Dhabi', '#6a1aa0', '#ffffff')))
+  m.at([-0.15, 1.45, BACK + 0.012], { rz: 0.04 }, () => m.part('pennant-1', [0, 0, 0], {}, () => pennant(m, 'NYU Shanghai', '#7c3ab4', '#ffd45e')))
+  m.at([0.07, 1.16, BACK + 0.004], { rz: 0.04 }, () => held(m, 'wall-note', [0, 0.115, 0.004], () => wallNote(m)))
   m.at([DESK.x, 0, DESK.z], {}, () => desk(m))
-  m.at([DESK.x + 0.06, 0, DESK.z + 0.5], { ry: -0.42 }, () => chair(m))
+  m.at([DESK.x + 0.06, 0, DESK.z + 0.5], { ry: -0.42 }, () => m.part('chair', [0, 0, 0], {}, () => chair(m)))
   m.at([-0.02, 0, -0.56], {}, () => rug(m))
-  m.at([0.0, 0.016, -0.84], { ry: -0.16 }, () => girl(m))
+  m.at([0.0, 0.016, -0.84], { ry: -0.16 }, () => m.part('girl', [0, 0, 0], {}, () => girl(m, { waves: true })))
   m.at([-0.68, 0, -0.84], { ry: 1.08 }, () => camera(m))
   m.at([-1.24, 0, -0.5], { ry: 0.72, rx: -0.14 }, () => violin(m))
-  m.at([1.25, 0, -0.3], { ry: -0.36, s: 0.86 }, () => suitcase(m))
-  m.at([0.46, 0.018, -0.42], { ry: -0.66, s: 0.86 }, () => cat(m, { look: -0.12 }))
+  m.at([1.25, 0, -0.3], { ry: -0.36, s: 0.86 }, () => m.part('suitcase', [0, 0, 0], {}, () => suitcase(m)))
+  m.at([0.46, 0.018, -0.42], { ry: -0.66, s: 0.86 }, () => m.part('cat', [0, 0, 0], { cast: false }, () => cat(m, { look: -0.12 })))
   m.at([-1.34, 0, -1.34], { ry: 0.4 }, () => {
     pot(m, 0.13, 0.2, { c: C.white, rim: '#eef0ff' })
-    m.at([0, 0.18, 0], {}, () => bigPlant(m, { h: 0.62 }))
+    m.part('plant', [0, 0.18, 0], {}, () => bigPlant(m, { h: 0.62 }))
   })
   lantern(m)
   fairyLights(m, [[-1.57, 1.9, BACK + 0.03], [-0.85, 1.9, BACK + 0.03], [-0.1, 1.91, BACK + 0.03], [0.62, 1.9, BACK + 0.03], [1.57, 1.9, BACK + 0.03]], { sag: 0.07, gap: 0.12 })
   // the little red dot the cat is watching
   m.part('dot', DOT, { cast: false }, () => m.ball([0.02, 0.004, 0.02], { c: '#ff1420', glow: 1.1, detail: 2 }))
-  m.light({ at: [DOT[0], DOT[1] + 0.03, DOT[2]], r: 0.012, c: '#ff2a36', power: 0.0035, far: 0.5, halo: 0.22, haloC: '#ff1424' })
   m.at([-W / 2, 1.2, -0.86], { ry: Math.PI / 2 }, () => wallShelf(m))
-  m.at([-0.93, 0.0, -0.2], { ry: 0.45, s: 1.25 }, () => gamepad(m))
+  m.at([-0.93, 0.0, -0.2], { ry: 0.45, s: 1.25 }, () => m.part('gamepad', [0, 0, 0], {}, () => gamepad(m)))
+  nightStars(m)
   tape(m, boxes.find((b) => b.id === 'about').label, W, { turn: 0.016 })
 }
+
+export const play = (built) => live(built, { PIN, WIN, DESK, LAMP, LANTERN, DOT, BACK, W, H, D, postcard, write })
 
 // Only for working out the light: no daylight gets in behind the window.
 export function around(m) {
@@ -149,6 +156,18 @@ function shell(m) {
   m.twice(() => boards(D, [-W / 2, 0, -D / 2], Math.PI / 2))
 }
 
+// Stickers that shine in the dark: you see them once the lights are out.
+function nightStars(m) {
+  m.part('stars', [0, 0, 0], { ghost: 1, cast: false }, () => {
+    const one = (x, y, i) => m.cut(star(5, 0.018 + (i % 3) * 0.008, 0.45, 0), { at: [x, y, 0.004], rz: i * 1.3, c: i % 4 ? '#c9ffb0' : '#fff3a8', glow: 0.5, group: 0 })
+    const spread = (n, w, h) => Array.from({ length: n }, (_, i) => [((i * 0.7549 + 0.3) % 1 - 0.5) * w, ((i * 0.5698 + 0.1) % 1 - 0.5) * h])
+    m.at([0, H - 0.005, -D / 2], { rx: Math.PI / 2 }, () => spread(34, W - 0.2, D - 0.2).forEach(([x, y], i) => one(x, y, i)))
+    m.at([0, 2.08, BACK + 0.002], {}, () => spread(22, W - 0.2, 0.3).forEach(([x, y], i) => one(x, y, i)))
+    m.at([0.36, 1.35, BACK + 0.002], {}, () => spread(6, 0.2, 1).forEach(([x, y], i) => one(x, y, i)))
+    for (const side of [-1, 1]) m.at([side * (W / 2 - 0.003), 1.62, -D / 2], { ry: (-side * Math.PI) / 2 }, () => spread(20, D - 0.2, 1.1).forEach(([x, y], i) => one(x, y, i)))
+  })
+}
+
 // ------------------------------------------------------- the window, and a city
 
 function windowAndCity(m) {
@@ -161,10 +180,12 @@ function windowAndCity(m) {
     m.at([0.31, -h / 2 - 0.05, 0.09], {}, () => cactus(m, 0.92))
     m.at([-0.33, -h / 2 - 0.05, 0.09], { ry: 0.4 }, () => {
       // a tiny duck keeps watch
-      m.ball([0.038, 0.03, 0.044], { at: [0, 0.028, 0], c: '#ffd957', flat: true, detail: 1 })
-      m.ball(0.026, { at: [0, 0.07, 0.016], c: '#ffd957', flat: true, detail: 1 })
-      m.box(0.018, 0.008, 0.02, { at: [0, 0.061, 0.042], c: '#ff9447', r: 0.003, seg: 1 })
-      m.twice(() => m.ball(0.0042, { at: [0.011, 0.078, 0.038], c: '#1c1513', detail: 1 }))
+      m.part('duck', [0, 0, 0], {}, () => {
+        m.ball([0.038, 0.03, 0.044], { at: [0, 0.028, 0], c: '#ffd957', flat: true, detail: 1 })
+        m.ball(0.026, { at: [0, 0.07, 0.016], c: '#ffd957', flat: true, detail: 1 })
+        m.box(0.018, 0.008, 0.02, { at: [0, 0.061, 0.042], c: '#ff9447', r: 0.003, seg: 1 })
+        m.twice(() => m.ball(0.0042, { at: [0.011, 0.078, 0.038], c: '#1c1513', detail: 1 }))
+      })
     })
 
     // curtains, on a rail
@@ -182,48 +203,194 @@ function windowAndCity(m) {
       }, { c: '#fff0e0', flat: true, two: true, thick: 0.004 })
       m.tube([[0.43, tie + 0.012, 0.11], [0.49, tie - 0.004, 0.135], [0.55, tie + 0.012, 0.1], [0.56, tie + 0.02, 0.03]], 0.0125, { c: C.butter, sides: 6, n: 8 })
     })
+    // a blind, which comes down while the city outside is changed
+    m.part('blind', [0, h / 2, 0.006], { cast: false }, () => m.card(w, h, 420, blind, { at: [0, -h / 2, 0], c: '#ffd98c', glow: 0.62, group: 0 }))
   })
 
   m.light({ at: [x, y, BACK + 0.01], dir: [0, 0, 1], w: w * 0.9, h: h * 0.9, c: '#c79af0', power: 0.05, group: 0, rays: 24 })
 
-  // Shanghai, at that blue moment just after sunset
-  const far = BACK - 0.86
-  const bands = ['#ffb08c', '#f58fa6', '#c078c4', '#8666c9', '#5a55bd', '#3c429f', '#2a3283']
-  bands.forEach((c, i) => {
-    const edges = [0.5, 1.0, 1.13, 1.25, 1.37, 1.5, 1.66, 1.97]
-    const [b0, b1] = [edges[i], edges[i + 1]]
-    m.plane(1.24, b1 - b0, { at: [x - 0.06, b0, far], c, glow: 0.82, group: 0 })
-  })
-  for (let i = 0; i < 26; i++) {
+  // and outside: a city, in one piece each, so it can be changed (data/places.js says which)
+  windowViews.forEach((slug, i) => m.part('view-' + i, [x, 0, BACK], { cast: false }, () => cities[slug]?.(m)))
+}
+
+// a cat's face on it, to look at meanwhile
+function blind(g, a, b) {
+  g.fillStyle = '#ffd98c'
+  g.fillRect(0, 0, a, b)
+  g.fillStyle = '#ffcf73'
+  for (let i = 0; i < 9; i += 2) g.fillRect(0, (b * i) / 9, a, b / 9)
+  const [x, y, k] = [a / 2, b * 0.56, b * 0.2]
+  const spot = (c, dx, dy, r, r2) => ((g.fillStyle = c), g.beginPath(), g.ellipse(x + dx * k, y + dy * k, r * k, r2 * k, 0, 0, 7), g.fill())
+  g.fillStyle = '#fffaf0'
+  g.beginPath()
+  for (const [i, [px, py]] of [[-1.2, -0.1], [-1.2, -1.5], [-0.35, -0.9], [0.35, -0.9], [1.2, -1.5], [1.2, -0.1]].entries()) g[i ? 'lineTo' : 'moveTo'](x + px * k, y + py * k)
+  g.fill()
+  spot('#fffaf0', 0, 0, 1.28, 1)
+  for (const q of [-0.5, 0.5]) spot('#34428c', q, -0.1, 0.13, 0.18)
+  spot('#f08a8c', 0, 0.2, 0.11, 0.08)
+}
+
+// All of them at that blue moment around sunset. x = 0 is the middle of the
+// window, z = 0 the wall; they reach back to -0.86.
+const FAR = -0.86
+const EDGES = [0.5, 1.0, 1.13, 1.25, 1.37, 1.5, 1.66, 1.97]
+const lit = (c, glow = 0.8) => ({ c, glow, group: 0 })
+function sky(m, bands, { stars = 0 } = {}) {
+  bands.forEach((c, i) => m.plane(1.24, EDGES[i + 1] - EDGES[i], { at: [-0.06, EDGES[i], FAR], ...lit(c, 0.82) }))
+  for (let i = 0; i < stars; i++) {
     const r = 0.004 + m.rand() * 0.005
-    m.cut(star(4, r * 1.8, 0.4, 0), { at: [x - 0.06 + (m.rand() - 0.5) * 1.2, 1.28 + m.rand() * 0.4, far + 0.02], c: '#fff6d8', glow: 1.4, group: 0 })
+    m.cut(star(4, r * 1.8, 0.4, 0), { at: [-0.06 + (m.rand() - 0.5) * 1.2, 1.28 + m.rand() * 0.4, FAR + 0.02], ...lit('#fff6d8', 1.4) })
   }
-  const block = (bx, w, h, z, c, lit) => {
-    m.box(w, h, 0.1, { at: [x + bx, 0.4, BACK - z], c, r: 0, glow: 0.62, group: 0, hide: 'back bottom' })
-    const nx = Math.max(2, Math.round(w / 0.034)), ny = Math.round(h / 0.048)
-    for (let j = 2; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        if (m.rand() > lit) continue
-        m.plane(0.014, 0.02, { at: [x + bx - w / 2 + (w / nx) * (i + 0.5), 0.4 + (h / ny) * (j + 0.2), BACK - z + 0.052], c: ['#ffe29a', '#ffd06e', '#ffb3c8', '#bfe6ff'][Math.floor(m.rand() * 4)], glow: 1.1, group: 0 })
+}
+// a block of flats, some of its windows lit
+function flats(m, bx, w, h, z, c, some, hues = ['#ffe29a', '#ffd06e', '#ffb3c8', '#bfe6ff']) {
+  m.box(w, h, 0.1, { at: [bx, 0.4, -z], r: 0, hide: 'back bottom', ...lit(c, 0.62) })
+  const nx = Math.max(2, Math.round(w / 0.034)), ny = Math.round(h / 0.048)
+  for (let j = 2; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      if (m.rand() > some) continue
+      m.plane(0.014, 0.02, { at: [bx - w / 2 + (w / nx) * (i + 0.5), 0.4 + (h / ny) * (j + 0.2), -z + 0.052], ...lit(hues[Math.floor(m.rand() * hues.length)], 1.1) })
+    }
+}
+const hill = (m, z, c, pts, glow = 0.7) => m.cut([[-0.7, 0.4], [0.62, 0.4], ...pts.map(([x, y]) => [x, y]).reverse()], { at: [0, 0, z], ...lit(c, glow) })
+const arch = (w, h, n = 7) => [[-w / 2, 0], [w / 2, 0], ...Array.from({ length: n + 1 }, (_, i) => [Math.cos((i / n) * Math.PI) * (w / 2), h - w / 2 + Math.sin((i / n) * Math.PI) * (w / 2)])]
+
+const cities = {
+  shanghai(m) {
+    sky(m, ['#ffb08c', '#f58fa6', '#c078c4', '#8666c9', '#5a55bd', '#3c429f', '#2a3283'], { stars: 26 })
+    for (let i = 0; i < 8; i++) flats(m, -0.6 + i * 0.145 + m.rand() * 0.03, 0.09 + m.rand() * 0.05, 0.64 + m.rand() * 0.26, 0.74, '#5d56b4', 0.22)
+    for (let i = 0; i < 6; i++) flats(m, -0.52 + i * 0.18 + m.rand() * 0.04, 0.09 + m.rand() * 0.05, 0.54 + m.rand() * 0.2, 0.5, '#3d4098', 0.5)
+    // the Shanghai Tower, with its twist
+    m.lathe([[0.085, 0.4], [0.082, 0.8], [0.07, 1.15], [0.05, 1.42], [0.03, 1.5], [0, 1.5]], {
+      at: [0.2, 0.14, -0.62], c: (px, py) => (Math.floor(py * 26) % 2 ? '#8fb6ff' : '#5e79dc'), sides: 5, flat: true, glow: 0.55, group: 0,
+      warp: (px, py, pz) => [px * Math.cos(py * 1.3) - pz * Math.sin(py * 1.3), py, px * Math.sin(py * 1.3) + pz * Math.cos(py * 1.3)],
+    })
+    // the Oriental Pearl
+    m.at([-0.17, 0.14, -0.36], {}, () => {
+      const pink = { c: '#ff5f9e', glow: 0.85, group: 0, flat: true, detail: 1 }
+      for (const a of [0.5, 2.6, 4.7]) m.tube([[Math.sin(a) * 0.13, 0.5, Math.cos(a) * 0.13], [0, 0.86, 0]], 0.0135, { c: '#b9a6f2', glow: 0.45, group: 0, sides: 6, n: 2 })
+      m.cyl(0.026, 0.02, 0.62, { at: [0, 0.8, 0], c: '#b9a6f2', glow: 0.5, group: 0, sides: 8, r: 0 })
+      m.ball(0.082, { ...pink, at: [0, 0.94, 0] })
+      m.ball(0.052, { ...pink, at: [0, 1.33, 0] })
+      m.ball(0.02, { ...pink, at: [0, 1.47, 0] })
+      m.cyl(0.007, 0.002, 0.24, { at: [0, 1.47, 0], c: '#ffc3dc', glow: 1, group: 0, sides: 5, r: 0 })
+    })
+  },
+
+  // home: the parliament house over its lake, a wooden boat, a palm, a low gold sun
+  dhaka(m) {
+    sky(m, ['#ffd98a', '#ffc079', '#ff9f7c', '#f1858b', '#cf78a4', '#9a6cb6', '#6a5fb4'])
+    m.cut(circle(0.085, 18), { at: [0.2, 1.16, FAR + 0.015], ...lit('#fff3c0', 1.2) })
+    m.at([0, 0.16, 0], {}, () => {
+      for (let i = 0; i < 7; i++) flats(m, -0.6 + i * 0.18, 0.11 + m.rand() * 0.05, 0.62 + m.rand() * 0.16, 0.76, '#b06a92', 0.3)
+      const wall = (x, w, h, z, hole) => {
+        m.box(w, h, 0.07, { at: [x, 0.62, -z], r: 0, hide: 'back bottom', ...lit('#c9b4bf', 0.66) })
+        for (let k = 1; k < 5; k++) m.plane(w, 0.005, { at: [x, 0.62 + (h * k) / 5, -z + 0.037], ...lit('#f6e6e0', 0.8) })
+        hole?.(x, -z + 0.039)
       }
-  }
-  for (let i = 0; i < 8; i++) block(-0.6 + i * 0.145 + m.rand() * 0.03, 0.09 + m.rand() * 0.05, 0.64 + m.rand() * 0.26, 0.74, '#5d56b4', 0.22)
-  for (let i = 0; i < 6; i++) block(-0.52 + i * 0.18 + m.rand() * 0.04, 0.09 + m.rand() * 0.05, 0.54 + m.rand() * 0.2, 0.5, '#3d4098', 0.5)
-  // the Shanghai Tower, with its twist
-  m.lathe([[0.085, 0.4], [0.082, 0.8], [0.07, 1.15], [0.05, 1.42], [0.03, 1.5], [0, 1.5]], {
-    at: [x + 0.2, 0.14, BACK - 0.62], c: (px, py) => (Math.floor(py * 26) % 2 ? '#8fb6ff' : '#5e79dc'), sides: 5, flat: true, glow: 0.55, group: 0,
-    warp: (px, py, pz) => [px * Math.cos(py * 1.3) - pz * Math.sin(py * 1.3), py, px * Math.sin(py * 1.3) + pz * Math.cos(py * 1.3)],
-  })
-  // the Oriental Pearl
-  m.at([x - 0.17, 0.14, BACK - 0.36], {}, () => {
-    const pink = { c: '#ff5f9e', glow: 0.85, group: 0, flat: true, detail: 1 }
-    for (const a of [0.5, 2.6, 4.7]) m.tube([[Math.sin(a) * 0.13, 0.5, Math.cos(a) * 0.13], [0, 0.86, 0]], 0.0135, { c: '#b9a6f2', glow: 0.45, group: 0, sides: 6, n: 2 })
-    m.cyl(0.026, 0.02, 0.62, { at: [0, 0.8, 0], c: '#b9a6f2', glow: 0.5, group: 0, sides: 8, r: 0 })
-    m.ball(0.082, { ...pink, at: [0, 0.94, 0] })
-    m.ball(0.052, { ...pink, at: [0, 1.33, 0] })
-    m.ball(0.02, { ...pink, at: [0, 1.47, 0] })
-    m.cyl(0.007, 0.002, 0.24, { at: [0, 1.47, 0], c: '#ffc3dc', glow: 1, group: 0, sides: 5, r: 0 })
-  })
+      const dark = lit('#5d3c66', 0.6)
+      wall(-0.1, 0.22, 0.66, 0.5, (x, z) => m.cut(circle(0.066, 18), { at: [x, 1.1, z], ...dark }))
+      for (const [x, h] of [[-0.29, 0.54], [0.09, 0.54]]) wall(x, 0.14, h, 0.45, (x2, z) => m.cut([[-0.045, 0], [0.045, 0], [0, 0.15]], { at: [x2, 0.94, z], ...dark }))
+      for (const [x, h] of [[-0.41, 0.44], [0.21, 0.44]]) wall(x, 0.09, h, 0.42, (x2, z) => m.plane(0.03, 0.14, { at: [x2, 0.88, z], ...dark }))
+      m.plane(1.2, 0.36, { at: [0, 0.5, -0.36], ...lit('#8d7cc4', 0.72) })
+      for (let i = 0; i < 14; i++) m.plane(0.06 + m.rand() * 0.09, 0.005, { at: [-0.5 + m.rand(), 0.7 + m.rand() * 0.15, -0.355], ...lit(i % 2 ? '#ffd79a' : '#b9a5e2', 0.95) })
+      m.at([0.1, 0.865, -0.3], {}, () => {
+        m.cut([[-0.1, 0.018], [-0.14, 0.05], [-0.07, 0.006], [0.07, 0.006], [0.15, 0.06], [0.09, 0.03], [0.03, 0.026], [-0.06, 0.026]].reverse(), lit('#3a2444', 0.6))
+        m.cut(arch(0.075, 0.062).map(([x, y]) => [x - 0.01, y + 0.022]), { at: [0, 0, 0.002], ...lit('#a4503f', 0.8) })
+      })
+      m.tube([[-0.4, 0.7, -0.24], [-0.385, 1.05, -0.24], [-0.35, 1.32, -0.24]], 0.0095, { sides: 6, n: 6, ...lit('#4a2c44', 0.5) })
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        m.tube([[-0.35, 1.32, -0.24], [-0.35 + Math.cos(a) * 0.09, 1.35 + Math.sin(a) * 0.035, -0.24 + Math.sin(a) * 0.03], [-0.35 + Math.cos(a) * 0.16, 1.28 + Math.sin(a) * 0.05, -0.24 + Math.sin(a) * 0.05]], (t) => lerp(0.013, 0.002, t), { sides: 4, n: 5, flat: true, ...lit(i % 2 ? '#2f6b58' : '#3f7f5e', 0.55) })
+      }
+    })
+  },
+
+  // the white mosque, its domes and four minarets, dunes behind, a thin moon
+  'abu-dhabi'(m) {
+    sky(m, ['#ffc7a8', '#ffb0a4', '#e79ab8', '#b186cb', '#7d73c6', '#5560ae', '#3a4690'], { stars: 14 })
+    m.cut(circle(0.045, 18), { at: [0.13, 1.5, FAR + 0.02], ...lit('#fff5cf', 1.3) })
+    m.cut(circle(0.04, 18), { at: [0.148, 1.512, FAR + 0.022], ...lit('#5560ae', 0.82) })
+    hill(m, -0.8, '#d98a72', [[-0.7, 1.0], [-0.45, 1.09], [-0.2, 1.02], [0.05, 1.1], [0.35, 1.02], [0.62, 1.08]])
+    hill(m, -0.72, '#eda878', [[-0.7, 0.94], [-0.4, 0.9], [-0.1, 0.97], [0.25, 0.9], [0.62, 0.98]])
+    const white = lit('#fff4ea', 0.78), gold = lit('#ffd06a', 1.1)
+    const dome = (x, y, z, r) => {
+      m.lathe([[r * 0.86, -0.04], [r * 0.9, 0], [r * 1.04, r * 0.36], [r * 0.92, r * 0.8], [r * 0.5, r * 1.2], [r * 0.12, r * 1.44], [0, r * 1.5]], { at: [x, y, z], sides: 14, flat: true, chip: 0.03, ...white })
+      m.cyl(0.004, 0.002, r * 0.5, { at: [x, y + r * 1.46, z], sides: 5, r: 0, ...gold })
+    }
+    const body = (x, w, h, z) => {
+      m.box(w, h, 0.1, { at: [x, 0.6, z], r: 0, hide: 'back bottom', ...lit('#f3dfe2', 0.74) })
+      const n = Math.max(1, Math.round(w / 0.07))
+      for (let i = 0; i < n; i++) m.cut(arch(0.036, 0.1), { at: [x - w / 2 + (w / n) * (i + 0.5), 0.6 + h - 0.15, z + 0.052], ...lit('#ffc27a', 1) })
+    }
+    body(-0.06, 0.34, 0.56, -0.5)
+    dome(-0.06, 1.19, -0.5, 0.12)
+    for (const x of [-0.27, 0.15]) body(x, 0.16, 0.46, -0.46), dome(x, 1.08, -0.46, 0.062)
+    body(-0.06, 1.1, 0.35, -0.4)
+    for (const x of [-0.46, -0.36, 0.24, 0.34]) dome(x, 0.965, -0.4, 0.034)
+    for (const x of [-0.415, 0.3]) {
+      m.lathe([[0.026, 0.6], [0.026, 1.14], [0.034, 1.15], [0.034, 1.165], [0.019, 1.17], [0.018, 1.33], [0.025, 1.34], [0.025, 1.352], [0.012, 1.357], [0.012, 1.42], [0.018, 1.432], [0, 1.47]], { at: [x, 0, -0.36], sides: 8, flat: true, ...white })
+      m.ball(0.008, { at: [x, 1.485, -0.36], detail: 0, ...gold })
+    }
+    m.plane(1.2, 0.3, { at: [0, 0.58, -0.3], ...lit('#6f8fd8', 0.7) })
+    for (let i = 0; i < 12; i++) m.plane(0.05 + m.rand() * 0.08, 0.005, { at: [-0.5 + m.rand(), 0.76 + m.rand() * 0.11, -0.295], ...lit(i % 3 ? '#ffe3c8' : '#9fc0ff', 0.95) })
+  },
+
+  // the red tower among lit-up blocks, Fuji far off
+  tokyo(m) {
+    sky(m, ['#ff9fa8', '#e683b4', '#a868c6', '#6f55bb', '#4a45a6', '#333789', '#232a6c'], { stars: 22 })
+    hill(m, -0.82, '#7a66b8', [[-0.7, 0.98], [-0.42, 1.02], [-0.24, 1.2], [-0.2, 1.21], [-0.14, 1.21], [-0.1, 1.2], [0.1, 1.02], [0.62, 0.98]], 0.75)
+    m.cut([[-0.3, 1.14], [-0.262, 1.165], [-0.22, 1.135], [-0.17, 1.17], [-0.12, 1.14], [-0.08, 1.165], [-0.04, 1.13], [-0.1, 1.2], [-0.14, 1.21], [-0.2, 1.21], [-0.24, 1.2]], { at: [0, 0, -0.815], ...lit('#f4e6ff', 0.95) })
+    for (let i = 0; i < 8; i++) flats(m, -0.6 + i * 0.15, 0.1 + m.rand() * 0.05, 0.56 + m.rand() * 0.24, 0.74, '#4b45a0', 0.4)
+    m.at([0.14, 0, -0.52], {}, () => {
+      const [red, white] = [lit('#ff5a3c', 0.95), lit('#fff0e2', 0.95)]
+      const leg = (y) => 0.145 * (1 - smooth(0.55, 1.46, y)) ** 1.7 + 0.012
+      for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) m.tube(Array.from({ length: 9 }, (_, i) => [sx * leg(0.55 + i * 0.115), 0.55 + i * 0.115, sz * leg(0.55 + i * 0.115)]), 0.0085, { sides: 4, n: 12, ...red })
+      for (let i = 0; i < 9; i++) {
+        const y = 0.62 + i * 0.095, r = leg(y), r2 = leg(y + 0.095)
+        m.box(r * 2, 0.008, r * 2, { at: [0, y, 0], r: 0, ...(i % 3 === 1 ? white : red) })
+        if (i < 8) for (const s2 of [1, -1]) m.tube([[-r * s2, y, r], [r2 * s2, y + 0.095, r2]], 0.0038, { sides: 4, n: 2, ...red })
+      }
+      m.box(0.11, 0.045, 0.11, { at: [0, 1.06, 0], r: 0.006, seg: 1, ...white })
+      m.box(0.05, 0.03, 0.05, { at: [0, 1.34, 0], r: 0.004, seg: 1, ...white })
+      m.cyl(0.008, 0.002, 0.2, { at: [0, 1.46, 0], sides: 5, r: 0, ...red })
+    })
+    for (const [x, w, h, c] of [[-0.48, 0.16, 0.66, '#3a3690'], [-0.3, 0.13, 0.56, '#443d9c'], [-0.13, 0.12, 0.7, '#352f84'], [0.36, 0.15, 0.62, '#3a3690']]) flats(m, x, w, h, 0.4, c, 0.55, ['#ffe29a', '#8ff0ff', '#ff9ad0'])
+    // signs, one above the other
+    for (const [x, y, w, h, c] of [[-0.3, 0.82, 0.03, 0.12, '#ff4f8f'], [-0.095, 0.96, 0.024, 0.14, '#4fe0ff'], [-0.46, 0.98, 0.07, 0.05, '#ffd84a'], [0.32, 0.88, 0.03, 0.13, '#ff6a4a']]) m.box(w, h, 0.02, { at: [x, y, -0.335], r: 0.003, seg: 1, ...lit(c, 1.2) })
+  },
+
+  // a pagoda among red maples, hills and a low sun
+  kyoto(m) {
+    sky(m, ['#ffe3b8', '#ffd0a6', '#ffb79f', '#f59ea6', '#d58db6', '#a77fc0', '#7f74bd'])
+    m.cut(circle(0.1, 20), { at: [0.2, 1.3, FAR + 0.015], ...lit('#ffefc8', 1.15) })
+    hill(m, -0.8, '#b187b8', [[-0.7, 1.12], [-0.5, 1.2], [-0.25, 1.1], [0.0, 1.17], [0.3, 1.08], [0.62, 1.2]])
+    hill(m, -0.72, '#8f6da6', [[-0.7, 1.0], [-0.4, 1.06], [-0.1, 0.98], [0.22, 1.05], [0.62, 0.97]])
+    m.at([-0.1, 0.62, -0.5], {}, () => {
+      let y = 0
+      for (let k = 0; k < 5; k++) {
+        const w = 0.2 - k * 0.022, roof = w * 0.98
+        m.box(w, 0.11, w * 0.7, { at: [0, y, 0], r: 0, ...lit('#b4553f', 0.66) })
+        m.plane(w * 0.7, 0.05, { at: [0, y + 0.03, w * 0.352], ...lit('#ffd690', 1.05) })
+        for (const q of [-0.2, 0, 0.2]) m.plane(0.007, 0.05, { at: [w * q, y + 0.03, w * 0.354], ...lit('#7a3428', 0.6) })
+        // its roof, turned up at the corners
+        m.lathe([[roof, 0], [roof * 0.96, 0.014], [roof * 0.6, 0.05], [0.03, 0.075], [0, 0.075]], { at: [0, y + 0.1, 0], ry: Math.PI / 4, sides: 4, flat: true, s: [1, 1, 0.86], warp: (x, yy, z) => [x, yy + 0.16 * Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - roof * 0.72), z], ...lit('#4f4a74', 0.6) })
+        y += 0.162 - k * 0.004
+      }
+      m.cyl(0.006, 0.003, 0.17, { at: [0, y, 0], sides: 5, r: 0, ...lit('#ffcf7a', 1) })
+      for (let i = 0; i < 4; i++) m.cyl(0.015 - i * 0.002, 0.015 - i * 0.002, 0.006, { at: [0, y + 0.04 + i * 0.026, 0], sides: 8, r: 0, ...lit('#ffcf7a', 1) })
+    })
+    const reds = ['#ff6f4f', '#ff9248', '#f2504f', '#ffb04a']
+    const tree = (x, y, z, s) => {
+      m.tube([[x, 0.6, z], [x + 0.01, y, z]], 0.011, { sides: 5, n: 2, ...lit('#5a3440', 0.5) })
+      for (let i = 0; i < 7; i++) m.ball([s * (0.6 + m.rand() * 0.4), s * (0.45 + m.rand() * 0.3), s * 0.5], { at: [x + (m.rand() - 0.5) * s * 2.2, y + (m.rand() - 0.35) * s * 1.5, z + (m.rand() - 0.5) * 0.05], flat: true, chip: 0.08, detail: 1, ...lit(reds[i % 4], 0.72) })
+    }
+    tree(-0.42, 1.0, -0.34, 0.085)
+    tree(0.3, 0.98, -0.36, 0.1)
+    tree(0.1, 0.86, -0.28, 0.06)
+    tree(-0.28, 0.85, -0.26, 0.055)
+    m.plane(1.2, 0.3, { at: [0, 0.54, -0.22], ...lit('#c65a4c', 0.62) })
+  },
 }
 
 // ------------------------------------------------------------- on the back wall
@@ -271,7 +438,7 @@ function pinboard(m) {
   const pins = []
   places.forEach((p, i) => {
     const turn = (m.rand() - 0.5) * 0.24
-    m.at([at[i][0], at[i][1], 0.03 + i * 0.0006], { rz: turn }, () => {
+    m.part('photo-' + i, [at[i][0], at[i][1], 0.03 + i * 0.0006], { rz: turn, cast: false }, () => {
       m.box(PW, PH, 0.005, { mid: true, c: '#ffffff', r: 0, hide: 'back' })
       m.card(PW * 0.84, PW * 0.84, 1000, (g, s) => postcard(g, s, p), { at: [0, PH * 0.07, 0.0032], c: '#9fb0d8' })
     })
@@ -285,7 +452,7 @@ function pinboard(m) {
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.012, Math.max(a[2], b[2]) + 0.006]
     m.tube([a, mid, b].map(([x, y, z]) => [x, y, z + 0.003]), 0.0021, { c: C.red, sides: 4, n: 6 })
   }
-  m.at([w / 2 - 0.27, -h / 2 - 0.022, 0.056], { rz: 0.03 }, () => {
+  m.part('count', [w / 2 - 0.27, -h / 2 - 0.022, 0.056], { rz: 0.03 }, () => {
     m.box(0.48, 0.095, 0.005, { mid: true, c: C.white, r: 0.002, seg: 1 })
     m.card(0.465, 0.085, 1000, (g, w2, h2) => write(g, `${places.length} cities and counting`, w2 / 2, h2 / 2, h2 * 0.58, '#1d2a5b'), { at: [0, 0, 0.0032], c: C.white })
   })
@@ -374,7 +541,7 @@ function desk(m) {
       })
     })
     // the CV, in its folder, against the wall
-    m.at([0.33, 0, -0.17], { ry: -0.14, rx: -0.12 }, () => {
+    m.part('folder', [0.33, 0, -0.17], { ry: -0.14, rx: -0.12 }, () => {
       m.box(0.19, 0.245, 0.018, { c: '#ffb66b', r: 0.008 })
       m.box(0.07, 0.03, 0.016, { at: [-0.05, 0.235, 0], c: '#ffb66b', r: 0.006 })
       m.box(0.17, 0.02, 0.01, { at: [0.0, 0.236, -0.002], c: '#ffffff', r: 0.002, seg: 1 })
@@ -387,13 +554,35 @@ function desk(m) {
     // the envelope, with a heart on it
     m.at([-0.17, 0.004, 0.15], { ry: 0.2 }, () => {
       m.box(0.17, 0.012, 0.11, { c: '#ffe6ea', r: 0.004, seg: 1 })
-      m.extrude([[-0.083, -0.053], [0, 0.012], [0.083, -0.053]].reverse(), 0.004, { at: [0, 0.012, 0], rx: -Math.PI / 2, c: '#ffd3db', r: 0.001, seg: 1 })
-      m.extrude(heart(0.034, 16), 0.006, { at: [0, 0.015, 0.004], rx: -Math.PI / 2, c: C.red, r: 0.002, seg: 1 })
+      // (its flap opens about the far edge, and the letter comes up out of it)
+      held(m, 'flap', [0, 0.013, -0.053], () => {
+        m.extrude([[-0.083, 0.053], [0, -0.012], [0.083, 0.053]], 0.004, { at: [0, 0.012, 0], rx: -Math.PI / 2, c: '#ffd3db', r: 0.001, seg: 1 })
+        m.extrude(heart(0.034, 16), 0.006, { at: [0, 0.015, 0.004], rx: -Math.PI / 2, c: C.red, r: 0.002, seg: 1 })
+      })
+      m.part('letter', [0, 0.007, 0], { rx: -Math.PI / 2, cast: false }, () => {
+        m.box(0.15, 0.094, 0.003, { mid: true, c: C.white, r: 0.001, seg: 1 })
+        m.card(0.145, 0.09, 1500, (g, w2, h2) => {
+          g.fillStyle = '#fffaf3'
+          g.fillRect(0, 0, w2, h2)
+          write(g, 'write to me!', w2 / 2, h2 * 0.5, h2 * 0.3, '#34428c')
+        }, { at: [0, 0, 0.0018], c: C.white })
+      })
     })
     // the card holder
     m.at([0.49, 0, 0.12], { ry: -0.3 }, () => {
       m.box(0.12, 0.034, 0.05, { c: '#8fa8f8', r: 0.008 })
-      for (const z of [-0.012, 0, 0.012]) m.box(0.1, 0.066, 0.004, { at: [0, 0.014, z], rx: -0.2, c: '#ffffff', r: 0.001, seg: 1 })
+      for (const z of [-0.012, 0.012]) m.box(0.1, 0.066, 0.004, { at: [0, 0.014, z], rx: -0.2, c: '#ffffff', r: 0.001, seg: 1 })
+      m.part('bizcard', [0, 0.014, 0], { rx: -0.2, cast: false }, () => {
+        m.box(0.1, 0.066, 0.004, { c: '#ffffff', r: 0.001, seg: 1, glow: 0.6, group: 0 })
+        m.card(0.094, 0.06, 1800, (g, w2, h2) => {
+          g.fillStyle = '#ffffff'
+          g.fillRect(0, 0, w2, h2)
+          g.fillStyle = '#4a78e6'
+          g.fillRect(0, 0, w2, h2 * 0.2)
+          write(g, 'srotosshini', w2 / 2, h2 * 0.5, h2 * 0.26, '#1d2a5b')
+          write(g, 'linkedin', w2 / 2, h2 * 0.78, h2 * 0.17, '#4a78e6')
+        }, { at: [0, 0.033, 0.0024], c: '#ffffff', glow: 0.6, group: 0 })
+      })
     })
   })
 }
@@ -403,7 +592,7 @@ function laptop(m) {
     m.box(0.35, 0.017, 0.235, { at: [0, 0, 0.02], c: '#dfe3f8', r: 0.007, gloss: 0.5 })
     for (let j = 0; j < 4; j++) for (let i = 0; i < 11; i++) m.box(0.022, 0.004, 0.02, { at: [-0.14 + i * 0.028, 0.0155, -0.052 + j * 0.026], c: '#8d99d8', r: 0, hide: 'bottom back' })
     m.box(0.1, 0.002, 0.056, { at: [0, 0.0165, 0.098], c: '#c3cbf0', r: 0.0005, seg: 1 })
-    m.at([0, 0.014, -0.098], { rx: -0.3 }, () => {
+    m.part('lid', [0, 0.014, -0.098], { rx: -0.3 }, () => {
       m.box(0.35, 0.235, 0.013, { c: '#dfe3f8', r: 0.006, gloss: 0.5 })
       m.card(0.325, 0.206, 1100, screen, { at: [0, 0.12, 0.0075], c: '#4a5bc0', glow: 0.95, gloss: 0.5 })
       m.light({ at: [0, 0.12, 0.012], dir: [0, 0, 1], w: 0.3, h: 0.19, c: '#8ea6ff', power: 0.02, rays: 24 })
@@ -439,7 +628,18 @@ function notebook(m) {
       })
       m.skin(8, 1, (u, v) => [0.004 + u * 0.144, 0.008 + 0.016 * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.14)) ** 0.8, 0.1 - v * 0.2], { c: '#ffffff', uv, bounce: '#fffaf0', two: true, thick: 0.01 })
     })
-    m.at([0.12, 0.03, 0.03], { ry: 0.7, rz: Math.PI / 2 - 0.06 }, () => {
+    // a page that turns
+    m.part('leaf', [0, 0.012, 0], { cast: false }, () => {
+      const uv = m.atlas.add(150, 200, (g, w, h) => {
+        g.fillStyle = '#fffaf0'
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = '#b9c6ee'
+        g.lineWidth = 2
+        for (let i = 1; i < 11; i++) g.strokeRect(10, (h * i) / 11, w - 20, 0.01)
+      })
+      m.skin(8, 1, (u, v) => [0.004 + u * 0.142, 0.014 * Math.sin(Math.PI * u), 0.098 - v * 0.196], { c: '#ffffff', uv, bounce: '#fffaf0', two: true, thick: 0.002 })
+    })
+    m.part('pencil', [0.12, 0.03, 0.03], { ry: 0.7, rz: Math.PI / 2 - 0.06 }, () => {
       m.cyl(0.0062, 0.0062, 0.13, { c: C.coral, sides: 6, r: 0.002 })
       m.cyl(0.0062, 0.001, 0.018, { at: [0, 0.13, 0], c: '#ffe3bd', sides: 6, r: 0 })
     })
@@ -517,7 +717,7 @@ export function camera(m) {
     m.ball(0.018, { at: [Math.sin(a) * 0.19, 0.016, Math.cos(a) * 0.19], c: '#6b5a8a', detail: 1 })
   }
   m.cyl(0.05, 0.055, 0.03, { at: [0, top, 0], c: '#6b5a8a', sides: 12, r: 0.008 })
-  m.at([0, top + 0.03, 0], {}, () => {
+  m.part('camera', [0, top + 0.03, 0], {}, () => {
     m.box(0.32, 0.24, 0.17, { c: '#9cc6ff', r: 0.04, seg: 3, gloss: 0.35 })
     m.box(0.326, 0.075, 0.176, { c: C.white, r: 0.034, seg: 3, gloss: 0.35 })
     ;['#ff8f7d', '#ffc95c', '#8fdcae'].forEach((c, i) => m.box(0.018, 0.078, 0.006, { at: [-0.018 + i * 0.018, 0.0, 0.088], c, r: 0.002, seg: 1 }))
@@ -535,7 +735,7 @@ export function camera(m) {
     m.tube([[0.16, 0.19, 0], [0.235, 0.12, 0.02], [0.225, -0.02, 0.03], [0.185, -0.07, 0.02], [0.165, 0.03, 0.0]], 0.0085, { c: C.coral, sides: 6, n: 20 })
     // the photo, coming out of the top
     m.box(0.17, 0.008, 0.026, { at: [-0.02, 0.235, -0.015], c: '#27336e', r: 0.003, seg: 1 })
-    m.at([-0.02, 0.3, -0.015], { rx: -0.08, rz: 0.03 }, () => {
+    m.part('print', [-0.02, 0.3, -0.015], { rx: -0.08, rz: 0.03 }, () => {
       m.box(0.125, 0.15, 0.005, { mid: true, c: '#ffffff', r: 0.002, seg: 1 })
       m.card(0.105, 0.105, 1000, (g, s) => postcard(g, s, places.find((p) => p.slug === 'shanghai') ?? places[0]), { at: [0, 0.011, 0.0032], c: '#7f83c8' })
     })
@@ -553,7 +753,7 @@ export function violin(m) {
   m.rim(shape(1), shape(0.87), 0.13, { c: '#3a4da8', r: 0.02, seg: 3, width: 0.022, floor: 0.04, gloss: 0.25 })
   m.extrude(shape(0.9), 0.045, { c: '#a9b6ff', r: 0.004, seg: 1 })
   // the violin in it
-  m.at([0, 0.06, 0.052], {}, () => {
+  m.part('violin', [0, 0.06, 0.052], { cast: false }, () => {
     const half = [[0, 0], [0.066, 0.008], [0.102, 0.06], [0.094, 0.118], [0.064, 0.15], [0.06, 0.19], [0.078, 0.222], [0.084, 0.262], [0.064, 0.306], [0.024, 0.322], [0, 0.324]]
     const pts = [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])]
     const body = Array.from({ length: 48 }, (_, i) => curve(pts, i / 48, true))
@@ -574,7 +774,7 @@ export function violin(m) {
     }
   })
   // the bow
-  m.at([0.118, 0.16, 0.07], { rz: 0.085 }, () => {
+  m.part('bow', [0.118, 0.16, 0.07], { rz: 0.085, cast: false }, () => {
     m.tube([[0, 0, 0.012], [0.004, 0.3, 0.02], [0, 0.58, 0.012]], 0.005, { c: '#7a3b22', sides: 6, n: 8 })
     m.tube([[-0.013, 0.02, 0.01], [-0.01, 0.57, 0.01]], 0.0028, { c: '#fff6e0', sides: 4, n: 2 })
     m.box(0.022, 0.045, 0.014, { at: [-0.006, 0.0, 0.01], c: '#2c2330', r: 0.004, seg: 1 })
@@ -622,7 +822,7 @@ function wallShelf(m) {
     m.at([w / 2 - 0.36, 0, 0.1], {}, () => (at = books(m, cols.map((c, i) => ({ c, band: i === 4 ? C.coral : '#fff1cf' })), { h: 0.24, d: 0.15 })))
     return w / 2 - 0.36
   })()
-  m.at([end - 0.11, 0, 0.11], { ry: -1.0, s: 1.2 }, () => goo(m))
+  m.at([end - 0.11, 0, 0.11], { ry: -1.0, s: 1.2 }, () => m.part('goo', [0, 0, 0], {}, () => goo(m)))
   m.at([-w / 2 + 0.11, 0, 0.1], {}, () => {
     pot(m, 0.052, 0.07, { c: '#8fa8f8' })
     for (let i = 0; i < 8; i++) m.at([0, 0.065, 0], { ry: i * 0.79 + 0.2, rx: -0.5 - (i % 2) * 0.35 }, () => leaf(m, 0.11, 0.04, { c: '#6cc08a', bend: 1.3 }))

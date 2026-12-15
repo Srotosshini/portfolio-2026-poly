@@ -3,8 +3,8 @@
 // Only the browser uses this; scenes get it handed to them (built.open), so the
 // light baker never loads it.
 import files from 'virtual:public-files'
-import { photoList, renderPhoto, renderProject } from '../lib/pages.js'
-import { site } from '../data/projects.js'
+import { photoList, renderAbout, renderPhoto, renderProject } from '../lib/pages.js'
+import { about as me, site } from '../data/projects.js'
 import { words as market } from '../data/design.js'
 import { words as cards } from '../data/sketches.js'
 
@@ -76,6 +76,11 @@ export const stall = (s, o) => show(renderStall(s), o)
 // is the first or last of its pack, or the chase card
 export const sketch = (s, o) => show(renderSketch(s, o), o)
 
+// a city off the pinboard, and the rest of what the About room opens: 'me' (the
+// bio, CV, contact), 'school', 'mail', 'card' (LinkedIn) or 'music'
+export const place = (p, o) => show(renderPlace(p), o)
+export const about = (which, o) => show((pages[which] ?? pages.me)(), o)
+
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const todo = (t) => typeof t === 'string' && t.startsWith('TODO')
 const say = (t) => (!t || (todo(t) && !site.placeholders) ? '' : esc(t))
@@ -117,4 +122,71 @@ function renderStall(s) {
   const parts = [['problem', cs.problem], ['made', cs.made], ['how', cs.how], ['learned', cs.learned]].filter(([, t]) => say(t))
   if (parts.length) out.push(`<h3 class="hand">${esc(market.caseStudy)}</h3><dl class="facts">${parts.map(([k, t]) => `<div><dt>${esc(market[k])}</dt><dd>${say(t)}</dd></div>`).join('')}</dl>`)
   return out.join('\n')
+}
+
+function renderPlace(p) {
+  const photos = files.filter((f) => f.startsWith(`about/places/${p.slug}/`) && /\.(jpe?g|png|webp|avif)$/i.test(f)).sort()
+  const L = site.labels
+  return [
+    heading(p.slug, p.city),
+    `<p class="sketch-date">${[p.country, p.date].filter(Boolean).map(esc).join(' · ')}</p>`,
+    say(p.caption) && `<p class="pitch">${say(p.caption)}</p>`,
+    photos.length
+      ? `<div class="shots">${photos.map((f, i) => picture(f, `${p.city}, photo ${i + 1} of ${photos.length}`)).join('')}</div>`
+      : `<p class="note">${esc(w.noPhotos.replace('{city}', p.city))}</p>`,
+    `<p class="turn"><a class="button hand" rel="prev" href="#">${esc(L.previous)}</a> <a class="button hand" rel="next" href="#">${esc(L.next)}</a></p>`,
+  ].filter(Boolean).join('\n')
+}
+
+const w = me.words
+const link = (label) => me.contact.find((c) => c.label === label)
+const heading = (id, text) => `<h2 class="hand title" id="title-${esc(id)}" tabindex="-1">${esc(text)}</h2>`
+const pages = {
+  me: () => renderAbout({ files, base }),
+  school: () => `${heading('school', w.schoolTitle)}<dl class="facts">${me.education.map((e) => `<div><dt>${esc(e.school)}</dt><dd>${[e.what, e.when].filter((t) => !todo(t)).map(say).join(' · ')}</dd></div>`).join('')}</dl>`,
+  mail: () => `${heading('mail', w.mailTitle)}<p class="pitch">${esc(link('Email').value)}</p><p><button type="button" class="button hand" data-copy="${esc(link('Email').value)}">${esc(w.copy)}</button> <a class="button hand" href="${esc(link('Email').href)}">${esc(w.sendMail)}</a></p>`,
+  card: () => `${heading('card', w.cardTitle)}<p class="pitch">${esc(link('LinkedIn').value)}</p><p><a class="button hand" href="${esc(link('LinkedIn').href)}" target="_blank" rel="noopener">${esc(w.openCard)}</a></p>`,
+  music: () => heading('music', w.musicTitle) + me.music.map((m) => `<h3 class="hand">${esc(m.label)}</h3>${files.includes(m.video) ? `<video class="sketch-loop" src="${base}${esc(m.video)}" controls playsinline preload="metadata" aria-label="${esc(m.label)}"></video>` : `<p class="note">${esc(w.soon)}</p>`}`).join(''),
+}
+card.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]')
+  if (!b) return
+  try {
+    await navigator.clipboard.writeText(b.dataset.copy)
+    b.textContent = w.copied
+  } catch {
+    // (not allowed here: select it instead, to be copied by hand)
+    const p = card.querySelector('.pitch')
+    if (p) getSelection().selectAllChildren(p)
+  }
+})
+
+// the CV: straight down, if it is there
+export function cv() {
+  if (!files.includes(me.cv)) return toast(w.noCv)
+  Object.assign(document.createElement('a'), { href: base + me.cv, download: `${site.name}-CV.pdf` }).click()
+}
+
+// a few words at the bottom for a moment
+const note = Object.assign(document.createElement('p'), { id: 'say', className: 'about-toast hand', hidden: true })
+note.setAttribute('role', 'status')
+document.body.append(note)
+let noteTimer = 0
+export function toast(text) {
+  note.textContent = text
+  note.hidden = false
+  clearTimeout(noteTimer)
+  noteTimer = setTimeout(() => (note.hidden = true), 2600)
+}
+
+// and the links in plain words, along the bottom of the About room
+const strip = Object.assign(document.createElement('nav'), { id: 'room-links', className: 'about-links hand', hidden: true })
+strip.setAttribute('aria-label', 'links')
+strip.innerHTML = [
+  ...me.contact.filter((c) => c.href && !todo(c.value)).map((c) => `<a href="${esc(c.href)}"${c.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(c.label.toLowerCase())}</a>`),
+  ...(files.includes(me.cv) ? [`<a href="${base}${esc(me.cv)}" download="${esc(site.name)}-CV.pdf">cv</a>`] : []),
+].join('<span aria-hidden="true"> · </span>')
+document.body.append(strip)
+export const links = (on) => {
+  if (strip.hidden === !!on) strip.hidden = !on
 }

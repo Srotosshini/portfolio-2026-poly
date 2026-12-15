@@ -419,11 +419,17 @@ export class Model {
     this.m = before
     return this
   }
+  // Where things are put in the scene itself, also from inside a part.
+  get world() {
+    return this.geo === this.main ? this.m : times(this.geo.rest, this.m)
+  }
   // Something that moves: its own mesh, turning about this point. Options are
   // kept on it for the scene to read (`cast: false` leaves no shadow behind).
+  // One made inside another stands where it should; have it follow the other
+  // with `parts.outer.attach(parts.inner)`.
   part(name, pos, o, fn) {
     if (typeof o === 'function') [o, fn] = [{}, o]
-    const rest = times(this.m, compose(pos, o.rx, o.ry, o.rz, o.s))
+    const rest = times(this.world, compose(pos, o.rx, o.ry, o.rz, o.s))
     const [geo, m] = [this.geo, this.m]
     const part = { ...o, name, geo: new Geo(name, rest) }
     this.geo = part.geo
@@ -436,8 +442,9 @@ export class Model {
   }
   // a named place, in scene space
   spot(name, pos = [0, 0, 0], extra = {}) {
-    const p = apply(this.m, ...pos)
-    const x = apply(this.m, pos[0] + 1, pos[1], pos[2])
+    const w = this.world
+    const p = apply(w, ...pos)
+    const x = apply(w, pos[0] + 1, pos[1], pos[2])
     this.spots[name] = { at: p, turn: Math.atan2(-(x[2] - p[2]), x[0] - p[0]), scale: Math.hypot(x[0] - p[0], x[1] - p[1], x[2] - p[2]), ...extra }
     return this
   }
@@ -445,10 +452,11 @@ export class Model {
   //   ball: { r }           shines all round      power: how bright
   //   quad: { w, h, dir }   a panel facing `dir`
   light(o) {
-    const at = apply(this.m, ...(o.at ?? [0, 0, 0]))
-    const k = Math.hypot(this.m[0], this.m[1], this.m[2])
+    const m = this.world
+    const at = apply(m, ...(o.at ?? [0, 0, 0]))
+    const k = Math.hypot(m[0], m[1], m[2])
     const turn = (v) => {
-      const a = apply(this.m, 0, 0, 0), b = apply(this.m, ...v)
+      const a = apply(m, 0, 0, 0), b = apply(m, ...v)
       const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d)
       return d.map((q) => q / l)
     }
@@ -460,7 +468,7 @@ export class Model {
   // to the four corners of what it falls on. `which` is its own switch (0 to 7).
   beam({ from, to, c = '#ffffff', power = 0.3, which = 0 }) {
     const start = Array.isArray(from[0]) ? from : [from, from, from, from]
-    this.beams.push({ from: start.map((p) => apply(this.m, ...p)), to: to.map((p) => apply(this.m, ...p)), color: rgb(c), power, which })
+    this.beams.push({ from: start.map((p) => apply(this.world, ...p)), to: to.map((p) => apply(this.world, ...p)), color: rgb(c), power, which })
     return this
   }
 

@@ -21,7 +21,7 @@ export function daisy(m, r = 0.04, { petal = '#ffffff', eye = '#ffcf5c', n = 6, 
 // -------------------------------------------------------------------- her cat
 // White, with a little brown patch on top of its head. Lying down, about 0.5 long.
 
-export function cat(m, { fur = '#fffbf5', patch = '#a0683c', look = 0 } = {}) {
+export function cat(m, { fur = '#fffbf5', patch = '#8a6c57', rings = ['#3f3129', '#8a6d54'], look = 0 } = {}) {
   const f = { c: fur, flat: true, chip: 0.035 }
   const ground = (x, y, z) => [x, Math.max(y, 0.002), z]
   // body, haunches, chest, paws
@@ -34,14 +34,14 @@ export function cat(m, { fur = '#fffbf5', patch = '#a0683c', look = 0 } = {}) {
   })
   m.ball([0.092, 0.1, 0.082], { ...f, at: [0, 0.115, 0.0], detail: 2 })
   // the tail, round one side
-  m.tube([[0.02, 0.05, -0.28], [0.13, 0.034, -0.31], [0.2, 0.032, -0.2], [0.196, 0.034, -0.08]], (t) => lerp(0.03, 0.024, t), { ...f, sides: 7, n: 12 })
+  m.part('cat-tail', [0.02, 0.05, -0.27], { cast: false }, () => m.tube([[0, 0, -0.01], [0.11, -0.016, -0.04], [0.18, -0.018, 0.07], [0.176, -0.016, 0.19]], (t) => lerp(0.03, 0.024, t), { ...f, sides: 7, n: 12, c: (x, y, z) => rings[Math.sin(Math.atan2(z - 0.06, x - 0.05) * 13) > -0.1 ? 0 : 1] }))
   // the collar, with a bell
   m.at([0, 0.172, 0.018], { rx: 0.35 }, () => {
     m.tube([[0.076, 0, 0], [0, 0, 0.07], [-0.076, 0, 0], [0, 0, -0.07]], 0.0125, { closed: true, n: 20, sides: 6, c: '#4169d8' })
     m.ball(0.0185, { at: [0, -0.018, 0.076], c: '#ffc94f', gloss: 0.8, detail: 1 })
   })
   // the head
-  m.part('cat-head', [0, 0.24, 0.032], { ry: look }, () => {
+  m.part('cat-head', [0, 0.24, 0.032], { ry: look, cast: false }, () => {
     const R = [0.116, 0.098, 0.096]
     m.ball(R, {
       flat: true,

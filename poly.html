@@ -79,8 +79,12 @@
       .index-card {
         transition: opacity 0.4s, visibility 0.4s, transform 0.25s steps(3, end);
       }
+      /* (the links along the bottom of the About room; card.js says when) */
+      body.shelf-page #room-links:not([hidden]) {
+        display: block;
+      }
       /* only the picture: ?bare, or one thing by itself */
-      .is-bare > :not(canvas, .spots, #card, #back, #to-shelf) {
+      .is-bare > :not(canvas, .spots, #card, #back, #to-shelf, #say) {
         display: none;
       }
     </style>

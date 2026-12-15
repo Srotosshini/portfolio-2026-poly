@@ -54,7 +54,7 @@ function trainer(m) {
   for (const [y, z] of [[0.0765, 0.0465], [0.0685, 0.0595], [0.0605, 0.0725]]) m.tube([[-0.021, y - 0.007, z], [0, y, z + 0.003], [0.021, y - 0.007, z]], 0.0042, { c: '#ffffff', sides: 5, n: 4 })
 }
 
-export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', dress = '#404b85', glasses = true } = {}) {
+export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', dress = '#404b85', glasses = true, waves = false } = {}) {
   const white = '#fffaf2'
   const navy = '#1f2754'
   const trim = mix(dress, '#93a4f2', 0.12)
@@ -136,20 +136,25 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
     m.ball([0.029, 0.035, 0.026], { c: skin })
     m.ball([0.0105, 0.0185, 0.0115], { at: [0.021, -0.002, 0.018], rz: 0.5, c: skin, detail: 1 })
   })
-  arm([[0.138, 0.468, 0.004], [0.222, 0.43, 0.052], [0.254, 0.53, 0.088]])
-  m.at([0.258, 0.561, 0.093], { rz: -0.16, ry: -0.18 }, () => {
-    m.ball([0.034, 0.034, 0.024], { c: skin })
-    for (const [x, r] of [[-0.012, 0.26], [0.016, -0.24]]) {
-      m.at([x, 0.024, 0.002], { rz: r }, () => {
-        m.tube([[0, 0, 0], [0, 0.056, 0]], 0.0118, { c: skin, sides: 8, n: 3 })
-        if (x > 0) m.lathe([[0.0118, 0.016], [0.0138, 0.0172], [0.0138, 0.0228], [0.0118, 0.024]], { c: gold, sides: 12, gloss: 0.9, crease: 80 })
-      })
-    }
-    // the other fingers, folded over, with her nails done
-    for (const x of [-0.021, 0.002, 0.021]) {
-      m.ball([0.0115, 0.0135, 0.011], { at: [x, 0.004, 0.02], c: shade(skin, 0.95), detail: 1 })
-      m.ball([0.0062, 0.0062, 0.003], { at: [x, -0.0015, 0.0298], rx: 0.25, c: nail, gloss: 0.9, detail: 1 })
-    }
+  // (waves: that arm is a part of its own, turning at the shoulder: 'girl-arm')
+  const at = [0.138, 0.468, 0.004]
+  const held = (fn) => (waves ? m.part('girl-arm', at, {}, () => m.at(at.map((v) => -v), {}, fn)) : fn())
+  held(() => {
+    arm([[0.138, 0.468, 0.004], [0.222, 0.43, 0.052], [0.254, 0.53, 0.088]])
+    m.at([0.258, 0.561, 0.093], { rz: -0.16, ry: -0.18 }, () => {
+      m.ball([0.034, 0.034, 0.024], { c: skin })
+      for (const [x, r] of [[-0.012, 0.26], [0.016, -0.24]]) {
+        m.at([x, 0.024, 0.002], { rz: r }, () => {
+          m.tube([[0, 0, 0], [0, 0.056, 0]], 0.0118, { c: skin, sides: 8, n: 3 })
+          if (x > 0) m.lathe([[0.0118, 0.016], [0.0138, 0.0172], [0.0138, 0.0228], [0.0118, 0.024]], { c: gold, sides: 12, gloss: 0.9, crease: 80 })
+        })
+      }
+      // the other fingers, folded over, with her nails done
+      for (const x of [-0.021, 0.002, 0.021]) {
+        m.ball([0.0115, 0.0135, 0.011], { at: [x, 0.004, 0.02], c: shade(skin, 0.95), detail: 1 })
+        m.ball([0.0062, 0.0062, 0.003], { at: [x, -0.0015, 0.0298], rx: 0.25, c: nail, gloss: 0.9, detail: 1 })
+      }
+    })
   })
 
   // ---- her head, tilted a little
