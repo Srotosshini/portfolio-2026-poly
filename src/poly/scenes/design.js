@@ -80,7 +80,7 @@ export function build(m) {
   garland(m)
   // the night: cold light from the moon's side, over everything
   m.light({ at: [0.4, H - 0.04, -0.08], dir: [-0.25, -0.62, -0.75], w: W - 0.5, h: 0.08, c: '#7a8cff', power: 0.62, rays: 44, group: 0 })
-  tape(m, boxes.find((b) => b.id === 'design').label, W, { long: 1.36, turn: -0.012 })
+  tape(m, boxes.find((b) => b.id === 'design').label, W, { long: 1.36, up: 0.1, turn: -0.012 }) // (up, clear of the foot of the shelf)
 }
 
 export const around = (m) => niche(m, 'design')

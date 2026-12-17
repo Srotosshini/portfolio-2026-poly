@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/src/styles/site.css" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/styles/poly.css" />
     <!--shoebox:head-->
     <style>
       /* Fraunces for whatever is printed or engraved; Shantell Sans for what is
@@ -57,18 +58,6 @@
         outline: 2px solid #fff6e6;
         outline-offset: 2px;
       }
-      /* a box opened on the shelf: the way back, where the card's own would be */
-      #to-shelf {
-        position: fixed;
-        z-index: 5;
-        top: 4.1rem;
-        left: 1.25rem;
-      }
-      @media (max-width: 640px) {
-        #to-shelf {
-          top: 3.4rem;
-        }
-      }
       /* (the note and the list card step aside while a box is open) */
       body[data-open] .sticky-note,
       body[data-open] .index-card {
@@ -110,10 +99,6 @@
       }
       .shots > :nth-child(even) img {
         rotate: 0.7deg;
-      }
-      /* (the links along the bottom of the About room; card.js says when) */
-      body.shelf-page #room-links:not([hidden]) {
-        display: block;
       }
       /* only the picture: ?bare, or one thing by itself */
       .is-bare > :not(canvas, .spots, #card, #back, #to-shelf, #say) {

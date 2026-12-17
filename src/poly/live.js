@@ -5,6 +5,7 @@ import { Model, Atlas, lerp } from './kit.js'
 import { SCALE, cells, cell, place } from './layout.js'
 import { aimWindow, assemble, shared } from './look.js'
 import * as card from './card.js'
+import { makeDock } from './dock.js'
 import { FLOOR, VIEW, SUN } from './scenes/delivery.js'
 import { site, boxes } from '../data/projects.js'
 
@@ -21,7 +22,7 @@ renderer.toneMappingExposure = num('exposure', 1.15)
 const scene = new THREE.Scene()
 if (q.has('debug')) window.__scene = scene
 if (q.has('wall')) globalThis.__wall = '#' + q.get('wall')
-scene.background = new THREE.Color(q.has('bg') ? '#' + q.get('bg') : room ? '#a9b7f3' : '#f2e9da')
+scene.background = new THREE.Color(q.has('bg') ? '#' + q.get('bg') : room ? '#a9b7f3' : innerWidth <= innerHeight ? '#e5d7d5' : '#f2e9da')
 
 await Promise.all([document.fonts.load('600 40px "Shelf Hand"'), document.fonts.load('700 40px "Shelf Print"')]).catch(() => {})
 
@@ -72,13 +73,35 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
 const layer = Object.assign(document.createElement('div'), { className: 'spots' })
 document.body.append(layer)
 const pressable = []
+// what a thing is, on a little paper tag over it while the pointer (or the keyboard) is on it
+const tag = Object.assign(document.createElement('p'), { id: 'tag', className: 'hand', hidden: true })
+tag.setAttribute('aria-hidden', 'true') // (the button says it already)
+document.body.append(tag)
+let tagged = null
+function placeTag() {
+  if (tagged && (tagged.hidden || !tagged.isConnected)) tagged = null
+  if (tag.hidden === !!tagged) tag.hidden = !tagged
+  if (!tagged) return
+  const text = tagged.getAttribute('aria-label')
+  if (tag.textContent !== text) tag.textContent = text
+  const r = tagged.getBoundingClientRect(), w = tag.offsetWidth, h = tag.offsetHeight
+  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
+  const y = Math.max(8, Math.min(innerHeight - h - 8, r.top - h - 8))
+  tag.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`
+}
 const v3 = (p) => new THREE.Vector3(...p)
 let held = null, swallow = false // a drag going on, and the click that ends it
 function press(group, spot, name) {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'spot' })
   b.setAttribute('aria-label', spot.label)
   b.dataset.box = name
-  const on = (v) => () => spot.hover?.(v)
+  const on = (v) => (e) => {
+    spot.hover?.(v)
+    // (not on a touch screen: a finger would be on top of it)
+    if (e.pointerType === 'touch' || (e.type === 'focus' && !b.matches(':focus-visible'))) return
+    if (v) tagged = b
+    else if (tagged === b) tagged = null
+  }
   b.addEventListener('pointerenter', on(true))
   b.addEventListener('pointerleave', on(false))
   b.addEventListener('focus', on(true))
@@ -157,8 +180,8 @@ const close = {
     if (this.item) return this.item
     if (!this.box) return null
     const c = this.box
-    // all of the box, with a little of the shelf round it
-    return { at: new THREE.Vector3(c.x, c.y + c.out.h / 2 + 0.12, 0), size: Math.max(c.out.h * 1.32, (c.out.w * 1.14) / camera.aspect) }
+    // all of the box, with a little of the shelf round it, and room for the dock under it
+    return { at: new THREE.Vector3(c.x, c.y + c.out.h / 2 - 0.2, 0), size: Math.max(c.out.h * 1.4, (c.out.w * 1.14) / camera.aspect) }
   },
   ease(dt) {
     const g = this.goal(), f = 1 - Math.exp(-dt * 3.2)
@@ -188,21 +211,22 @@ function looker(group) {
 // ---- opening a box on the shelf: press it and the camera comes in to it, and
 // what is in it can be pressed; the tape, Escape, a press on the shelf round it
 // or the browser's back button put it back.
-const toShelf = Object.assign(document.createElement('button'), { id: 'to-shelf', type: 'button', className: 'tape-button hand', hidden: true })
+const toShelf = Object.assign(document.createElement('button'), { id: 'to-shelf', type: 'button', className: 'way-back hand', hidden: true })
 document.body.append(toShelf)
 let hovered = null // the box the pointer is on, from the shelf
 let pushed = false // whether opening it put a step in the browser's history (or it was opened by its address)
 function openBox(id, { push = true } = {}) {
-  const c = cell(id)
-  if (!c || close.box === c) return
+  const c = cell(id), was = close.box
+  if (!c || was === c) return
   card.close()
   close.item?.back?.()
   close.item = null
   close.box = c
   hovered = null
   document.body.dataset.open = id
-  if (push) history.pushState({ box: id }, '', '#' + id)
-  pushed = push
+  // (from one box straight to another is not a step further: the way back is still the shelf)
+  if (push) history[was ? 'replaceState' : 'pushState']({ box: id }, '', '#' + id)
+  pushed = push && (was ? pushed : true)
   // (the keyboard goes on into the box: its first button, once there is one)
   setTimeout(() => pressable.find((p) => p.name === id && !p.b.hidden)?.b.focus({ preventScroll: true }), 700)
 }
@@ -241,6 +265,7 @@ function onScreen(corners, group) {
   }
   return [x0, y0, x1, y1]
 }
+const dock = makeDock(openBox)
 const front = (c) => [-1, 1].flatMap((sx) => [0, 1].flatMap((sy) => [0, 0.12].map((z) => v3([c.x + (sx * c.out.w) / 2, c.y + sy * c.out.h, z]))))
 // a press round the open box: back out to the shelf
 // (the canvas lets presses through, so they land on the page itself)
@@ -313,13 +338,21 @@ function resize() {
   camera.aspect = w / h
   camera.updateProjectionMatrix()
 }
-addEventListener('resize', resize)
+addEventListener('resize', () => (resize(), ready && !unpacking && Object.assign(field, SHELF.field)))
 resize()
 
 // The whole shelf is looked at as through a window: its front (z = 0) stays put
 // on the screen, and you see into it from wherever the pointer is.
 const SHELF = {
-  field: { x: num('x', 0), y: num('y', 5.25), w: num('w', 15.6), h: num('h', 15.1) }, // (with a strip of floor in front, where Pieni plays)
+  // (with a strip of floor in front, where Pieni plays, and the dock. On an
+  // upright screen the floor is down at the dock and the wall goes up, with the note on it)
+  get field() {
+    const upright = innerWidth <= innerHeight
+    const w = num('w', upright ? 14.6 : 15.6), h = num('h', 15.9)
+    const tall = Math.max(h, (w * innerHeight) / innerWidth)
+    const y = upright ? Math.max(4.95, tall / 2 - 3.7 - (80 / innerHeight) * tall) : 4.95
+    return { x: num('x', 0), y: num('y', y), w, h }
+  },
   eye: { x: num('ex', 0), y: num('ey', 6.5), z: num('ez', 23) },
 }
 const field = { ...SHELF.field }, eye = { ...SHELF.eye } // (where they are now: the delivery's, on the way)
@@ -379,10 +412,12 @@ function frame(now) {
   const way = card.isOpen() ? null : close.item?.back ? (site.ui?.toRoom ?? 'back to the box') : close.box ? (site.ui?.toShelf ?? 'back to the shelf') : null
   if (toShelf.hidden === !!way) toShelf.hidden = !way
   if (way && toShelf.textContent !== way) toShelf.textContent = way
+  dock(!room && ready && !unpacking && !card.isOpen() && !close.item, close.box?.id)
   if (room) around()
   else throughWindow()
   renderer.render(scene, camera)
   placeButtons()
+  placeTag()
   frames++
   if (!since && !unpacking && ready) {
     since = performance.now()

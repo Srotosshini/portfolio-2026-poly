@@ -62,12 +62,12 @@ function shoe(m, c) {
   m.tube([[-0.036, 0.05, 0.01], [-0.022, 0.078, 0.018], [0.022, 0.078, 0.018], [0.036, 0.05, 0.01]], 0.0065, { c, sides: 6, n: 9, gloss: 0.7 })
 }
 
-export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', dress = '#404b85', glasses = true, waves = false, wear = 'dress', arms = 'peace', head = {}, pandas = false, behind = false, tied = false, kick = false, shoes = null, boots = null, band = null } = {}) {
+export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', dress = '#404b85', glasses = true, waves = false, wear = 'dress', arms = 'peace', head = {}, pandas = false, behind = false, tied = false, updo = false, long = false, sit = false, lace = null, kick = false, shoes = null, boots = null, band = null } = {}) {
   // (`behind`: she is seen from the back, so the hair there has to face that way)
-  // (`tied`: hair gathered at her neck; `kick`: one foot up behind her; `shoes`, `boots`: their colour, if not her trainers; `band`: a hairband's)
+  // (`tied`: hair gathered at her neck; `updo`: all of it pinned up, with flowers; `long`: down past her waist; `sit`: on the ground, legs out in front; `lace`: round the hem of her dress; `kick`: one foot up behind her; `shoes`, `boots`: their colour, if not her trainers; `band`: a hairband's)
   // (`wear`: her navy dress, or what she has on in one of her trip photos)
-  const tang = wear === 'tang', checks = wear === 'gingham', straps = wear === 'straps', frills = wear === 'frills', cardigan = wear === 'cardigan', robe = wear === 'robe', bows = wear === 'bows', plaid = wear === 'plaid', layers = wear === 'layers'
-  const cloth = plaid ? { c: '#ffffff', bounce: dress, uv: tartan(m, 1.1, 1, 11), chip: 0 } : frills ? { c: '#ffffff', bounce: dress, uv: dotted(m, dress), chip: 0 } : checks ? { c: '#ffffff', bounce: '#dbe7fb', uv: gingham(m, 1.1, 1, 54), chip: 0 } : {}
+  const tang = wear === 'tang', checks = wear === 'gingham', straps = wear === 'straps', frills = wear === 'frills', cardigan = wear === 'cardigan', robe = wear === 'robe', bows = wear === 'bows', plaid = wear === 'plaid', layers = wear === 'layers', madras = wear === 'madras', kimono = wear === 'kimono', shirt = wear === 'shirt', garden = wear === 'garden', gown = wear === 'gown', polo = wear === 'polo'
+  const cloth = shirt ? { c: '#ffffff', bounce: dress, uv: pinstripe(m, 1.1, 1, 60, dress), chip: 0 } : garden ? { c: '#ffffff', bounce: '#f6ecec', uv: blossoms(m, 1.1, 1, POSY), chip: 0 } : madras ? { c: '#ffffff', bounce: dress, uv: tartan(m, 1.1, 1, 9, MADRAS), chip: 0 } : plaid ? { c: '#ffffff', bounce: dress, uv: tartan(m, 1.1, 1, 11), chip: 0 } : frills ? { c: '#ffffff', bounce: dress, uv: dotted(m, dress), chip: 0 } : checks ? { c: '#ffffff', bounce: '#dbe7fb', uv: gingham(m, 1.1, 1, 54), chip: 0 } : {}
   const white = '#fffaf2'
   const navy = '#1f2754'
   const trim = tang ? mix(dress, '#8a6a4a', 0.16) : mix(dress, '#93a4f2', 0.12)
@@ -77,6 +77,18 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
   // ---- legs, socks, trainers
   m.twice((side) => {
     const leg = (fn) => (kick && side > 0 ? m.at([0.004, 0.25, 0], { rx: 0.95, rz: -0.12 }, () => m.at([0, -0.25, 0], {}, fn)) : fn())
+    if (sit) {
+      const way = [[0.066, 0.335, -0.01], [0.078, 0.392, 0.13], [0.086, 0.425, 0.255], [0.09, 0.375, 0.35], [0.093, 0.285, 0.46]].map(([x, y, z]) => [x, y + (side > 0 ? 0 : 0.012), z + (side > 0 ? 0 : 0.03)])
+      m.tube(way, (t) => lerp(0.086, 0.074, smooth(0, 0.5, t)) + 0.026 * smooth(0.6, 1, t), { c: '#7fa3bd', sides: 16, n: 22, cap: 0.15 })
+      m.tube(way.map(([x, y, z], i) => [x + [0.085, 0.079, 0.0765, 0.083, 0.099][i], y, z]), 0.0024, { c: '#55788f', sides: 5, n: 22 })
+      m.at([0.093, 0.232, side > 0 ? 0.5 : 0.53], { rx: -0.42, ry: 0.12 }, () => trainer(m))
+      return
+    }
+    if (kimono) {
+      m.box(0.085, 0.03, 0.16, { at: [0.055, 0, 0.02], c: '#e7b7c6', r: 0.012 })
+      m.ball([0.04, 0.034, 0.066], { at: [0.055, 0.045, 0.03], c: '#fffdf8' })
+      return
+    }
     if (boots) {
       m.cyl(0.046, 0.054, 0.2, { at: [0.058, 0.13, 0], c: skin, sides: 14, r: 0.01 })
       m.lathe([[0.034, 0.03], [0.042, 0.06], [0.05, 0.11], [0.056, 0.165], [0.057, 0.178], [0.05, 0.18], [0, 0.17]], { at: [0.058, 0, 0], c: boots, sides: 18, gloss: 0.75 })
@@ -104,6 +116,24 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
   const skirt = { sides: 48, s: round, flat: true }
   if (tang) tulle(m, { round, gather })
   else if (cardigan) jeans(m, { round })
+  else if (kimono) wrapped(m, { round })
+  else if (shirt) {
+    m.ball([0.152, 0.11, 0.135], { at: [0, 0.335, -0.008], c: '#7fa3bd', detail: 3 })
+    m.lathe([[0.16, 0.285], [0.165, 0.29], [0.16, 0.33], [0.142, 0.372], [0.118, 0.405]], { ...cloth, sides: 80, s: round, crease: 180, warp: gather(9, 0.04, 0.4, 0.3) })
+  }
+  else if (gown) m.lathe([[0.1, 0.028], [0.268, 0.016], [0.272, 0.026], [0.238, 0.13], [0.196, 0.25], [0.148, 0.355], [0.116, 0.395], [0.108, 0.402]], { c: dress, sides: 130, s: round, crease: 180, warp: gather(10, 0.07, 0.4, 0.22) })
+  else if (garden) {
+    m.lathe([[0.1, 0.15], [0.252, 0.14], [0.255, 0.15], [0.232, 0.22], [0.2, 0.295], [0.158, 0.35], [0.122, 0.385], [0.11, 0.398]], { ...cloth, sides: 120, s: round, crease: 180, warp: gather(11, 0.065, 0.4, 0.27) })
+  }
+  else if (polo) {
+    m.lathe([[0.1, 0.232], [0.214, 0.223], [0.218, 0.229], [0.194, 0.285], [0.162, 0.335], [0.12, 0.385], [0.1, 0.398]], { c: '#fdfbf6', sides: 44, s: round, flat: true, chip: 0.05, warp: gather(22, 0.07, 0.42, 0.33) })
+    m.lathe([[0.182, 0.318], [0.187, 0.323], [0.172, 0.35], [0.142, 0.385], [0.117, 0.412]], { c: dress, sides: 60, s: round, crease: 180 })
+  }
+  else if (madras) {
+    // a long white skirt, and the frill of her blouse over it
+    m.lathe([[0.1, 0.1], [0.205, 0.092], [0.208, 0.1], [0.19, 0.2], [0.162, 0.3], [0.126, 0.38], [0.1, 0.396]], { c: '#fbf7f0', sides: 110, s: round, crease: 120, warp: gather(13, 0.05, 0.4, 0.25) })
+    m.lathe([[0.196, 0.31], [0.199, 0.316], [0.178, 0.346], [0.146, 0.378], [0.118, 0.402]], { ...cloth, sides: 120, s: round, crease: 180, warp: gather(14, 0.06, 0.395, 0.33) })
+  }
   else if (layers) {
     // a pleated skirt, and the end of her shirt over it
     m.lathe([[0.1, 0.252], [0.214, 0.243], [0.218, 0.249], [0.194, 0.3], [0.16, 0.345], [0.12, 0.385], [0.1, 0.398]], { c: shade(dress, 0.6), sides: 44, s: round, flat: true, chip: 0.05, warp: gather(22, 0.07, 0.42, 0.33) })
@@ -118,6 +148,8 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
   m.lathe([[0, 0.246], [0.186, 0.238], [0.205, 0.224]], { ...skirt, c: shade(dress, 0.7), warp: gather(16, 0.05, 0.4, 0.26) })
   m.lathe([[0.205, 0.222], [0.197, 0.262], [0.178, 0.318], [0.152, 0.366], [0.122, 0.398], [0.108, 0.402]], { ...skirt, c: dress, chip: 0.03, warp: gather(16, 0.05, 0.41, 0.28), ...cloth })
   }
+  // (and lace at the hem)
+  if (lace) m.lathe([[0.196, 0.212], [0.212, 0.206], [0.216, 0.212], [0.209, 0.232], [0.198, 0.236]], { c: lace, sides: 130, s: round, crease: 100, warp: (x, y, z) => { const [a, , c] = gather(16, 0.05, 0.41, 0.28)(x, 0.22, z), q = Math.atan2(z, x); return [a, y - (y < 0.22 ? 0.005 * Math.abs(Math.sin(q * 34)) : 0), c] } })
   // a fitted waist, coming to a soft point in front
   const point = (x, y, z) => [x, y - 0.014 * smooth(0.05, 0.11, z) * smooth(0.43, 0.395, y), z]
   const waist = [[0.112, 0.388], [0.116, 0.396], [0.113, 0.42], [0.119, 0.452]]
@@ -132,7 +164,9 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
     return [gx, y + 0.026 * clamp((x / 0.12) ** 2) * smooth(0.46, 0.5, y), gz]
   }
   const chest = [[0.119, 0.45], [0.131, 0.462], [0.134, 0.475], [0.126, 0.49], [0.112, 0.497]]
-  if (straps) strapped(m, { dress, skin, round })
+  if (straps || gown) strapped(m, { dress, skin, round })
+  else if (garden) garlands(m, { cloth, skin, round })
+  else if (kimono) ;
   else {
   m.lathe(chest, { c: dress, sides: 44, s: round, flat: true, chip: 0.03, warp: neck, ...cloth })
   m.tube(Array.from({ length: 24 }, (_, i) => {
@@ -145,7 +179,16 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
   else if (checks) bow(m, dress)
   else if (frills) ruffles(m, dress)
   else if (robe) robes(m, { dress, round })
+  else if (kimono || garden || gown) ;
+  else if (shirt) {
+    knit(m, { dress, round, blue: mix(dress, '#ffffff', 0.25), top: [[0.107, 0.496], [0.105, 0.505], [0.1015, 0.512], [0.097, 0.518], [0.085, 0.528], [0.07, 0.536], [0.056, 0.546]] })
+  }
+  else if (polo) poloed(m, { dress, round })
   else if (plaid) collar(m)
+  else if (madras) {
+    for (const [y, r] of [[0.486, 0.1245], [0.463, 0.1235], [0.438, 0.11], [0.413, 0.1095], [0.382, 0.139], [0.35, 0.172]]) m.ball([0.0082, 0.0082, 0.0045], { at: [0, y, r * 0.93 + 0.003], c: '#fffaf2', detail: 1, gloss: 0.6 })
+    m.at([0, 0.012, -0.004], { s: 1 }, () => m.at([0, 0.484, 0.121], { s: 0.62 }, () => m.at([0, -0.484, -0.121], {}, () => bow(m, '#d8677a'))))
+  }
   else if (layers) scooped(m, { dress, round, top: [[0.107, 0.496], [0.105, 0.505], [0.1015, 0.512], [0.097, 0.518], [0.085, 0.528], [0.07, 0.536], [0.056, 0.546]] })
   else if (cardigan || bows) knit(m, { dress, round, ribbons: bows, blue: bows ? '#fbe6d2' : '#cfe0f6', top: [[0.107, 0.496], [0.105, 0.505], [0.1015, 0.512], [0.097, 0.518], [0.085, 0.528], [0.07, 0.536], [0.056, 0.546]] })
   else if (!straps) for (const [y, r] of [[0.484, 0.1245], [0.461, 0.1225], [0.436, 0.109], [0.412, 0.1085]]) m.ball([0.0078, 0.0078, 0.0045], { at: [0, y, r * 0.93 + 0.002], c: navy, detail: 1, gloss: 0.7 })
@@ -160,8 +203,8 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
     const r = lerp(a[0], b[0], (y - a[1]) / (b[1] - a[1])) + lift
     return [Math.sin(q) * r, y, Math.cos(q) * r * 0.86]
   }
-  m.tube(Array.from({ length: 24 }, (_, i) => onChest((i / 24) * Math.PI * 2, 0.0022)), 0.0019, { closed: true, n: 48, sides: 4, c: '#dfe3f0', gloss: 0.8 })
-  for (const q of [-1.15, -0.58, 0, 0.58, 1.15]) {
+  if (!kimono) m.tube(Array.from({ length: 24 }, (_, i) => onChest((i / 24) * Math.PI * 2, 0.0022)), 0.0019, { closed: true, n: 48, sides: 4, c: '#dfe3f0', gloss: 0.8 })
+  if (!kimono) for (const q of [-1.15, -0.58, 0, 0.58, 1.15]) {
     m.at(onChest(q, 0.004), { ry: q, rx: -0.5 }, () => {
       for (const [x, y] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) m.ball([0.0036, 0.0036, 0.0022], { at: [x * 0.0032, y * 0.0032, 0], c: '#f4f6ff', gloss: 0.9, detail: 0 })
     })
@@ -170,16 +213,16 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
   // ---- arms: one hangs, the other makes a peace sign
   const arm = (pts) => m.tube(pts, (t) => lerp(0.034, 0.026, t), { c: skin, sides: 10, n: 10 })
   // puffed sleeves, with elastic at the ends
-  if (!straps && !frills && !cardigan && !robe && !bows && !layers) m.twice(() => {
+  if (!straps && !frills && !cardigan && !robe && !bows && !layers && !kimono && !shirt && !garden && !gown && !polo) m.twice(() => {
     m.at([0.119, 0.492, 0], { rz: 0.72 }, () => {
       const puff = (x, y, z) => {
         const k = 1 + 0.035 * Math.cos(Math.atan2(z, x) * 9) * (1 - (y / 0.05) ** 2 * 0.4)
         return [x * k, y, z * k]
       }
-      if (checks || plaid) m.skin(28, 10, (u, v) => {
+      if (checks || plaid || madras) m.skin(28, 10, (u, v) => {
         const a = -u * Math.PI * 2, [r, y] = curve([[0.004, 0.05], [0.044, 0.043], [0.066, 0.016], [0.066, -0.012], [0.05, -0.036], [0.036, -0.046]].map((p) => [p[0], p[1], 0]), 1 - v)
         return puff(Math.cos(a) * r, y, Math.sin(a) * r)
-      }, { ...cloth, uv: plaid ? tartan(m, 0.4, 0.15, 4) : gingham(m, 0.4, 0.15, 20) })
+      }, { ...cloth, uv: madras ? tartan(m, 0.4, 0.15, 3.3, MADRAS) : plaid ? tartan(m, 0.4, 0.15, 4) : gingham(m, 0.4, 0.15, 20) })
       else m.lathe([[0, 0.05], [0.022, 0.048], [0.044, 0.042], [0.06, 0.022], [0.064, 0.0], [0.058, -0.024], [0.044, -0.04], [0.036, -0.044]].reverse(), { c: dress, sides: 27, flat: true, chip: 0.04, warp: puff })
       m.lathe([[0.0385, -0.053], [0.0425, -0.05], [0.0425, -0.042], [0.0385, -0.039]], { c: trim, sides: 16, crease: 80 })
     })
@@ -298,6 +341,122 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
       m.tube([[-0.006, 0.004, 0.02], [-0.014, -0.022, 0.034]], 0.0095, { c: skin, sides: 7, n: 2 })
     })
   }
+  // a long sleeve of patterned cloth
+  const clothed = (pts, r0, r1, uv) => m.skin(24, 16, (u, v) => {
+    const p = curve(pts, v), T = unit(sub(curve(pts, Math.min(1, v + 0.03)), curve(pts, Math.max(0, v - 0.03)))), O = unit(cross(T, [0.3, 0.1, -1])), S = cross(T, O), a = -u * Math.PI * 2, r = lerp(r0, r1, v) * (1 + 0.03 * Math.sin(v * 34))
+    return [0, 1, 2].map((i) => p[i] + (S[i] * Math.cos(a) + O[i] * Math.sin(a)) * r)
+  }, { c: '#ffffff', uv, bounce: dress, two: true, thick: 0.002 })
+  const fingers = (skinned = '#e9b9c4') => {
+    m.ball([0.026, 0.019, 0.034], { c: skin })
+    for (const [x, l] of [[-0.019, 0.046], [-0.006, 0.056], [0.007, 0.055], [0.019, 0.045]]) {
+      m.tube([[x, 0.002, 0.02], [x * 1.15, 0.006, 0.02 + l * 0.6], [x * 1.25, -0.004, 0.024 + l]], 0.0088, { c: skin, sides: 7, n: 5 })
+      m.ball([0.0052, 0.0035, 0.0065], { at: [x * 1.25, 0.003, 0.025 + l], c: skinned, gloss: 0.9, detail: 1 })
+    }
+  }
+  // ('stroke', sitting: one hand out over the deer's nose, the other on her knee)
+  const stroking = (side) => {
+    const uv = pinstripe(m, 0.3, 0.3, 14, dress)
+    if (side < 0) {
+      clothed([[0.12, 0.482, 0.004], [0.185, 0.49, 0.13], [0.15, 0.565, 0.225]], 0.05, 0.047, uv)
+      m.tube([[0.15, 0.56, 0.22], [0.13, 0.622, 0.283]], 0.026, { c: skin, sides: 10, n: 4 })
+      m.at([0.122, 0.65, 0.315], { rx: -0.12 }, () => (fingers(), m.tube([[-0.018, -0.004, 0.006], [-0.034, -0.012, 0.026]], 0.0092, { c: skin, sides: 7, n: 3 })))
+      return
+    }
+    clothed([[0.12, 0.482, 0.002], [0.188, 0.395, 0.02], [0.16, 0.42, 0.125]], 0.052, 0.046, uv)
+    m.at([0.135, 0.448, 0.175], { ry: -0.35, rx: 0.12 }, () => fingers())
+  }
+  // ('phone': both hands up, taking a picture of what is in front of her)
+  const phoning = (side) => {
+    if (side < 0) {
+      arm([[0.138, 0.468, 0.002], [0.215, 0.5, 0.15], [0.05, 0.66, 0.27], [-0.2, 0.79, 0.262]])
+      m.at([-0.245, 0.812, 0.25], { rz: 0.5 }, () => { m.ball([0.032, 0.026, 0.022], { c: skin }); for (const y of [-0.014, 0, 0.014]) m.tube([[-0.018, y, 0], [-0.05, y + 0.008, -0.008]], 0.009, { c: skin, sides: 7, n: 3 }) })
+      return
+    }
+    arm([[0.138, 0.468, 0.002], [0.315, 0.452, 0.05], [0.362, 0.6, 0.14], [0.352, 0.735, 0.215]])
+    m.at([0.348, 0.775, 0.222], {}, () => {
+      m.ball([0.026, 0.034, 0.026], { c: skin })
+      m.tube([[0.01, 0.02, 0.004], [0.012, 0.065, 0.004], [0.008, 0.105, 0.002]], 0.0095, { c: skin, sides: 7, n: 5 })
+      m.tube([[-0.01, 0.008, -0.016], [-0.034, 0.018, -0.02]], 0.0095, { c: skin, sides: 7, n: 3 })
+    })
+    m.at([0.3, 0.872, 0.222], { rz: -0.03 }, () => {
+      m.box(0.102, 0.2, 0.013, { mid: true, c: '#f4f2f1', r: 0.006, gloss: 0.5 })
+      const uv = m.drawing(0.092, 0.188, 2600, (g, W, H) => {
+        g.fillStyle = '#17181d'; g.fillRect(0, 0, W, H)
+        const f = g.createLinearGradient(0, H * 0.1, 0, H * 0.82)
+        f.addColorStop(0, '#c4cede'); f.addColorStop(0.5, '#e9edf3'); f.addColorStop(0.62, '#7f9dbd'); f.addColorStop(1, '#3f6a58')
+        g.fillStyle = f; g.fillRect(W * 0.04, H * 0.1, W * 0.92, H * 0.72)
+        g.fillStyle = '#5f7fa8'; g.beginPath(); g.moveTo(W * 0.14, H * 0.46); g.lineTo(W * 0.42, H * 0.29); g.lineTo(W * 0.56, H * 0.29); g.lineTo(W * 0.86, H * 0.46); g.fill()
+        g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(W * 0.42, H * 0.29); g.lineTo(W * 0.56, H * 0.29); g.lineTo(W * 0.64, H * 0.335); g.lineTo(W * 0.52, H * 0.32); g.lineTo(W * 0.46, H * 0.345); g.lineTo(W * 0.35, H * 0.333); g.fill()
+        g.beginPath(); g.arc(W / 2, H * 0.91, W * 0.11, 0, 7); g.fill()
+      }, '#8d9aab')
+      m.plane(0.092, 0.188, { mid: true, at: [0, 0, -0.0075], ry: Math.PI, c: '#ffffff', uv, glow: 0.25, group: 0 })
+    })
+  }
+  // ('brow': a hand up by her cheek, its elbow out; the other hanging)
+  const lost = (side) => {
+    if (side < 0) return hanging()
+    arm([[0.138, 0.468, 0.002], [0.282, 0.45, 0.1], [0.29, 0.56, 0.16], [0.232, 0.66, 0.145]])
+    m.at([0.212, 0.695, 0.132], { rx: -1.3, ry: 0.75, rz: 0.5 }, () => fingers())
+  }
+  // ('tuck': a hand up at her hair, its elbow out; the other hanging. Short sleeves)
+  const tucking = (side) => {
+    const short = (a, b) => m.tube([[0.104, 0.487, 0.0], a, b], (t) => lerp(0.05, 0.057, t), { c: dress, sides: 16, n: 10, cap: 0.15 })
+    if (side < 0) return short([0.15, 0.452, 0.004], [0.178, 0.4, 0.008]), hanging()
+    short([0.165, 0.478, 0.018], [0.222, 0.465, 0.034])
+    arm([[0.138, 0.475, 0.004], [0.318, 0.452, 0.06], [0.332, 0.575, 0.112], [0.268, 0.685, 0.116]])
+    m.at([0.252, 0.715, 0.116], { rz: 0.5 }, () => {
+      m.ball([0.027, 0.034, 0.024], { c: skin })
+      for (const [z, l] of [[-0.014, 0.044], [-0.002, 0.052], [0.01, 0.05], [0.021, 0.04]]) m.tube([[-0.006, 0.02, z], [-0.016, 0.02 + l * 0.7, z], [-0.036, 0.022 + l, z * 0.8]], 0.0088, { c: skin, sides: 7, n: 5 })
+      m.tube([[-0.014, -0.002, 0.016], [-0.036, 0.016, 0.022]], 0.0095, { c: skin, sides: 7, n: 3 })
+    })
+  }
+  // ('rail-left': a hand on the railing at her other side)
+  const beside = (side) => (side < 0 ? leaning() : hanging())
+  // ('kimono': hands together in front, in sleeves that hang; a little bag)
+  const sleeved = (side) => {
+    const line = [[0.11, 0.478, 0.0], [0.178, 0.4, 0.03], [0.165, 0.33, 0.12], [0.085, 0.3, 0.19]]
+    const uv = blossoms(m, 0.42, 0.42)
+    const p = (u, v) => {
+      const a = -u * Math.PI * 2, c = curve(line, v), high = lerp(0.058, 0.115, smooth(0.15, 0.75, v)), thick = lerp(0.05, 0.034, v)
+      const k = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.7
+      const out = unit([0.75, 0, lerp(0.1, 0.6, v)])
+      return [c[0] + out[0] * Math.cos(a) * thick, c[1] + k * high - (high - 0.05) * 0.95, c[2] + out[2] * Math.cos(a) * thick]
+    }
+    m.skin(28, 18, p, { c: '#ffffff', uv, bounce: '#dfe8f2', two: true, thick: 0.002 })
+    m.ball([0.026, 0.026, 0.03], { at: [0.036, 0.295, 0.212], c: skin })
+    for (const y of [-0.014, 0, 0.014]) m.tube([[0.03, 0.295 + y, 0.228], [0.004, 0.292 + y, 0.24]], 0.0088, { c: skin, sides: 7, n: 3 })
+    if (side > 0) {
+      m.tube([[0.03, 0.285, 0.235], [0.05, 0.25, 0.245]], 0.004, { c: '#f6e3e8', sides: 5, n: 3 })
+      m.ball([0.042, 0.036, 0.036], { at: [0.055, 0.212, 0.245], c: '#eec3cd', flat: true, chip: 0.04 })
+      m.box(0.075, 0.03, 0.06, { at: [0.055, 0.232, 0.245], c: '#f7dbe1', r: 0.012 })
+    }
+  }
+  // ('flowers': one hand holding a bunch of them up to her cheek; the other hanging)
+  const picked = (side) => {
+    if (side > 0) return hanging()
+    arm([[0.138, 0.468, 0.002], [0.232, 0.372, 0.07], [0.178, 0.412, 0.185]])
+    m.at([0.152, 0.44, 0.212], { rz: 0.35 }, () => {
+      m.ball([0.032, 0.035, 0.026], { c: skin })
+      for (const y of [-0.021, -0.007, 0.007, 0.021]) m.tube([[0.02, y, 0.016], [-0.004, y + 0.002, 0.036], [-0.027, y + 0.002, 0.022]], 0.0096, { c: skin, sides: 7, n: 5 })
+      for (const y of [-0.021, -0.007, 0.007, 0.021]) m.ball([0.005, 0.0055, 0.0035], { at: [-0.028, y + 0.002, 0.03], c: '#e9b9c4', gloss: 0.9, detail: 1 })
+    })
+    const leafy = ['#5f9a45', '#77b152', '#4b8138']
+    for (let i = 0; i < 9; i++) {
+      const q = (i / 8 - 0.5) * 2, tall = 0.3 + 0.07 * Math.cos(i * 2.4), from = [0.152, 0.44, 0.222 + 0.006 * Math.cos(i * 1.7)]
+      const tip = [0.2 + q * 0.062 - 0.012, 0.44 + tall, 0.235 + 0.03 * Math.sin(i * 2.1)]
+      m.tube([[0.205 + q * 0.035 + 0.05, 0.2 + 0.02 * Math.sin(i * 3), 0.262], [0.17 + q * 0.008, 0.36, 0.235], from, [from[0] + q * 0.02, 0.54, 0.228], tip], 0.0032, { c: leafy[i % 3], sides: 5, n: 18 })
+      for (let k = 0; k < 7; k++) {
+        const t = k / 6, a = k * 2.4 + i
+        const p = [lerp(from[0] + q * 0.026, tip[0], t) + Math.cos(a) * 0.017, lerp(0.555, tip[1], t), lerp(0.232, tip[2], t) + Math.sin(a) * 0.012 + 0.008]
+        if (k > 5 || (k + i) % 5 === 0) { m.ball([0.0075, 0.01, 0.0075], { at: p, c: '#b5cf6a', detail: 1 }); continue }
+        m.at(p, { ry: Math.sin(a) * 0.8, rx: -0.2 + Math.cos(a) * 0.4, rz: a }, () => {
+          for (let e = 0; e < 5; e++) { const b = e * 1.2566; m.ball([0.0105, 0.0105, 0.0045], { at: [Math.cos(b) * 0.0115, Math.sin(b) * 0.0115, 0], c: ['#8f83e6', '#a79bf2', '#7c73d6'][(i + k) % 3], detail: 1 }) }
+          m.ball(0.0055, { at: [0, 0, 0.004], c: '#f2eeff', detail: 1 })
+        })
+      }
+      if (i % 2) for (const [y, w] of [[0.5, 1], [0.39, -1]]) m.ball([0.026, 0.008, 0.012], { at: [from[0] + w * 0.028 + q * 0.012, y, 0.238], rz: w * 0.6, c: leafy[(i + 1) % 3], detail: 1 })
+    }
+  }
   // ('wide': both flung out, one lower than the other)
   const flung = (side) => {
     const [a, b, turn] = side > 0 ? [[0.245, 0.4, 0.012], [0.338, 0.318, 0.03], -0.62] : [[0.265, 0.452, 0.01], [0.388, 0.428, 0.02], -0.14]
@@ -308,7 +467,7 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
       m.tube([[0.012, 0.014, 0.004], [0.03, 0.034, 0.008], [0.044, 0.044, 0.01]], 0.0095, { c: skin, sides: 7, n: 4 })
     })
   }
-  const both = { wide: flung, camera: snapping, cuffs: frilled, bridle: reins, rail: leaning, lap: folded, down: hanging, heart: hearts }[arms]
+  const both = { stroke: stroking, phone: phoning, brow: lost, tuck: tucking, 'rail-left': beside, kimono: sleeved, flowers: picked, wide: flung, camera: snapping, cuffs: frilled, bridle: reins, rail: leaning, lap: folded, down: hanging, heart: hearts }[arms]
   if (both) m.twice(both)
   else arm([[-0.138, 0.468, 0.002], [-0.176, 0.386, 0.016], [-0.172, 0.31, 0.058]])
   if (!both) m.at([-0.171, 0.29, 0.066], { rz: 0.1 }, () => {
@@ -412,7 +571,7 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
 
     // down her back: one thick sheet, with ends of its own
     const wide = 1.36 // how far round it comes, from the middle of her back
-    const fall = tied ? [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.204, 0.204], [-0.085, 0.165, 0.18], [-0.15, 0.062, 0.135], [-0.2, 0.058, 0.142], [-0.27, 0.07, 0.172], [-0.34, 0.058, 0.2], [-0.41, 0.026, 0.222]] : band ? [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.206, 0.206], [-0.13, 0.2, 0.2], [-0.27, 0.196, 0.23], [-0.41, 0.19, 0.275], [-0.53, 0.165, 0.31]] : [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.206, 0.206], [-0.12, 0.198, 0.186], [-0.23, 0.19, 0.166], [-0.32, 0.19, 0.178], [-0.4, 0.178, 0.206]]
+    const fall = updo ? [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.204, 0.204], [-0.06, 0.18, 0.192], [-0.11, 0.13, 0.172], [-0.145, 0.07, 0.15], [-0.15, 0.03, 0.142]] : tied ? [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.204, 0.204], [-0.085, 0.165, 0.18], [-0.15, 0.062, 0.135], [-0.2, 0.058, 0.142], [-0.27, 0.07, 0.172], [-0.34, 0.058, 0.2], [-0.41, 0.026, 0.222]] : long ? [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.204, 0.204], [-0.12, 0.166, 0.188], [-0.24, 0.128, 0.196], [-0.39, 0.12, 0.228], [-0.52, 0.098, 0.258]] : band ? [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.206, 0.206], [-0.13, 0.2, 0.2], [-0.27, 0.196, 0.23], [-0.41, 0.19, 0.275], [-0.53, 0.165, 0.31]] : [[0.199, 0.02, 0.012], [0.176, 0.1, 0.096], [0.105, 0.184, 0.178], [0.0, 0.206, 0.206], [-0.12, 0.198, 0.186], [-0.23, 0.19, 0.166], [-0.32, 0.19, 0.178], [-0.4, 0.178, 0.206]]
     m.skin(40, 10, (u, v) => {
       if (behind) u = 1 - u
       const outer = u < 0.5
@@ -429,7 +588,8 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
     const taper = (w, a = 0.12, b = 0.6) => (t) => w * (0.35 + 0.65 * smooth(0, a * 2.4, t)) * (1 - smooth(b, 1, t) * 0.97)
     const strand = (pts, w, o = {}) => {
       if (band && pts[0][2] > 0.06) return // (held back by it)
-      if (tied) {
+      if (long && behind && !sit) pts = pts.map(([x, y, z]) => (y < -0.06 && z < 0.06 ? [x * lerp(1, 0.62, smooth(-0.06, -0.26, y)), y, z - 0.05 * smooth(-0.1, -0.3, y)] : [x, y, z]))
+      if (tied || updo) {
         if (pts[0][2] > 0.06) return
         const side = Math.sign(pts.at(-1)[0])
         pts = [...pts.filter((p) => p[1] > -0.04), [side * 0.15, -0.085, -0.105], [side * 0.05, -0.14, -0.142]]
@@ -483,6 +643,7 @@ export function girl(m, { skin = '#bf866a', hair = '#2b1d1a', tips = '#4f352a', 
       for (const [dx, c, l] of [[0.03, '#ef3f86', 0.6], [0.037, '#4fa9dd', 0.52], [0.044, '#e8433a', 0.64], [0.051, '#b65bd0', 0.48]])
         m.tube(Array.from({ length: 9 }, (_, i) => { const p = curve(plait, (i / 8) * l); return [p[0] + dx * (0.75 + i * 0.03), p[1], p[2] + 0.014 + 0.005 * Math.sin(i * 2 + dx * 90)] }), 0.0042, { c, sides: 5, n: 22 })
     }
+    if (updo) pinned(m, { c: tone, lock: strand })
     if (band) m.tube(Array.from({ length: 15 }, (_, i) => { const a = -1.62 + (i / 14) * 3.24; return [Math.sin(a) * 0.212, Math.cos(a) * 0.207 + 0.004, 0.03 + 0.02 * Math.cos(a)] }), 0.0115, { c: band, sides: 8, n: 40 })
     // a headband with two little pandas on it
     if (pandas) {
@@ -705,9 +866,116 @@ function gingham(m, w, h, across) {
   }, '#dbe7fb')
 }
 // Her tartan dress from Shinjuku, `across` checks over a piece `w` by `h`; and its wide white collar.
-function tartan(m, w, h, across) {
+// Her kimono from Kyoto: pale blue with blossom all over it, a pink sash tied
+// in a bow at her back, the collar worn low at her neck.
+const POSY = { ground: '#fdf6f2', leaves: ['#a9c48f', '#b9cfa9'], petals: ['#ec5f93', '#4f7fd6', '#f7a3c0', '#f2a24f', '#f7c9d8', '#7ea4e4'], heart: '#fff3c4', step: 84, size: 1.45 }
+function blossoms(m, w, h, { ground = '#d9e6f3', leaves = ['#b9cfa9', '#c8c0dd'], petals = ['#ffffff', '#f6c3d4', '#fdf1f4', '#cbb9e2', '#ffffff'], heart = '#e88fa8', step = 62, size = 1 } = {}) {
+  return m.drawing(w, h, 1500, (g, W, H) => {
+    g.fillStyle = ground
+    g.fillRect(0, 0, W, H)
+    let n = 0
+    for (let y = 0; y < H + step; y += step) for (let x = 0; x < W + step; x += step) {
+      n++
+      const r = (k) => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
+      if (r(1) < 0.22) continue
+      const [cx, cy, s, a] = [x + r(2) * 50, y + r(3) * 50, (13 + r(4) * 11) * size, r(5) * 6]
+      g.fillStyle = leaves[n % 2]
+      for (const q of [a + 0.5, a + 2.4]) { g.beginPath(); g.ellipse(cx + Math.cos(q) * s * 1.5, cy + Math.sin(q) * s * 1.5, s * 0.6, s * 0.24, q, 0, 7); g.fill() }
+      g.fillStyle = petals[Math.floor(r(6) * petals.length)]
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(cx + Math.cos(a + i * 1.2566) * s * 0.6, cy + Math.sin(a + i * 1.2566) * s * 0.6, s * 0.52, s * 0.4, a + i * 1.2566, 0, 7); g.fill() }
+      g.fillStyle = heart
+      g.beginPath()
+      g.arc(cx, cy, s * 0.2, 0, 7)
+      g.fill()
+    }
+  }, ground)
+}
+function wrapped(m, { round }) {
+  const all = { c: '#ffffff', bounce: '#dfe8f2', sides: 60, s: round, crease: 180 }
+  const uv = blossoms(m, 1, 0.45)
+  const long = [[0.118, 0.034], [0.128, 0.04], [0.137, 0.12], [0.15, 0.24], [0.156, 0.31], [0.148, 0.36], [0.14, 0.4]]
+  m.skin(60, long.length * 2, (u, v) => { const a = -u * Math.PI * 2, [r, y] = curve(long.map(([p, q]) => [p, q, 0]), v); return [Math.cos(a) * r, y, Math.sin(a) * r * 0.9] }, { ...all, uv, s: 1 })
+  const up = [[0.138, 0.4], [0.143, 0.45], [0.14, 0.48], [0.127, 0.505], [0.107, 0.524], [0.085, 0.536]]
+  m.skin(60, 14, (u, v) => { const a = -u * Math.PI * 2, [r, y] = curve(up.map(([p, q]) => [p, q, 0]), v), back = smooth(0.2, -1, Math.sin(a)); return [Math.cos(a) * r, y - 0.022 * back * smooth(0.5, 1, v), Math.sin(a) * r * 0.9 - 0.03 * back * smooth(0.55, 1, v)] }, { ...all, uv: blossoms(m, 0.9, 0.2), s: 1 })
+  // the collar: white inside, her kimono outside; crossed in front, low at the back
+  for (const [c, k, w] of [['#fffdf8', 0, 0.013], ['#e3ecf6', 0.013, 0.016]]) m.twice(() => m.tube([[-0.02, 0.455 - k, 0.134 + k * 0.3], [0.035, 0.497 - k * 0.8, 0.114 + k * 0.5], [0.077 + k * 0.6, 0.545 - k * 0.6, 0.03], [0.07 + k * 0.8, 0.549 - k * 0.5, -0.05 - k * 0.4], [0.0, 0.53 - k * 0.5, -0.112 - k]], w, { c, sides: 8, n: 26 }))
+  // the sash, its cord, and the bow
+  m.lathe([[0.146, 0.342], [0.153, 0.347], [0.151, 0.385], [0.15, 0.43], [0.146, 0.436], [0.14, 0.436]], { c: '#e3aebf', sides: 50, s: round, flat: true, chip: 0.03 })
+  m.tube(Array.from({ length: 20 }, (_, i) => [Math.sin(i * 0.314) * 0.1565, 0.39, Math.cos(i * 0.314) * 0.141]), 0.006, { closed: true, n: 50, sides: 6, c: '#fbeef0' })
+  m.at([0, 0.405, -0.155], { ry: Math.PI, rx: 0.1 }, () => {
+    m.twice(() => {
+      m.skin(16, 10, (u, v) => { const a = -u * Math.PI * 2, q = Math.sin(v * 1.9) ** 0.8; return [0.012 + v * 0.14, Math.sin(a) * lerp(0.022, 0.07, q) + v * 0.02, Math.cos(a) * lerp(0.018, 0.034, q) + 0.028] }, { c: '#e9b9c8', flat: true, chip: 0.05, two: true, thick: 0.004 })
+      m.skin(4, 10, (u, v) => [lerp(-0.004, 0.042, u) * (1 + v * 0.9) + v * 0.05, 0.004 - v * 0.15 + (u - 0.5) * v * 0.03, 0.034 + 0.016 * Math.sin(v * 2.6)], { c: '#dfa5b8', flat: true, chip: 0.04, two: true, thick: 0.005 })
+    })
+    m.box(0.05, 0.058, 0.04, { mid: true, at: [0, 0, 0.042], c: '#efc6d2', r: 0.014 })
+  })
+}
+// Her hair put up: a low coil, a big soft flower at the side of it, and pearls.
+function pinned(m, { c }) {
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9, r = 0.046
+    m.tube(Array.from({ length: 6 }, (_, k) => { const q = a + k * 0.42; return [Math.cos(q) * (r + 0.014 * Math.sin(i * 2)), -0.062 + Math.sin(q) * (r + 0.006), -0.205 - 0.022 * Math.sin((k / 5) * Math.PI)] }), (t) => 0.026 * (0.5 + 0.5 * Math.sin(Math.PI * t)), { c, sides: 7, n: 10, flat: true, chip: 0.08, gloss: 0.4 })
+  }
+  m.ball([0.055, 0.05, 0.04], { at: [0, -0.062, -0.205], c, flat: true, chip: 0.08, detail: 2 })
+  for (const [x, y, z] of [[0.06, 0.05, -0.205], [-0.05, 0.08, -0.196], [0.02, 0.12, -0.18], [0.07, -0.02, -0.212], [-0.07, 0.0, -0.208], [0.0, -0.01, -0.238], [0.1, 0.13, -0.135], [0.13, 0.07, -0.15]]) m.ball(0.0075, { at: [x, y, z], c: '#fffaf4', detail: 1, gloss: 0.9 })
+  m.at([0.17, -0.005, -0.128], { ry: 2.2, rz: 0.1 }, () => {
+    for (const [n, r, s, z, col] of [[7, 0.055, 0.045, 0, '#d8a8d6'], [6, 0.034, 0.038, 0.018, '#e6bde2'], [4, 0.014, 0.026, 0.034, '#f1d3ec']]) for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + n; m.ball([s, s * 0.8, 0.012], { at: [Math.cos(a) * r, Math.sin(a) * r, z], rz: a, ry: -0.5, c: col, flat: true, chip: 0.06, detail: 2 }) }
+    m.ball(0.011, { at: [0, 0, 0.052], c: '#fff4e0', detail: 1 })
+    for (const [x, y] of [[-0.02, -0.1], [0.014, -0.125], [-0.008, -0.155]]) for (let i = 0; i < 4; i++) m.ball([0.017, 0.013, 0.008], { at: [x + Math.cos(i * 1.57) * 0.013, y + Math.sin(i * 1.57) * 0.013, 0.005], rz: i * 1.57, c: '#e2b4de', detail: 1 })
+    for (let i = 0; i < 16; i++) m.ball(0.0062, { at: [-0.05 - 0.04 * Math.abs(Math.sin(i * 3.7)), 0.062 + 0.034 * Math.cos(i * 2.3), 0.012 + 0.01 * Math.sin(i)], c: '#ffffff', detail: 1 })
+  })
+  // a loose curl by her cheek
+  m.tube([[0.17, 0.06, 0.09], [0.183, -0.02, 0.098], [0.168, -0.08, 0.108], [0.184, -0.13, 0.1], [0.168, -0.17, 0.105]], (t) => 0.0075 * (1 - t * 0.7), { c, sides: 6, n: 20 })
+}
+
+// Her dress from the Golden Pavilion: straps that are strings of flowers, and
+// another string of them loose round each arm.
+function garlands(m, { cloth, skin, round }) {
+  const dip = (x, y, z) => [x, y - 0.016 * Math.exp(-((x / 0.024) ** 2)) * smooth(0, 0.06, z) * smooth(0.47, 0.5, y), z]
+  m.lathe([[0.118, 0.448], [0.13, 0.464], [0.1315, 0.478], [0.126, 0.494], [0.1165, 0.5065], [0.107, 0.507]], { ...cloth, sides: 90, s: round, crease: 70, warp: dip })
+  m.tube(Array.from({ length: 20 }, (_, i) => [Math.sin(i * 0.314) * 0.1195, 0.449, Math.cos(i * 0.314) * 0.1075]), 0.004, { closed: true, n: 50, sides: 5, c: '#f4d7e0' })
+  const flower = (p, i, k = 1) => m.at(p, { ry: Math.atan2(p[0] - 0.06, p[2] + 0.02), rx: -0.4, rz: i }, () => {
+    const c = ['#e8447f', '#4a6fd0', '#f25f92', '#fdf6f4', '#e8447f'][i % 5]
+    for (let e = 0; e < 5; e++) m.ball([0.0125 * k, 0.0105 * k, 0.005], { at: [Math.cos(e * 1.2566) * 0.0125 * k, Math.sin(e * 1.2566) * 0.0125 * k, 0.004], rz: e * 1.2566, ry: -0.35, c, detail: 1, flat: true })
+    m.ball(0.0055 * k, { at: [0, 0, 0.008], c: '#f6cf6a', detail: 1 })
+  })
+  let n = 0
+  m.twice(() => {
+    m.ball([0.036, 0.034, 0.034], { at: [0.124, 0.482, 0.001], c: skin, detail: 2 })
+    const over = [[0.08, 0.49, 0.096], [0.084, 0.512, 0.079], [0.085, 0.5295, 0.047], [0.086, 0.542, 0.0], [0.085, 0.5295, -0.047], [0.08, 0.49, -0.094]]
+    m.tube(over, 0.0036, { c: '#fdf6f4', sides: 6, n: 24 })
+    for (const t of [0.04, 0.2, 0.36, 0.52]) flower(curve(over, t), n++, 1.15)
+    const loose = [[0.095, 0.476, 0.092], [0.15, 0.44, 0.068], [0.196, 0.425, 0.022], [0.2, 0.43, -0.03], [0.15, 0.452, -0.07], [0.1, 0.476, -0.085]]
+    m.tube(loose, 0.0036, { c: '#fdf6f4', sides: 6, n: 24 })
+    for (const t of [0.12, 0.28, 0.42, 0.58]) flower(curve(loose, t), n++, 1.1)
+  })
+}
+// Her navy polo shirt from Dotonbori, with a tiny bow stitched on it.
+function poloed(m, { dress, round }) {
+  m.lathe([[0.121, 0.478], [0.1125, 0.498], [0.107, 0.512], [0.1, 0.5225], [0.089, 0.531], [0.074, 0.539], [0.06, 0.548]], { c: dress, sides: 32, s: [1, 1, 0.89], crease: 180 })
+  m.twice(() => m.ball([0.05, 0.048, 0.046], { at: [0.113, 0.48, 0.001], c: dress, detail: 3 }))
+  const pale = mix(dress, '#8f9ad0', 0.16)
+  m.twice(() => m.skin(12, 5, (u, v) => {
+    const a = lerp(0.2, 2.9, u), w = lerp(0.05, 0.03, u) * v, r = 0.054 + w * 0.9
+    return [Math.sin(a) * r, 0.567 - w * 0.72 - 0.004 * v - 0.016 * smooth(0.25, 0, u), Math.cos(a) * r * 0.9 + 0.01 * v * (1 - u)]
+  }, { c: pale, two: true, thick: 0.004 }))
+  m.box(0.024, 0.062, 0.006, { mid: true, at: [0, 0.489, 0.114], rx: -0.16, c: pale, r: 0.002 })
+  for (const y of [0.503, 0.479]) m.ball([0.0052, 0.0052, 0.003], { at: [0, y, 0.1185 - (y - 0.479) * 0.16], c: '#161a3a', detail: 1, gloss: 0.7 })
+  m.at([0.062, 0.482, 0.109], { ry: 0.5, s: 0.36 }, () => m.at([0, -0.484, -0.121], {}, () => bow(m, '#ffffff')))
+}
+// the thin stripes of her blue shirt from Nara
+function pinstripe(m, w, h, n, c) {
+  return m.drawing(w, h, 900, (g, W, H) => {
+    g.fillStyle = c
+    g.fillRect(0, 0, W, H)
+    for (let i = 0; i < n; i++) (g.fillStyle = i % 3 ? '#ffffff' : '#7fa0de', g.fillRect((i / n) * W, 0, (W / n) * (i % 3 ? 0.16 : 0.22), H))
+  }, c)
+}
+
+const MADRAS = ['#e2b79c', 'rgba(206, 44, 78, 0.42)', 'rgba(116, 160, 214, 0.6)', 'rgba(190, 40, 70, 0.5)']
+function tartan(m, w, h, across, [ground, wide, thin, fine] = ['#26407c', 'rgba(14, 24, 60, 0.5)', 'rgba(158, 196, 240, 0.75)', 'rgba(158, 196, 240, 0.45)']) {
   return m.drawing(w, h, w > 1 ? 1000 : 1500, (g, W, H) => {
-    g.fillStyle = '#26407c'
+    g.fillStyle = ground
     g.fillRect(0, 0, W, H)
     const s = W / across
     const stripes = (k, c) => {
@@ -717,10 +985,10 @@ function tartan(m, w, h, across) {
         for (let y = 0; y < H; y += s) g.fillRect(0, y + a * s, W, b * s)
       }
     }
-    stripes([[0.52, 0.4]], 'rgba(14, 24, 60, 0.5)')
-    stripes([[0.1, 0.05], [0.3, 0.05]], 'rgba(158, 196, 240, 0.75)')
-    stripes([[0.7, 0.035]], 'rgba(158, 196, 240, 0.45)')
-  }, '#26407c')
+    stripes([[0.52, 0.4]], wide)
+    stripes([[0.1, 0.05], [0.3, 0.05]], thin)
+    stripes([[0.7, 0.035]], fine)
+  }, ground)
 }
 function collar(m) {
   m.lathe([[0.1, 0.508], [0.1, 0.516], [0.094, 0.522]], { c: '#fffdf8', sides: 30, s: [1, 1, 0.9], crease: 180 })

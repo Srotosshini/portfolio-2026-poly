@@ -26,7 +26,7 @@ const spun = new THREE.Quaternion()
 const turned = (q, axis, a) => q.multiply(spun.setFromAxisAngle(axis, a))
 const box8 = ([x, y, z], [w, h, d]) => [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((c) => [x + (a * w) / 2, y + (b * h) / 2, z + (c * d) / 2])))
 
-const PW = 0.126, PH = PW * 1.2 // a polaroid, as scenes/about.js makes them
+const PW = 0.138, PH = PW * 1.2 // a polaroid, as scenes/about.js makes them
 
 // ---------------------------------------------------------------- little pictures
 
@@ -245,6 +245,26 @@ export function live(built, R) {
     s.mesh.visible = true
   }
   let picked = null
+  // (the order they are leafed through in: the trips whose photos are in first)
+  const album = [...shots.filter((s) => s.city.shots), ...shots.filter((s) => !s.city.shots)]
+  const beside = (s, d) => album[(album.indexOf(s) + d + album.length) % album.length]
+  // any trip at all: a light runs over the polaroids, slower and slower, and stops on one
+  let roll = 0
+  function lucky() {
+    if (!at('board')) return
+    const all = album.filter((s) => s.city.shots && s !== picked), win = all[Math.floor(Math.random() * all.length)]
+    if (picked || still) return pick(win)
+    const me = ++roll, path = [...Array.from({ length: 11 }, () => shots[Math.floor(Math.random() * shots.length)]), win]
+    const step = (i) => {
+      if (i) path[i - 1].near = false
+      if (me !== roll || picked || !at('board')) return
+      if (i === path.length) return pick(win)
+      path[i].near = true
+      some(1, 'spark', [path[i].p.x, path[i].p.y, path[i].p.z + 0.08], 0.05, { size: 0.12, life: 0.5 })
+      setTimeout(step, 70 + i * i * 2.6, i + 1)
+    }
+    step(0)
+  }
   function openBoard() {
     if (focus) return
     const me = (focus = { name: 'board' })
@@ -269,7 +289,10 @@ export function live(built, R) {
     picked = s
     s.want = 1
     page?.place?.(s.city, {
-      turn: (d) => pick(shots[(s.i + d + shots.length) % shots.length]),
+      turn: (d) => pick(beside(s, d)),
+      names: [beside(s, -1).city.city, beside(s, 1).city.city],
+      lucky,
+      draw: (g, w) => R.postcard(g, w, s.city),
       onClose: () => picked === s && ((s.want = 0), (picked = null)),
       // (another of the trip's photos is in view: it turns over to that one's picture)
       onPhoto: (n) => picked === s && n !== s.face && s.city.shots?.[n] && ((s.face = n), (s.turnedAt = now)),
@@ -288,7 +311,7 @@ export function live(built, R) {
         s.mesh.position.z += 0.05 * lift
         s.mesh.quaternion.copy(s.q)
         if (lift) turned(s.mesh.quaternion, Z, Math.sin(now * 5) * 0.05 * lift)
-        s.mesh.scale.setScalar(1 + 0.32 * lift + 0.2 * pulse(now - s.landed, 0.35))
+        s.mesh.scale.setScalar(1 + 0.24 * lift + 0.2 * pulse(now - s.landed, 0.35))
         continue
       }
       s.mesh.visible = false
@@ -306,7 +329,7 @@ export function live(built, R) {
         material.map.dispose()
         material.map = printed(s.city, (big.userData.face = s.face))
       }
-      big.scale.setScalar(lerp(1, wide() ? 4.5 : 5.4, e))
+      big.scale.setScalar(lerp(1, wide() ? 4.1 : 4.95, e))
     }
   }
 
@@ -367,7 +390,7 @@ export function live(built, R) {
     // and out comes the photo
     const { s } = shot, a = t - SNAP - 0.1
     const big = bigger(s), { milk } = big.userData
-    const size = wide() ? 3.5 : 3
+    const size = wide() ? 3.15 : 2.75
     s.mesh.visible = false
     const out = camSpot(-0.02, 0.34, -0.015)
     if (a < 0.6) {
@@ -684,7 +707,6 @@ export function live(built, R) {
       turned(m.quaternion, Z, Math.sin(t * 15) * 0.08 * fade)
     },
     'wall-note': (m, t, fade) => turned(m.quaternion, X, -Math.abs(Math.sin(t * 8)) * 0.5 * fade - 0.02 * (1 + Math.sin(now * 1.1))),
-    count: (m, t, fade) => turned(m.quaternion, Z, Math.sin(t * 14) * 0.06 * fade),
     // the pennants flutter off the wall, from the end they are fixed at
     'pennant-0': (m, t) => flutter(m, since('pennants'), 0),
     'pennant-1': (m, t) => flutter(m, since('pennants') - 0.1, 1),
@@ -713,7 +735,6 @@ export function live(built, R) {
   let greeted = false, cameIn = null
   function welcome() {
     const inside = document.body.dataset.open === built.name
-    page?.links?.(inside && !page.isOpen())
     if (!inside) return void (cameIn = null)
     cameIn ??= now
     if (greeted || still || now - cameIn < 1.1) return
@@ -727,6 +748,8 @@ export function live(built, R) {
     tilt.x += (tilt.tx - tilt.x) * (1 - Math.exp(-dt * 7))
     tilt.y += (tilt.ty - tilt.y) * (1 - Math.exp(-dt * 7))
     welcome()
+    // (what can be picked, along the bottom of the board)
+    page?.tray?.(at('board') && !picked, { list: album.map((s) => s.city), draw: R.postcard, pick: (i) => pick(album[i]), lucky })
     moveLight(dt)
     moveShot()
     movePhotos(dt)
@@ -753,7 +776,6 @@ export function live(built, R) {
   const spots = [
     { label: words.rug, corners: box8([RUG.x, 0.02, -0.5], [1.5, 0.01, 0.75]), visible: free, hover: (is) => (onTheRug = is), press: pounce },
     { label: words.board, corners: box8([PIN.x, PIN.y, BACK + 0.03], [PIN.w + 0.1, PIN.h + 0.1, 0.02]), visible: free, press: openBoard },
-    touch('count', `${places.length} ${words.cities}`, parts.count, openBoard),
     ...shots.map((s) => ({
       label: `${s.city.city}: ${s.city.caption}`,
       corners: corners(s.mesh, 0.002),
@@ -793,7 +815,7 @@ export function live(built, R) {
     touch('suitcase', words.suitcase, parts.suitcase, () => {
       if (now - flown < FLY + 1) return
       flown = now
-      page?.toast?.(`${countries} ${words.countries}, ${places.length} ${words.cities}`)
+      page?.toast?.(`${countries} ${words.countries}`)
     }),
     {
       label: words.girl, corners: box8([0, 0.52, -0.84], [0.42, 1.0, 0.3]), visible: free,

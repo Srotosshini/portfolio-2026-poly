@@ -7,13 +7,15 @@ import { photoList, renderAbout, renderPhoto, renderProject } from '../lib/pages
 import { about as me, site } from '../data/projects.js'
 import { words as market } from '../data/design.js'
 import { words as cards } from '../data/sketches.js'
+import { trips } from './trips.js'
+import { icons } from './icons.js'
 
 export const base = import.meta.env.BASE_URL
 // the photos for the reel room: what is in public/photos, or stand-ins
 export const photos = photoList(files)
 
 const card = Object.assign(document.createElement('article'), { id: 'card', hidden: true })
-const back = Object.assign(document.createElement('button'), { id: 'back', type: 'button', className: 'tape-button hand', hidden: true })
+const back = Object.assign(document.createElement('button'), { id: 'back', type: 'button', className: 'way-back hand', hidden: true })
 back.textContent = site.ui?.toRoom ?? 'back to the box'
 document.body.append(back, card)
 let opener = null, timer = 0
@@ -25,8 +27,10 @@ function show(html, o = {}) {
   if (card.hidden) opener = document.activeElement
   wants = o
   clearTimeout(timer)
-  card.innerHTML = `<div class="card-paper">${html}</div>`
+  card.className = o.kind ?? ''
+  card.innerHTML = `<div class="card-paper">${html}</div><button type="button" class="round" data-close aria-label="${esc(site.ui?.close ?? 'close')}">${icons.close}</button>`
   card.hidden = back.hidden = false
+  document.body.classList.add('has-card')
   void card.offsetWidth // so the slide-in runs
   card.classList.add('is-in')
   timer = setTimeout(() => card.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true }), 430)
@@ -35,6 +39,7 @@ function show(html, o = {}) {
 export function close() {
   if (card.hidden) return
   card.classList.remove('is-in')
+  document.body.classList.remove('has-card')
   back.hidden = true
   clearTimeout(timer)
   timer = setTimeout(() => {
@@ -59,6 +64,7 @@ addEventListener('keydown', (e) => {
 })
 // the page's own previous / next links (addresses the live site has, this page not)
 card.addEventListener('click', (e) => {
+  if (e.target.closest('[data-close]')) return close()
   const a = e.target.closest('a[rel="prev"], a[rel="next"]')
   if (!a || !wants.turn) return
   e.preventDefault()
@@ -78,27 +84,56 @@ export const sketch = (s, o) => show(renderSketch(s, o), o)
 
 // a city off the pinboard, and the rest of what the About room opens: 'me' (the
 // bio, CV, contact), 'school', 'mail', 'card' (LinkedIn) or 'music'
-export const place = (p, o) => {
-  show(renderPlace(p), o)
-  // (says which of the photos is in view, as she is scrolled through)
-  const shots = [...card.querySelectorAll('.shots figure')]
-  if (shots.length < 2 || !o?.onPhoto) return
-  const middle = () => {
-    if (wants !== o) return card.removeEventListener('scroll', middle, true)
-    const box = card.getBoundingClientRect(), y = box.top + box.height * 0.45
-    const far = shots.map((f) => { const r = f.getBoundingClientRect(); return Math.max(r.top - y, y - r.bottom, 0) })
-    o.onPhoto(far.indexOf(Math.min(...far)))
+// (an album: one photo at a time, side by side, so a swipe turns them too. The
+// arrow keys go through the photos, and then on to the next city)
+export const place = (p, o = {}) => {
+  let n = 0
+  const mine = { ...o, kind: 'is-album', turn: (d) => (n + d >= 0 && n + d < photos.length ? go(n + d) : o.turn?.(d)) }
+  const photos = photosOf(p)
+  show(renderPlace(p, photos, o.names ?? []), mine)
+  const roll = card.querySelector('.album-roll'), slides = [...roll.children]
+  const [before, after] = card.querySelectorAll('.album-turn')
+  const thumbs = [...card.querySelectorAll('.album-thumbs button')]
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const go = (i) => roll.scrollTo({ left: slides[i].offsetLeft - roll.offsetLeft, behavior: calm ? 'auto' : 'smooth' })
+  const told = () => {
+    if (before) (before.disabled = n === 0), (after.disabled = n === photos.length - 1)
+    thumbs.forEach((b, i) => (i === n ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')))
+    slides.forEach((f, i) => (f.inert = i !== n))
   }
-  card.addEventListener('scroll', middle, true)
+  roll.addEventListener('scroll', () => {
+    const i = Math.max(0, Math.min(slides.length - 1, Math.round(roll.scrollLeft / roll.clientWidth)))
+    if (i === n) return
+    n = i
+    told()
+    o.onPhoto?.(n)
+  })
+  before?.addEventListener('click', () => go(Math.max(0, n - 1)))
+  after?.addEventListener('click', () => go(Math.min(slides.length - 1, n + 1)))
+  thumbs.forEach((b, i) => b.addEventListener('click', () => go(i)))
+  for (const b of card.querySelectorAll('[data-city]')) b.addEventListener('click', () => o.turn?.(Number(b.dataset.city)))
+  card.querySelector('[data-lucky]')?.addEventListener('click', () => o.lucky?.())
+  // (where the paper covers the polaroid, the 3D picture sits on the photo's corner: press it and they swap)
+  for (const b of card.querySelectorAll('.album-toon')) {
+    b.addEventListener('click', () => {
+      const [big, small] = [b.closest('figure').querySelector('.album-photo'), b.querySelector('img')]
+      ;[big.src, small.src] = [small.src, big.src]
+      b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))
+    })
+  }
+  const blank = card.querySelector('.album-photo[width]')
+  if (blank?.getContext) o.draw?.(blank.getContext('2d'), blank.width)
+  told()
 }
 export const about = (which, o) => show((pages[which] ?? pages.me)(), o)
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const todo = (t) => typeof t === 'string' && t.startsWith('TODO')
-const say = (t) => (!t || (todo(t) && !site.placeholders) ? '' : esc(t))
+const bare = (t) => String(t ?? '').replace(/^TODO:\s*/, '')
+const say = (t) => (!t || (todo(t) && !site.placeholders) ? '' : todo(t) ? `<span class="todo">${esc(bare(t))}</span>` : esc(t))
 function picture(file, alt = '') {
   if (file && files.includes(file)) return `<img src="${base}${esc(file)}" alt="${esc(todo(alt) ? '' : alt)}" loading="lazy" decoding="async">`
-  return site.placeholders && file ? `<p class="todo slot">${esc(alt || 'a picture')} <code>public/${esc(file)}</code></p>` : ''
+  return site.placeholders && file ? `<p class="todo slot">${esc(bare(alt) || 'a picture')} <code>public/${esc(file)}</code></p>` : ''
 }
 function renderSketch(s, { first, last, chase } = {}) {
   const L = site.labels
@@ -136,18 +171,47 @@ function renderStall(s) {
   return out.join('\n')
 }
 
-function renderPlace(p) {
-  const photos = files.filter((f) => f.startsWith(`about/places/${p.slug}/`) && /\.(jpe?g|png|webp|avif)$/i.test(f)).sort()
-  const L = site.labels
+const photosOf = (p) => files.filter((f) => f.startsWith(`about/places/${p.slug}/`) && /\.(jpe?g|png|webp|avif)$/i.test(f)).sort()
+function renderPlace(p, photos, [before, after]) {
+  const of = (i) => w.photoOf.replace('{n}', i + 1).replace('{all}', photos.length)
+  const says = (i) => p.shots?.[i] ?? ''
+  const many = photos.length > 1
+  const slides = photos.map((f, i) => {
+    const toon = i < (trips[p.slug] ?? 0) ? `<button type="button" class="album-toon" aria-pressed="false" aria-label="${esc(w.swap)}"><img src="${base}about/cards/${p.slug}-${i + 1}.webp" alt="" loading="lazy"></button>` : ''
+    return `<figure><div class="album-print"><img class="album-photo" src="${base}${esc(f)}" alt="${esc(`${p.city}: ${says(i) || of(i)}`)}" ${i ? 'loading="lazy" ' : ''}decoding="async">${toon}</div>${says(i) ? `<figcaption class="hand">${esc(says(i))}</figcaption>` : ''}</figure>`
+  })
+  if (!photos.length) slides.push(`<figure><div class="album-print"><canvas class="album-photo" width="600" height="600" role="img" aria-label="${esc(p.caption)}"></canvas></div><figcaption class="hand">${say(p.caption)}<small>${esc(w.noPhotos.replace('{city}', p.city))}</small></figcaption></figure>`)
   return [
-    heading(p.slug, p.city),
-    `<p class="sketch-date">${[p.country, p.date].filter(Boolean).map(esc).join(' · ')}</p>`,
-    !p.shots && say(p.caption) && `<p class="pitch">${say(p.caption)}</p>`,
-    photos.length
-      ? `<div class="shots">${photos.map((f, i) => `<figure>${picture(f, `${p.city}: ${p.shots?.[i] ?? `photo ${i + 1} of ${photos.length}`}`)}${p.shots?.[i] ? `<figcaption class="hand">${esc(p.shots[i])}</figcaption>` : ''}</figure>`).join('')}</div>`
-      : `<p class="note">${esc(w.noPhotos.replace('{city}', p.city))}</p>`,
-    `<p class="turn"><a class="button hand" rel="prev" href="#">${esc(L.previous)}</a> <a class="button hand" rel="next" href="#">${esc(L.next)}</a></p>`,
-  ].filter(Boolean).join('\n')
+    `<header class="album-head">${heading(p.slug, p.city)}<p class="hand">${[p.country, p.date].filter(Boolean).map(esc).join(' · ')}</p></header>`,
+    `<div class="album-stage"><div class="album-roll">${slides.join('')}</div>`,
+    many ? `<button type="button" class="round album-turn" aria-label="${esc(w.earlier)}">${icons.left}</button><button type="button" class="round album-turn" aria-label="${esc(w.later)}">${icons.right}</button>` : '',
+    '</div>',
+    many ? `<div class="album-thumbs">${photos.map((f, i) => `<button type="button" aria-label="${esc(of(i))}"><img src="${base}${esc(f)}" alt=""></button>`).join('')}</div>` : '',
+    `<nav class="album-cities hand"><button type="button" class="chunky" data-city="-1" aria-label="${esc(`${w.cityBefore}: ${before}`)}">${icons.left}<span>${esc(before)}</span></button>`,
+    `<button type="button" class="chunky is-fun" data-lucky aria-label="${esc(w.lucky)}" title="${esc(w.lucky)}">${icons.dice}</button>`,
+    `<button type="button" class="chunky" data-city="1" aria-label="${esc(`${w.cityNext}: ${after}`)}"><span>${esc(after)}</span>${icons.right}</button></nav>`,
+  ].join('')
+}
+
+// what can be picked while the board is close: every polaroid again in a row
+// (on an upright screen, where those on the board are small), and any one at all
+const trayBox = Object.assign(document.createElement('div'), { id: 'tray', className: 'hand', hidden: true })
+document.body.append(trayBox)
+export function tray(on, o) {
+  if (trayBox.hidden === !on) return
+  trayBox.hidden = !on
+  if (!on || trayBox.childElementCount) return
+  const row = Object.assign(document.createElement('div'), { className: 'tray-row' })
+  o.list.forEach((c, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: `<canvas width="160" height="160" aria-hidden="true"></canvas><span>${esc(c.city)}</span>` })
+    o.draw(b.firstChild.getContext('2d'), 160, c)
+    b.addEventListener('click', () => o.pick(i))
+    row.append(b)
+  })
+  const any = Object.assign(document.createElement('button'), { type: 'button', className: 'chunky is-fun', innerHTML: `${icons.dice}<span>${esc(w.lucky)}</span>` })
+  any.addEventListener('click', o.lucky)
+  const hint = Object.assign(document.createElement('p'), { className: 'tray-hint', textContent: w.pickOne })
+  trayBox.append(hint, row, any)
 }
 
 const w = me.words
@@ -191,14 +255,11 @@ export function toast(text) {
   noteTimer = setTimeout(() => (note.hidden = true), 2600)
 }
 
-// and the links in plain words, along the bottom of the About room
-const strip = Object.assign(document.createElement('nav'), { id: 'room-links', className: 'about-links hand', hidden: true })
+// and the links, in the top corner of every box
+const strip = Object.assign(document.createElement('nav'), { id: 'room-links', className: 'hand' })
 strip.setAttribute('aria-label', 'links')
-strip.innerHTML = [
-  ...me.contact.filter((c) => c.href && !todo(c.value)).map((c) => `<a href="${esc(c.href)}"${c.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(c.label.toLowerCase())}</a>`),
-  ...(files.includes(me.cv) ? [`<a href="${base}${esc(me.cv)}" download="${esc(site.name)}-CV.pdf">cv</a>`] : []),
-].join('<span aria-hidden="true"> · </span>')
+strip.innerHTML = me.contact
+  .filter((c) => c.href && !todo(c.value))
+  .map((c) => `<a href="${esc(c.href)}"${c.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''} aria-label="${esc(c.label)}">${icons[c.label] ?? ''}<span>${esc(c.label.toLowerCase())}</span></a>`)
+  .join('')
 document.body.append(strip)
-export const links = (on) => {
-  if (strip.hidden === !!on) strip.hidden = !on
-}

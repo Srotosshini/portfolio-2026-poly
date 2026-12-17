@@ -414,50 +414,32 @@ function pinboard(m) {
     for (const outline of land) m.extrude(outline.map(([x, y]) => [(x - 0.5) * lw, (y - 0.5) * lh]), 0.009, { at: [0, 0, 0.005], c: '#b4e0b6', r: 0.003, seg: 1, flat: true })
   })
 
-  // a polaroid for every city: each starts at its place on the map, then they
-  // shuffle apart until they overlap a little at most
-  const PW = 0.126, PH = PW * 1.2
-  const anchors = places.map((p) => {
-    const [fx, fy] = onMap(p)
-    return [(fx - 0.5) * (MW - 0.02), (fy - 0.5) * (MH - 0.02)]
+  // a polaroid for every city, in four loose rows, to and fro in the order of
+  // the trip, so each can be seen whole and the string never crosses itself
+  // (a little to the right: the shelf on the side wall is in front of the left edge)
+  const PW = 0.138, PH = PW * 1.2 // (room.js has the same)
+  const rows = [6, 5, 6, 5]
+  const spots = rows.flatMap((n, r) => Array.from({ length: n }, (_, k) => [((r % 2 ? n - 1 - k : k) - (n - 1) / 2) * 0.173 + 0.07, (1.5 - r) * 0.192]))
+  const at = places.map((_, i) => {
+    const [x, y] = spots[i] ?? [0, 0]
+    return [x + (m.rand() - 0.5) * 0.016, y + (m.rand() - 0.5) * 0.01]
   })
-  const at = anchors.map((a) => [...a])
-  const [xl, yl] = [w / 2 - PW / 2 - 0.012, h / 2 - PH / 2 - 0.012]
-  for (let it = 0; it < 500; it++)
-    for (let i = 0; i < at.length; i++) {
-      for (let j = i + 1; j < at.length; j++) {
-        const [ax, ay] = [at[j][0] - at[i][0], at[j][1] - at[i][1]]
-        const [ox, oy] = [PW * 1.05 - Math.abs(ax), PH * 1.02 - Math.abs(ay)]
-        if (ox <= 0 || oy <= 0) continue
-        const k = ox < oy ? 0 : 1
-        const s = ((k ? ay : ax) >= 0 ? 0.5 : -0.5) * (k ? oy : ox)
-        at[i][k] -= s
-        at[j][k] += s
-      }
-      at[i][0] = clamp(at[i][0] + (anchors[i][0] - at[i][0]) * 0.01, -xl, xl)
-      at[i][1] = clamp(at[i][1] + (anchors[i][1] - at[i][1]) * 0.01, -yl, yl)
-    }
   const pins = []
   places.forEach((p, i) => {
-    const turn = (m.rand() - 0.5) * 0.24
+    const turn = (m.rand() - 0.5) * 0.13
     m.part('photo-' + i, [at[i][0], at[i][1], 0.03 + i * 0.0006], { rz: turn, cast: false }, () => {
       m.box(PW, PH, 0.005, { mid: true, c: '#ffffff', r: 0, hide: 'back' })
       m.card(PW * 0.84, PW * 0.84, 1000, (g, s) => postcard(g, s, p), { at: [0, PH * 0.07, 0.0032], c: '#9fb0d8' })
     })
-    const pin = [at[i][0] - Math.sin(turn) * PH * 0.43, at[i][1] + Math.cos(turn) * PH * 0.43, 0.04 + i * 0.0006]
+    const pin = [at[i][0] - Math.sin(turn) * PH * 0.44, at[i][1] + Math.cos(turn) * PH * 0.44, 0.04 + i * 0.0006]
     pins.push(pin)
-    m.ball(0.0085, { at: pin, c: [C.red, C.butter, C.blue][i % 3], detail: 1, gloss: 0.6 })
+    m.ball(0.0095, { at: pin, c: [C.red, C.butter, C.blue][i % 3], detail: 1, gloss: 0.6 })
   })
-  // the red string, from home to everywhere
+  // the red string, from home to everywhere, hanging a little behind the polaroids
   for (let i = 0; i + 1 < pins.length; i++) {
     const [a, b] = [pins[i], pins[i + 1]]
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.012, Math.max(a[2], b[2]) + 0.006]
-    m.tube([a, mid, b].map(([x, y, z]) => [x, y, z + 0.003]), 0.0021, { c: C.red, sides: 4, n: 6 })
+    m.tube([[a[0], a[1], 0.0275], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.014, 0.0275], [b[0], b[1], 0.0275]], 0.0024, { c: C.red, sides: 4, n: 6 })
   }
-  m.part('count', [w / 2 - 0.27, -h / 2 - 0.022, 0.056], { rz: 0.03 }, () => {
-    m.box(0.48, 0.095, 0.005, { mid: true, c: C.white, r: 0.002, seg: 1 })
-    m.card(0.465, 0.085, 1000, (g, w2, h2) => write(g, `${places.length} cities and counting`, w2 / 2, h2 / 2, h2 * 0.58, '#1d2a5b'), { at: [0, 0, 0.0032], c: C.white })
-  })
 }
 
 function pennant(m, text, felt, ink) {

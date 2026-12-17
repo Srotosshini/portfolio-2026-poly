@@ -1,0 +1,594 @@
+/* The buttons and pages over the low-poly shelf: white stickers with a thick
+   edge under them, that go down when they are pressed. */
+:root {
+  --sticker: #fffdf8;
+  --edge: #c9cff0;
+  --ink: #1d2a5b;
+  --pink: #ff7fa5;
+  --butter: #ffd766;
+  --spring: cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.way-back,
+.round,
+.chunky,
+#dock button,
+#room-links a,
+body.shelf-page .card-paper .button,
+body.shelf-page .index-card {
+  border: 0;
+  background: var(--sticker);
+  color: var(--ink);
+  font-family: var(--hand);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--edge), 0 8px 16px rgb(29 42 91 / 0.22);
+  transition: translate 0.16s var(--spring), scale 0.2s var(--spring), box-shadow 0.16s;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:is(.way-back, .round, .chunky, #room-links a, body.shelf-page .card-paper .button):hover {
+  translate: 0 -2px;
+  box-shadow: 0 6px 0 var(--edge), 0 11px 18px rgb(29 42 91 / 0.24);
+}
+:is(.way-back, .round, .chunky, #room-links a, #dock button, body.shelf-page .card-paper .button):active {
+  translate: 0 4px;
+  box-shadow: 0 0 0 var(--edge), 0 2px 5px rgb(29 42 91 / 0.25);
+}
+.shelf-page :is(button, a):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+.shelf-page .spot:focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+
+/* ---- the way back */
+.way-back {
+  position: fixed;
+  z-index: 5;
+  top: 4.4rem;
+  left: 1.1rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem 0.45rem 2.7rem;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+.way-back::before {
+  /* an arrow on a pink dot, that nudges the way it goes */
+  content: '';
+  position: absolute;
+  left: 0.45rem;
+  top: 50%;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin-top: -0.925rem;
+  border-radius: 50%;
+  background: var(--pink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d2a5b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 12H6M11 6.5 5.5 12l5.5 5.5'/%3E%3C/svg%3E") center / 1.15rem no-repeat;
+  transition: translate 0.2s var(--spring);
+}
+.way-back:hover::before {
+  translate: -3px 0;
+}
+
+/* ---- what the thing under the pointer is */
+#tag {
+  position: fixed;
+  z-index: 7;
+  left: 0;
+  top: 0;
+  max-width: min(20rem, 90vw);
+  margin: 0;
+  padding: 0.35rem 0.9rem 0.42rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1rem;
+  pointer-events: none;
+  box-shadow: 0 5px 14px rgb(29 42 91 / 0.3);
+  animation: pop 0.22s var(--spring);
+}
+@keyframes pop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+
+/* ---- the dock: every box, one press away */
+#dock {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: max(0.8rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border-radius: 1.5rem;
+  background: rgb(255 253 248 / 0.9);
+  box-shadow: 0 4px 0 var(--edge), 0 10px 24px rgb(29 42 91 / 0.28);
+  transform: translateX(-50%);
+  animation: dock-up 0.5s var(--spring) backwards;
+}
+@keyframes dock-up {
+  from {
+    translate: 0 6rem;
+  }
+}
+body.is-unpacking #dock {
+  display: none;
+}
+#dock button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.95rem 0.3rem 0.4rem;
+  border-radius: 1.15rem;
+  background: none;
+  box-shadow: none;
+  font-size: 1.05rem;
+}
+#dock svg {
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0.35rem;
+  border-radius: 50%;
+  background: var(--c);
+  transition: scale 0.25s var(--spring), rotate 0.25s var(--spring);
+}
+#dock button:hover {
+  background: color-mix(in srgb, var(--c) 35%, #fff);
+}
+#dock button:hover svg {
+  scale: 1.18;
+  rotate: -10deg;
+}
+#dock button:active {
+  box-shadow: none;
+}
+#dock button[aria-current] {
+  background: color-mix(in srgb, var(--c) 60%, #fff);
+}
+#dock [data-room='photography'] { --c: #ff9d8a; }
+#dock [data-room='creative-coding'] { --c: #7fd6c8; }
+#dock [data-room='games'] { --c: #ff9cc2; }
+#dock [data-room='about'] { --c: #aab4ff; }
+#dock [data-room='design'] { --c: #9edc9a; }
+#dock [data-room='research'] { --c: #ffd766; }
+
+/* ---- the links, in the top corner of a box */
+#room-links {
+  position: fixed;
+  z-index: 5;
+  top: 0.9rem;
+  right: 1.2rem;
+  display: none;
+  gap: 0.55rem;
+}
+body[data-open] #room-links {
+  display: flex;
+}
+#room-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 1.02rem;
+}
+#room-links svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+/* ---- the paper */
+body.shelf-page #card {
+  top: 5rem;
+  width: min(42vw, 31rem);
+  transition: transform 0.42s cubic-bezier(0.25, 1.25, 0.5, 1);
+}
+body.shelf-page .card-paper {
+  border-radius: 1.6rem;
+  clip-path: none;
+  padding: 2.1rem 1.7rem 2rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--periwinkle) transparent;
+}
+.round {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.4rem;
+}
+#card > .round[data-close] {
+  position: absolute;
+  z-index: 2;
+  top: -0.7rem;
+  right: -0.6rem;
+  background: var(--pink);
+  --edge: #d95781;
+}
+#card > .round[data-close]:hover svg {
+  rotate: 90deg;
+}
+.round svg {
+  transition: rotate 0.25s var(--spring);
+}
+body.shelf-page .card-paper .button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0 0.35rem 0.6rem 0;
+  padding: 0.35rem 1.2rem 0.4rem;
+  border-radius: 999px;
+  background: var(--butter);
+  --edge: #e0ac2c;
+}
+body.shelf-page .card-paper .button:hover {
+  color: var(--ink);
+}
+
+/* ---- the album a city opens */
+body.shelf-page #card.is-album .card-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: hidden;
+  padding: 1.5rem 1.2rem 1.3rem;
+}
+.album-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 2rem 0 0.2rem;
+}
+.album-head .title {
+  margin: 0;
+}
+.album-head p {
+  margin: 0.2rem 0 0;
+  padding: 0.1rem 0.75rem 0.18rem;
+  border-radius: 999px;
+  background: #dfe3ff;
+  font-size: 0.95rem;
+}
+.album-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.album-roll {
+  display: flex;
+  height: 100%;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pinch-zoom;
+  scrollbar-width: none;
+}
+.album-roll::-webkit-scrollbar {
+  display: none;
+}
+.album-roll figure {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.album-print {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0 0.4rem 0.4rem;
+}
+.album-photo {
+  display: block;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 8px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 9px rgb(29 42 91 / 0.28);
+}
+.album-roll figcaption {
+  flex: none;
+  padding: 0 0.5rem;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.album-roll figcaption small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--pencil);
+  font-size: 0.95rem;
+}
+.album-toon {
+  display: none;
+}
+.album-turn {
+  position: absolute;
+  top: calc(50% - 2.2rem);
+  left: -0.4rem;
+}
+.album-turn + .album-turn {
+  right: -0.4rem;
+  left: auto;
+}
+.album-turn:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.album-thumbs {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.album-thumbs button {
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(29 42 91 / 0.3);
+  opacity: 0.65;
+  cursor: pointer;
+  transition: scale 0.2s var(--spring), opacity 0.2s;
+}
+.album-thumbs button:hover {
+  scale: 1.08;
+  opacity: 1;
+}
+.album-thumbs button[aria-current] {
+  border-color: var(--pink);
+  scale: 1.1;
+  opacity: 1;
+}
+.album-thumbs img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.album-cities {
+  display: flex;
+  flex: none;
+  gap: 0.6rem;
+  padding-bottom: 0.3rem;
+}
+.chunky {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 1rem 0.4rem;
+  border-radius: 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+.chunky svg {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.album-cities [data-city] {
+  flex: 1;
+  background: #e6e9ff;
+  --edge: #b3bcf0;
+}
+.album-cities .chunky,
+.album-turn {
+  box-shadow: 0 4px 0 var(--edge);
+}
+.is-fun {
+  background: var(--butter);
+  --edge: #e0ac2c;
+}
+.is-fun:hover svg {
+  rotate: 180deg;
+}
+.is-fun svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  transition: rotate 0.45s var(--spring);
+}
+
+/* ---- along the bottom of the board */
+#tray {
+  position: fixed;
+  z-index: 5;
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  transform: translateX(-50%);
+  animation: dock-up 0.5s var(--spring) backwards;
+}
+.tray-row {
+  display: none;
+}
+.tray-hint {
+  margin: 0;
+  padding: 0.6rem 1.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+/* a little note that comes and goes */
+body.shelf-page .about-toast {
+  bottom: 5.4rem;
+  border-radius: 999px;
+  padding: 0.55rem 1.3rem 0.62rem;
+  background: var(--ink);
+  color: #fff;
+  transform: translateX(-50%);
+  animation: pop 0.25s var(--spring);
+}
+
+/* ---- narrow windows and phones */
+@media (max-width: 900px) {
+  #room-links a {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+  }
+  #room-links span {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  #dock {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    justify-content: center;
+    gap: 0;
+    padding: 0.45rem 0.4rem max(0.5rem, env(safe-area-inset-bottom));
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--sticker);
+    box-shadow: 0 -4px 18px rgb(29 42 91 / 0.22);
+    transform: none;
+  }
+  #dock button {
+    flex: 1 1 0;
+    max-width: 7rem;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    padding: 0.3rem 0;
+    font-size: 0.82rem;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .way-back {
+    top: 3.6rem;
+    left: 0.8rem;
+  }
+  #room-links {
+    right: 0.8rem;
+    gap: 0.4rem;
+  }
+  body.shelf-page #card {
+    top: 43%;
+    width: auto;
+    bottom: 0;
+  }
+  body.shelf-page #card.is-album {
+    top: 7.4rem;
+    bottom: 0.7rem;
+  }
+  body.shelf-page #card:not(.is-album) .card-paper {
+    border-radius: 1.6rem 1.6rem 0 0;
+  }
+  #card > .round[data-close] {
+    right: 0;
+  }
+  body.shelf-page #card.is-album .card-paper {
+    padding: 1.2rem 0.9rem 0.9rem;
+  }
+  .album-toon {
+    position: absolute;
+    right: -0.1rem;
+    bottom: -0.1rem;
+    display: block;
+    width: 6.2rem;
+    height: 6.2rem;
+    padding: 0;
+    overflow: hidden;
+    border: 5px solid #fff;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 3px 10px rgb(29 42 91 / 0.4);
+    cursor: pointer;
+    rotate: 4deg;
+  }
+  .album-toon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #tray {
+    right: 0;
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
+    left: 0;
+    flex-direction: column;
+    gap: 0.8rem;
+    transform: none;
+  }
+  .tray-row {
+    display: flex;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.3rem 1rem 0.7rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tray-row button {
+    flex: none;
+    width: 6.6rem;
+    padding: 0.4rem 0.4rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--sticker);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    box-shadow: 0 3px 9px rgb(29 42 91 / 0.3);
+  }
+  .tray-row button:nth-child(odd) {
+    rotate: -1.5deg;
+  }
+  .tray-row button:nth-child(even) {
+    rotate: 1.5deg;
+  }
+  .tray-row canvas {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.35rem;
+    border-radius: 0.25rem;
+  }
+}
+/* a short window: the photo matters most */
+@media (max-height: 560px) {
+  .album-thumbs {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dock,
+  #tray,
+  #tag,
+  .about-toast {
+    animation: none !important;
+  }
+  .shelf-page :is(button, a, svg, #card) {
+    transition: none !important;
+  }
+}

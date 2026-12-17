@@ -15,7 +15,7 @@ export function rim(m, w, h, d, c = CREAM) {
 }
 
 // its name, over the bottom edge on the left
-export function tape(m, text, w, { c = '#ecdfb4', ink = '#1d2a5b', long = 1.5, h = 0.36, off = 0.22, turn = 0.014 } = {}) {
+export function tape(m, text, w, { c = '#ecdfb4', ink = '#1d2a5b', long = 1.5, h = 0.36, off = 0.22, up = 0, turn = 0.014 } = {}) {
   const ends = 8
   const end = (side) => Array.from({ length: ends + 1 }, (_, i) => [side * (long / 2 + (i % 2 ? 0.011 : -0.013)), side * h * (i / ends - 0.5)])
   const r = 0.003
@@ -34,7 +34,7 @@ export function tape(m, text, w, { c = '#ecdfb4', ink = '#1d2a5b', long = 1.5, h
     g.fillText(text, a / 2, b / 2 + size * 0.04)
     g.textAlign = 'left'
   })
-  m.extrude([...end(1), ...end(-1)], 0.014, { at: [-w / 2 - T + long / 2 + off, -T - 0.045, LIP + 0.03], rz: turn, c, r, seg: 1, uv, crease: 1 })
+  m.extrude([...end(1), ...end(-1)], 0.014, { at: [-w / 2 - T + long / 2 + off, -T - 0.045 + up, LIP + 0.03], rz: turn, c, r, seg: 1, uv, crease: 1 })
 }
 
 // ---- only for working out the light
