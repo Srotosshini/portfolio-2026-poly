@@ -90,6 +90,8 @@ export const boxes = [
 //   clip:  20 to 40 seconds of gameplay, landscape (mp4)
 //   build: web address of a playable build; if set, it runs in the cabinet
 //          screen instead of the clip
+//   play:  web address of a game to open in its own tab, when it is too slow to
+//          start for the cabinet screen; playNote is what to say beside it
 //   coin:  where the coin slot is on the cabinet drawing, as fractions of its
 //          width (from the left) and height (from the bottom)
 export const projects = [
@@ -104,6 +106,8 @@ export const projects = [
     clip: 'clips/snikisnak.mp4',
     poster: 'clips/snikisnak.jpg',
     build: '',
+    play: 'https://snikisnak.onrender.com/',
+    playNote: '3 players, 1 cat. The game naps too, so give it up to a minute to wake up.',
     coin: { x: 0.5, y: 0.18 },
     process: [
       { src: 'process/snikisnak-1.jpg', alt: 'TODO: describe this image' },

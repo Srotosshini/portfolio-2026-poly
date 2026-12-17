@@ -619,3 +619,14 @@ body.shelf-page .about-toast {
 .gif.is-still svg:first-child {
   display: none;
 }
+.play {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.play .button {
+  flex: none;
+}
+.play .note {
+  line-height: 1.35;
+}

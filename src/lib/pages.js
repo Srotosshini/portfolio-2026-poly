@@ -52,6 +52,7 @@ export function renderProject(p, { files = [], base = '', level = 2, media = tru
   // a playable build or a live sketch can always be opened full size, even
   // when it is already running in its cabinet or window
   if (p.build) out.push(`<p><a class="button hand" href="${esc(p.build)}">${esc(L.play)}</a></p>`)
+  else if (p.play) out.push(`<p class="play"><a class="button hand" href="${esc(p.play)}" target="_blank" rel="noopener">${esc(L.play)}</a>${text(p.playNote) ? ` <span class="note">${text(p.playNote)}</span>` : ''}</p>`)
 
   const shots = (p.process || [])
     .map((s) =>
