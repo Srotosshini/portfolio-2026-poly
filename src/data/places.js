@@ -10,6 +10,8 @@
 //   caption   one line, in her handwriting (TODO: hers to write)
 //   scene     the stand-in illustration: what she is doing there. Her own
 //             drawing replaces it: public/drawings/scene-<slug>.png (square)
+//   shots     once her photos are in: a line under each, in the same order.
+//             The low-poly room has a 3D picture for each too (src/poly/trips.js)
 //   date      optional, e.g. 'march 2025'
 //   lat, lon  where it is, for the map behind the polaroids
 //
@@ -20,14 +22,14 @@ export const places = [
   { slug: 'abu-dhabi', city: 'abu dhabi', country: 'UAE', caption: 'dunes at sunset, scarf everywhere', lat: 24.45, lon: 54.4, scene: { pose: 'wave', outfit: 'scarf', place: 'dunes' } },
   { slug: 'dubai', city: 'dubai', country: 'UAE', caption: 'something pink under the burj', lat: 25.2, lon: 55.27, scene: { pose: 'hold', prop: 'drink', place: 'burj' } },
   { slug: 'shanghai', city: 'shanghai', country: 'China', caption: 'tanghulu on the bund, douyin face on', lat: 31.23, lon: 121.47, scene: { pose: 'hold-up', prop: 'tanghulu', makeup: 'douyin', place: 'bund', night: true } },
-  { slug: 'beijing', city: 'beijing', country: 'China', caption: 'hanfu by the forbidden city walls', lat: 39.9, lon: 116.4, scene: { pose: 'stand', outfit: 'hanfu', place: 'forbidden' } },
+  { slug: 'beijing', city: 'beijing', country: 'China', caption: 'by the forbidden city', shots: ['by the forbidden city', 'universal studios'], lat: 39.9, lon: 116.4, scene: { pose: 'stand', outfit: 'hanfu', place: 'forbidden' } },
   { slug: 'xian', city: "xi'an", country: 'China', caption: 'copying a terracotta warrior', lat: 34.34, lon: 108.94, scene: { pose: 'warrior', place: 'terracotta' } },
   { slug: 'nanjing', city: 'nanjing', country: 'China', caption: 'plane trees and temple lanterns', lat: 32.06, lon: 118.8, scene: { pose: 'wave', place: 'lanterns' } },
   { slug: 'suzhou', city: 'suzhou', country: 'China', caption: 'through the moon gate, umbrella up', lat: 31.3, lon: 120.6, scene: { pose: 'hold-up', prop: 'umbrella', place: 'moongate' } },
-  { slug: 'chengdu', city: 'chengdu', country: 'China', caption: 'one panda in my arms, more behind', lat: 30.66, lon: 104.07, scene: { pose: 'hold', prop: 'panda', place: 'pandas' } },
-  { slug: 'chongqing', city: 'chongqing', country: 'China', caption: 'hotpot steam and hongyadong lights', lat: 29.56, lon: 106.55, scene: { pose: 'peace', place: 'hongyadong', night: true } },
-  { slug: 'guangzhou', city: 'guangzhou', country: 'China', caption: 'dim sum under the canton tower', lat: 23.13, lon: 113.26, scene: { pose: 'hold', prop: 'dimsum', place: 'canton' } },
-  { slug: 'lijiang', city: 'lijiang', country: 'China', caption: 'old town roofs, snow mountain', lat: 26.87, lon: 100.23, scene: { pose: 'peace', place: 'lijiang' } },
+  { slug: 'chengdu', city: 'chengdu', country: 'China', caption: 'with the pandas', shots: ['with the pandas', 'tower of vitality, at night'], lat: 30.66, lon: 104.07, scene: { pose: 'hold', prop: 'panda', place: 'pandas' } },
+  { slug: 'chongqing', city: 'chongqing', country: 'China', caption: 'the train goes through the building', shots: ['the train goes through the building'], lat: 29.56, lon: 106.55, scene: { pose: 'peace', place: 'hongyadong', night: true } },
+  { slug: 'guangzhou', city: 'guangzhou', country: 'China', caption: 'the heart tree', shots: ['the heart tree'], lat: 23.13, lon: 113.26, scene: { pose: 'hold', prop: 'dimsum', place: 'canton' } },
+  { slug: 'lijiang', city: 'lijiang', country: 'China', caption: 'me and the horse', shots: ['me and the horse'], lat: 26.87, lon: 100.23, scene: { pose: 'peace', place: 'lijiang' } },
   { slug: 'sanya', city: 'sanya', country: 'China', caption: 'coconut, sunglasses, beach', lat: 18.25, lon: 109.5, scene: { pose: 'hold', prop: 'coconut', outfit: 'beach', place: 'beach' } },
   { slug: 'harbin', city: 'harbin', country: 'China', caption: 'bundled up by the ice sculptures', lat: 45.8, lon: 126.53, scene: { pose: 'wave', outfit: 'coat', place: 'ice', night: true } },
   { slug: 'zhangjiajie', city: 'zhangjiajie', country: 'China', caption: 'pillar mountains in the mist', lat: 29.12, lon: 110.48, scene: { pose: 'peace', place: 'pillars' } },

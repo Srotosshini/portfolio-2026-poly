@@ -1,0 +1,56 @@
+<!doctype html><!-- Takes the picture of one of these scenes: studio.html?trip=beijing-1 on the dev server, then it is saved to public/about/cards --><style>html,body{margin:0;background:#888}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three'
+import { Model, Atlas } from '/src/poly/kit.js'
+import { aimWindow, assemble, shared } from '/src/poly/look.js'
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+const name = q.get('trip'), S = num('s', 900)
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true })
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.15; r.setPixelRatio(1); r.setSize(S, S)
+const mod = await import(`./${name}.js`)
+const m = new Model({ seed: mod.seed ?? 11, atlas: new Atlas(mod.atlas ?? 2048) }); mod.build(m)
+const b = await assemble(m, r, `./${name}.bin?${Date.now()}`); const at = { day: 0.86, sun: 1.6, x: 0.1, y: 0.98, z: 3.3, lx: 0, ly: 0.86, fov: 26, ...mod.camera }; b.on.set(num('day', at.day), 0.9, num('sun', at.sun))
+const sc = new THREE.Scene(); sc.add(b.group)
+const k = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 }), g = k.getContext('2d')
+const f = g.createLinearGradient(0, 0, 0, 800); const sky = mod.sky ?? ['#8fc0f4', '#e4f1fb']; f.addColorStop(0, sky[0]); f.addColorStop(1, sky[1]); g.fillStyle = f; g.fillRect(0, 0, 1024, 1024)
+g.fillStyle = '#ffffff'; if (!mod.sky) for (const [x, y, s] of [[130, 120, 1], [800, 90, 1.2], [520, 60, 0.6]]) for (const [a, c, e] of [[0, 0, 52], [-62, 18, 36], [60, 16, 40], [104, 26, 24], [-100, 28, 20]]) { g.beginPath(); g.ellipse(x + a * s, y + c * s, e * s, e * 0.72 * s, 0, 0, 7); g.fill() }
+const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; sc.background = t
+aimWindow(0, 1, 0, 60)
+const cam = new THREE.PerspectiveCamera(num('fov', at.fov), 1, 0.1, 60); cam.position.set(num('x', at.x), num('y', at.y), num('z', at.z)); cam.lookAt(num('lx', at.lx), num('ly', at.ly), 0)
+r.render(sc, cam); await new Promise((d) => setTimeout(d, 300)); r.render(sc, cam)
+if (mod.glow || mod.after) {
+  // (over the picture: the bright parts again, blurred; and what the scene draws itself)
+  const o = Object.assign(document.createElement('canvas'), { width: S, height: S }), p = o.getContext('2d')
+  if (mod.wet) {
+    // the place without her, and upside down in the wet ground, a little rippled; then her
+    const { from, how } = mod.wet, still = document.createElement('canvas')
+    still.width = still.height = S
+    b.parts.girl.visible = false
+    r.render(sc, cam)
+    still.getContext('2d').drawImage(r.domElement, 0, 0)
+    p.drawImage(still, 0, 0)
+    p.globalCompositeOperation = 'lighter'
+    p.filter = `blur(${S * 0.0025}px)`
+    const step = Math.max(1, Math.round(S / 450))
+    for (let y = from * S; y < S; y += step) {
+      const d = (y / S - from) / (1 - from)
+      p.globalAlpha = how * (1 - 0.75 * d)
+      const off = S * (0.002 + 0.009 * d) * (Math.sin(d * 90) + 0.6 * Math.sin(d * 37 + 1))
+      p.drawImage(still, 0, (from - (y / S - from) * 1.6) * S, S, step, off, y, S, step)
+    }
+    p.filter = 'none'; p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'
+    b.parts.girl.visible = true
+    const others = b.group.children.filter((c) => c !== b.parts.girl)
+    others.forEach((c) => (c.visible = false)); sc.background = null; r.setClearColor(0, 0)
+    r.render(sc, cam); p.drawImage(r.domElement, 0, 0)
+    others.forEach((c) => (c.visible = true)); sc.background = t
+    r.render(sc, cam)
+  } else p.drawImage(r.domElement, 0, 0)
+  p.globalCompositeOperation = 'lighter'
+  for (const [blur, k] of mod.glow ?? []) { p.globalAlpha = k; p.filter = `blur(${blur * S}px) brightness(0.9) contrast(1.35)`; p.drawImage(r.domElement, 0, 0) }
+  p.filter = 'none'; p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'
+  p.scale(S, S); mod.after?.(p)
+  r.domElement.replaceWith(o)
+}
+window.ready = true
+</script>

@@ -78,7 +78,19 @@ export const sketch = (s, o) => show(renderSketch(s, o), o)
 
 // a city off the pinboard, and the rest of what the About room opens: 'me' (the
 // bio, CV, contact), 'school', 'mail', 'card' (LinkedIn) or 'music'
-export const place = (p, o) => show(renderPlace(p), o)
+export const place = (p, o) => {
+  show(renderPlace(p), o)
+  // (says which of the photos is in view, as she is scrolled through)
+  const shots = [...card.querySelectorAll('.shots figure')]
+  if (shots.length < 2 || !o?.onPhoto) return
+  const middle = () => {
+    if (wants !== o) return card.removeEventListener('scroll', middle, true)
+    const box = card.getBoundingClientRect(), y = box.top + box.height * 0.45
+    const far = shots.map((f) => { const r = f.getBoundingClientRect(); return Math.max(r.top - y, y - r.bottom, 0) })
+    o.onPhoto(far.indexOf(Math.min(...far)))
+  }
+  card.addEventListener('scroll', middle, true)
+}
 export const about = (which, o) => show((pages[which] ?? pages.me)(), o)
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -130,9 +142,9 @@ function renderPlace(p) {
   return [
     heading(p.slug, p.city),
     `<p class="sketch-date">${[p.country, p.date].filter(Boolean).map(esc).join(' · ')}</p>`,
-    say(p.caption) && `<p class="pitch">${say(p.caption)}</p>`,
+    !p.shots && say(p.caption) && `<p class="pitch">${say(p.caption)}</p>`,
     photos.length
-      ? `<div class="shots">${photos.map((f, i) => picture(f, `${p.city}, photo ${i + 1} of ${photos.length}`)).join('')}</div>`
+      ? `<div class="shots">${photos.map((f, i) => `<figure>${picture(f, `${p.city}: ${p.shots?.[i] ?? `photo ${i + 1} of ${photos.length}`}`)}${p.shots?.[i] ? `<figcaption class="hand">${esc(p.shots[i])}</figcaption>` : ''}</figure>`).join('')}</div>`
       : `<p class="note">${esc(w.noPhotos.replace('{city}', p.city))}</p>`,
     `<p class="turn"><a class="button hand" rel="prev" href="#">${esc(L.previous)}</a> <a class="button hand" rel="next" href="#">${esc(L.next)}</a></p>`,
   ].filter(Boolean).join('\n')

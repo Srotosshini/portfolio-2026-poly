@@ -11,6 +11,7 @@
 import * as THREE from 'three'
 import { clamp, lerp, smooth } from './kit.js'
 import { places, windowViews } from '../data/places.js'
+import { sharp, trips } from './trips.js'
 import { about } from '../data/projects.js'
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -195,9 +196,10 @@ export function live(built, R) {
   // ---- the polaroids --------------------------------------------------------------
   const paper = new THREE.MeshBasicMaterial({ color: '#f4ecdf' })
   const forms = { body: new THREE.BoxGeometry(PW, PH, 0.0035), front: new THREE.PlaneGeometry(PW, PH), photo: new THREE.PlaneGeometry(PW * 0.84, PW * 0.84) }
-  function bigOne(city) {
-    const it = new THREE.Group()
-    const map = picture(700, 840, (g, w, h) => {
+  // (the picture after photo `n` of that trip, and what is written under it)
+  // (drawn again when the sharp one has come in)
+  const printed = (city, n) => {
+    const draw = (g, w, h) => {
       g.fillStyle = '#fffdf8'
       g.fillRect(0, 0, w, h)
       const s = w * 0.84
@@ -206,11 +208,19 @@ export function live(built, R) {
       g.beginPath()
       g.rect(0, 0, s, s)
       g.clip()
-      R.postcard(g, s, city)
+      R.postcard(g, s, city, n)
       g.restore()
       R.write(g, city.city, w / 2, h * 0.855, h * 0.085, '#1d2a5b', w * 0.8)
-      R.write(g, city.caption, w / 2, h * 0.935, h * 0.044, '#5a6396', w * 0.88)
-    })
+      R.write(g, city.shots?.[n] ?? city.caption, w / 2, h * 0.935, h * 0.044, '#5a6396', w * 0.88)
+    }
+    const map = picture(700, 840, draw)
+    sharp(city.slug, n)?.then((came) => came && (draw(map.image.getContext('2d'), 700, 840), (map.needsUpdate = true)))
+    return map
+  }
+  function bigOne(s) {
+    const it = new THREE.Group()
+    const map = printed(s.city, s.face)
+    for (let n = 1; n < (trips[s.city.slug] ?? 0); n++) sharp(s.city.slug, n) // (the next ones, ready to turn to)
     const front = new THREE.Mesh(forms.front, new THREE.MeshBasicMaterial({ map }))
     front.position.z = 0.0022
     // (what covers the picture till it has developed)
@@ -218,18 +228,19 @@ export function live(built, R) {
     milk.position.set(0, PH * 0.07, 0.003)
     milk.renderOrder = 7
     it.add(new THREE.Mesh(forms.body, paper), front, milk)
-    it.userData = { map, milk, front }
+    it.userData = { milk, front, face: s.face }
     group.add(it)
     return it
   }
-  const shots = places.map((city, i) => ({ city, i, ...rest(parts['photo-' + i]), big: null, k: 0, want: 0, hover: 0, near: false, landed: -99 }))
-  const bigger = (s) => (s.big ??= bigOne(s.city))
+  const shots = places.map((city, i) => ({ city, i, ...rest(parts['photo-' + i]), big: null, face: 0, turnedAt: -99, k: 0, want: 0, hover: 0, near: false, landed: -99 }))
+  const bigger = (s) => (s.big ??= bigOne(s))
   function putBack(s) {
     if (s.big) {
       group.remove(s.big)
-      const { map, front, milk } = s.big.userData
-      for (const d of [map, front.material, milk.material]) d.dispose()
+      const { front, milk } = s.big.userData
+      for (const d of [front.material.map, front.material, milk.material]) d.dispose()
       s.big = null
+      s.face = 0
     }
     s.mesh.visible = true
   }
@@ -260,6 +271,8 @@ export function live(built, R) {
     page?.place?.(s.city, {
       turn: (d) => pick(shots[(s.i + d + shots.length) % shots.length]),
       onClose: () => picked === s && ((s.want = 0), (picked = null)),
+      // (another of the trip's photos is in view: it turns over to that one's picture)
+      onPhoto: (n) => picked === s && n !== s.face && s.city.shots?.[n] && ((s.face = n), (s.turnedAt = now)),
     })
   }
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -286,6 +299,13 @@ export function live(built, R) {
       aim.setFromEuler(new THREE.Euler(tilt.y * 0.14, tilt.x * 0.2, -0.025 + Math.sin(now * 0.9) * 0.012))
       big.quaternion.copy(s.q).slerp(aim, e)
       turned(big.quaternion, Y, Math.sin(e * Math.PI) * 0.7)
+      const over = clamp((now - s.turnedAt) / 0.6)
+      if (over < 1) turned(big.quaternion, Y, (ease(over) - (over < 0.5 ? 0 : 1)) * Math.PI)
+      if (over >= 0.5 && big.userData.face !== s.face) {
+        const { material } = big.userData.front
+        material.map.dispose()
+        material.map = printed(s.city, (big.userData.face = s.face))
+      }
       big.scale.setScalar(lerp(1, wide() ? 4.5 : 5.4, e))
     }
   }

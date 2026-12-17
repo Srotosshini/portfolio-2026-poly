@@ -2,6 +2,7 @@
 //
 //   node tools/bake.mjs about shelf     those scenes (or none, for all of them)
 //   node tools/bake.mjs about --quick   a rough one, while building
+//   node tools/bake.mjs trips/beijing-1 the picture on a polaroid (see tools/trips)
 //
 // It builds the same model as the site does (src/poly/kit.js), sends rays from
 // every corner of it out into the scene, lets them bounce, and adds up what they
@@ -31,7 +32,8 @@ async function main() {
 
   for (const name of names) {
     const t0 = performance.now()
-    const scene = await import(`../src/poly/scenes/${name}.js`)
+    const trip = name.startsWith('trips/') // (only to have its picture taken: its light stays here)
+    const scene = await import(trip ? `./${name}.js` : `../src/poly/scenes/${name}.js`)
     if (!scene.build) continue
     const m = new Model({ seed: scene.seed ?? 11, atlas: new Atlas(scene.atlas ?? 2048) })
     scene.build(m)
@@ -99,7 +101,7 @@ async function main() {
     const hidden = bad.reduce((s, b) => s + (b ? 1 : 0), 0)
     spread(m, out, bad)
     const file = gzipSync(pack(out, count), { level: 9 })
-    writeFileSync(new URL(`../public/lit/${name}.bin`, import.meta.url), file)
+    writeFileSync(new URL(trip ? `./${name}.bin` : `../public/lit/${name}.bin`, import.meta.url), file)
     const sec = (a, b) => ((b - a) / 1000).toFixed(1) + ' s'
     console.log(`${name}: ${count} spots (${hidden} hidden), ${tri.length / 9} triangles, ${job.lights.length} lamps; getting ready ${sec(t0, t1)}, light ${sec(t1, performance.now())}, ${(file.length / 1024).toFixed(0)} kB${quick ? ' (rough)' : ''}`)
   }

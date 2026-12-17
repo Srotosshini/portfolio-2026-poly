@@ -32,6 +32,7 @@ const made = {} // what show() has built, by name
 const players = [] // what moves in each box: called with the time, in seconds
 async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   const module = await scenes[`./scenes/${name}.js`]()
+  await module.ready?.()
   const t = performance.now()
   const model = new Model({ seed: module.seed ?? 11, atlas: new Atlas(module.atlas ?? 2048) })
   module.build(model)

@@ -8,6 +8,7 @@ import { girl, cat, leaf, pot, bigPlant, cactus, books, fairyLights, HAND } from
 import { land, onMap } from '../land.js'
 import { niche, rim, tape } from '../box.js'
 import { places, windowViews } from '../../data/places.js'
+import { drawn, ready } from '../trips.js'
 import { about, boxes } from '../../data/projects.js'
 import { live } from '../room.js'
 
@@ -75,6 +76,7 @@ export function build(m) {
   tape(m, boxes.find((b) => b.id === 'about').label, W, { turn: 0.016 })
 }
 
+export { ready } // (pictures to have before the board is painted)
 export const play = (built) => live(built, { PIN, WIN, DESK, LAMP, LANTERN, DOT, BACK, W, H, D, postcard, write })
 
 // Only for working out the light: no daylight gets in behind the window.
@@ -882,7 +884,13 @@ function write(g, text, x, y, size, colour, max = x * 1.86) {
 }
 
 // A tiny picture of her in each city: flat colours, a few shapes.
-function postcard(g, s, p) {
+// (a trip whose photos are in has a 3D one for each of them, see trips.js)
+function postcard(g, s, p, n = 0) {
+  const trip = drawn(p.slug, n)
+  if (trip) {
+    g.imageSmoothingQuality = 'high'
+    return g.drawImage(trip, 0, 0, s, s)
+  }
   const k = s / 100
   g.save()
   g.scale(k, k)
