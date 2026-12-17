@@ -682,6 +682,16 @@ export function play({ parts, material, open }) {
 // press it and a coin goes in, and its game's page opens on the paper card.
 function cabinetsMove(parts, clock, open) {
   return games.map((game, i) => {
+    // its clip, if it has one, plays on its screen instead
+    const small = game.clip?.replace(/\.mp4$/, '-small.mp4')
+    const clip = open?.loop?.(small, SCREEN.w, SCREEN.h, 'games') ?? open?.loop?.(game.clip, SCREEN.w, SCREEN.h, 'games')
+    if (clip) {
+      const [sx, sy, sz] = SCREEN.at, [s, c] = [Math.sin(SCREEN.tilt), Math.cos(SCREEN.tilt)]
+      clip.mesh.position.set(sx, sy + SCREEN.y * c - 0.0085 * s, sz + SCREEN.y * s + 0.0085 * c)
+      clip.mesh.rotation.x = SCREEN.tilt
+      parts['cab-' + i].add(clip.mesh)
+      parts['hero-' + i].visible = false
+    }
     const [x, z, turn] = spot(game, i)
     const [cab, stick, hero, start, shine, coin] = ['cab-', 'stick-', 'hero-', 'start-', 'shine-', 'coin-'].map((k) => rest(parts[k + i]))
     shine.mesh.visible = coin.mesh.visible = false
@@ -705,6 +715,7 @@ function cabinetsMove(parts, clock, open) {
       },
       tick(t) {
         const busy = hover || t - pressed < 1.6
+        clip?.live()
         // a hop when you come to it, and a bigger one when you press it
         const lift = 0.045 * pulse(t - came, 0.34) + 0.07 * pulse(t - pressed, 0.4)
         for (const r of [cab, stick, start, shine]) {
@@ -720,7 +731,8 @@ function cabinetsMove(parts, clock, open) {
         hero.mesh.position.copy(hero.p).addScaledVector(across, (u - 0.5) * SCREEN.w).addScaledVector(up, ground(u) + 0.017 + hop)
         hero.mesh.position.y += lift
         // "press start" blinks, faster when you are there, and stays on once pressed
-        start.mesh.visible = t - pressed < 2 || (t * (hover ? 3 : 1.1) + i * 0.3) % 1 < 0.62
+        // (over a clip, only when you are there)
+        start.mesh.visible = (!clip || busy) && (t - pressed < 2 || (t * (hover ? 3 : 1.1) + i * 0.3) % 1 < 0.62)
         // the coin, turning over as it goes in
         const c = (t - pressed) / 0.8
         coin.mesh.visible = c >= 0 && c < 1

@@ -60,6 +60,8 @@ export const site = {
     process: 'Process',
     learned: 'What I learned',
     play: 'Play it',
+    stopClip: 'Pause the clip',
+    playClip: 'Play the clip',
     clipSlot: 'clip goes here',
     cv: 'CV (PDF)',
     contact: 'Contact',

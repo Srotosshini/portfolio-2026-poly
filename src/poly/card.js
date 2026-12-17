@@ -9,6 +9,7 @@ import { words as market } from '../data/design.js'
 import { words as cards } from '../data/sketches.js'
 import { trips } from './trips.js'
 import { icons } from './icons.js'
+export { loop } from './loops.js'
 
 export const base = import.meta.env.BASE_URL
 // the photos for the reel room: what is in public/photos, or stand-ins
@@ -27,6 +28,7 @@ function show(html, o = {}) {
   if (card.hidden) opener = document.activeElement
   wants = o
   clearTimeout(timer)
+  delete document.body.dataset.paused
   card.className = o.kind ?? ''
   card.innerHTML = `<div class="card-paper">${html}</div><button type="button" class="round" data-close aria-label="${esc(site.ui?.close ?? 'close')}">${icons.close}</button>`
   card.hidden = back.hidden = false
@@ -40,6 +42,7 @@ export function close() {
   if (card.hidden) return
   card.classList.remove('is-in')
   document.body.classList.remove('has-card')
+  delete document.body.dataset.paused
   back.hidden = true
   clearTimeout(timer)
   timer = setTimeout(() => {
@@ -72,7 +75,7 @@ card.addEventListener('click', (e) => {
 })
 
 // a project, or anything shaped like one (a title, and whatever else it has)
-export const project = (p) => show(renderProject(p, { files, base }))
+export const project = (p) => show(renderProject(p, { files, base, loop: gif }))
 // one photo of the reel: `o` as for show()
 export const photo = (p, o) => show(renderPhoto(p, { list: photos, base }), o)
 // one stall of the Christmas market: `o` as for show()
@@ -127,6 +130,22 @@ export const place = (p, o = {}) => {
 }
 export const about = (which, o) => show((pages[which] ?? pages.me)(), o)
 
+// a clip that plays by itself, over and over, with one button to stop it
+function gif(file, poster, label) {
+  const shut = matchMedia('(prefers-reduced-motion: reduce)').matches
+  return `<div class="gif${shut ? ' is-still' : ''}"><video src="${base}${esc(file)}"${files.includes(poster) ? ` poster="${base}${esc(poster)}"` : ''} aria-label="${esc(label)}" muted loop playsinline ${shut ? 'preload="none"' : 'autoplay'}></video><button type="button" class="round" data-still aria-label="${esc(shut ? site.labels.playClip : site.labels.stopClip)}">${icons.pause}${icons.play}</button></div>`
+}
+card.addEventListener('click', (e) => {
+  const box = e.target.closest('.gif')
+  if (!box) return
+  const v = box.querySelector('video'), stop = !v.paused
+  stop ? v.pause() : v.play().catch(() => {})
+  box.classList.toggle('is-still', stop)
+  // (the one on the card in your hand stops with it)
+  stop ? (document.body.dataset.paused = 1) : delete document.body.dataset.paused
+  box.querySelector('button').setAttribute('aria-label', stop ? site.labels.playClip : site.labels.stopClip)
+})
+
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const todo = (t) => typeof t === 'string' && t.startsWith('TODO')
 const bare = (t) => String(t ?? '').replace(/^TODO:\s*/, '')
@@ -140,7 +159,7 @@ function renderSketch(s, { first, last, chase } = {}) {
   const out = [`<h2 class="hand title" id="title-${esc(s.slug)}" tabindex="-1">${esc(s.title)}</h2>`]
   out.push(`<p class="sketch-date">${esc(s.date)}${chase ? ` · ${esc(cards.chase)}` : ''}</p>`)
   if (say(s.oneLiner)) out.push(`<p class="pitch">${say(s.oneLiner)}</p>`)
-  if (files.includes(s.video)) out.push(`<video class="sketch-loop" src="${base}${esc(s.video)}" ${files.includes(s.poster) ? `poster="${base}${esc(s.poster)}"` : ''} controls muted loop playsinline preload="metadata"></video>`)
+  if (files.includes(s.video)) out.push(gif(s.video, s.poster, s.title))
   else out.push(picture(s.poster, s.title))
   const facts = [[cards.vibe, say(s.vibe)], [cards.uses, s.uses.map((u) => esc(cards.names[u] ?? u)).join(', ')], [cards.learned, say(s.learned)]].filter(([, t]) => t)
   if (facts.length) out.push(`<dl class="facts">${facts.map(([k, t]) => `<div><dt>${esc(k)}</dt><dd>${t}</dd></div>`).join('')}</dl>`)

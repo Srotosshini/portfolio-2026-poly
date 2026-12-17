@@ -181,6 +181,8 @@ const emblem = {
 // ------------------------------------------------------------------------ the cards
 
 export const CARD = { w: 0.27, h: 0.376 }
+// where its picture is on it: across and down its middle, and how big
+export const PICTURE = { x: 0, y: CARD.h * -0.03, w: CARD.w * 0.64, h: CARD.h * 0.4 }
 export const chaseOf = (list) => list.find((s) => s.chase) ?? list.at(-1)
 
 // a few from each pack, in their plastic, fanned out behind it

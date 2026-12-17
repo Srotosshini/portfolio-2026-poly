@@ -592,3 +592,30 @@ body.shelf-page .about-toast {
     transition: none !important;
   }
 }
+
+/* ---- a clip that plays over and over, with a button on its corner to stop it */
+.gif {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.2rem;
+  cursor: pointer;
+}
+.gif video {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  border: 6px solid #fff;
+  border-radius: 14px;
+  background: #17171b;
+  box-shadow: 0 4px 0 var(--edge), 0 10px 22px rgb(29 42 91 / 0.22);
+}
+.gif .round {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.9rem;
+}
+.gif:not(.is-still) svg:last-child,
+.gif.is-still svg:first-child {
+  display: none;
+}

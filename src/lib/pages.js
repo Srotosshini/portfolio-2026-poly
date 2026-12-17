@@ -27,7 +27,7 @@ const slot = (what, path, tag = 'p') =>
 
 // One project: pitch, role, tools, clip or build, process images, what she learned.
 // `media: false` leaves the clip out (in the arcade it plays in the cabinet screen).
-export function renderProject(p, { files = [], base = '', level = 2, media = true } = {}) {
+export function renderProject(p, { files = [], base = '', level = 2, media = true, loop } = {}) {
   const has = (f) => !!f && files.includes(f)
   const L = site.labels
   const sub = `h${level + 1}`
@@ -43,7 +43,8 @@ export function renderProject(p, { files = [], base = '', level = 2, media = tru
     out.push(`<dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`)
 
   if (media) {
-    if (has(p.clip)) {
+    if (has(p.clip) && loop) out.push(loop(p.clip, p.poster, p.title))
+    else if (has(p.clip)) {
       const poster = has(p.poster) ? ` poster="${base}${esc(p.poster)}"` : ''
       out.push(`<video class="clip" controls playsinline muted loop preload="none"${poster} src="${base}${esc(p.clip)}"></video>`)
     } else if (p.clip && !p.build) out.push(slot(L.clipSlot, p.clip))

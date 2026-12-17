@@ -5,7 +5,7 @@
 // backwards. Only the browser uses this (the light baker never loads it).
 import * as THREE from 'three'
 import { lerp, rect, smooth } from './kit.js'
-import { CARD, back, cardsOf, chaseOf, face } from './cards.js'
+import { CARD, PICTURE, back, cardsOf, chaseOf, face } from './cards.js'
 import { words } from '../data/sketches.js'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -57,7 +57,7 @@ const sheen = (k, rainbow) => new THREE.ShaderMaterial({
   toneMapped: false,
 })
 
-function makeCard(set, s) {
+function makeCard(set, s, loop) {
   const f = forms()
   const finish = s === chaseOf(cardsOf(set)) && set.chaseFinish ? set.chaseFinish : set.finish
   backArt ??= drawn(back)
@@ -73,8 +73,15 @@ function makeCard(set, s) {
   gloss.position.z = 0.0006
   gloss.renderOrder = 7
   it.add(gloss)
+  // (its clip, if it has one, on its picture)
+  const moving = loop?.(s.video, PICTURE.w, PICTURE.h, 'creative-coding') ?? null
+  if (moving) {
+    moving.mesh.position.set(PICTURE.x, PICTURE.y, 0.0075)
+    it.add(moving.mesh)
+    paint.push(moving.mesh.material)
+  }
   it.visible = false
-  return { it, paint, shine, base: paint.map((p) => p.color.clone()) }
+  return { it, moving, paint, shine, base: paint.map((p) => p.color.clone()) }
 }
 
 // A pack in two pieces, what is above the line and what is below it: its
@@ -186,7 +193,7 @@ export function packs(built, cases, idle) {
     if (!c.strip && c.cards.length) c.strip = tear(c.pack, c.w, c.h)
     for (const k of c.cards)
       if (!k.it) {
-        Object.assign(k, makeCard(c.set, k.s))
+        Object.assign(k, makeCard(c.set, k.s, built.open?.loop))
         group.add(k.it)
       }
     look(c)
@@ -273,6 +280,7 @@ export function packs(built, cases, idle) {
       q.k = near(q.k, mine ? 1 : 0, 0.75 * (c.open ? 1 : 0.55), dt)
       q.it.visible = q.k > 0 || (c.open && c.rip > 0.2)
       if (!q.it.visible) return
+      q.moving?.live()
       // the chase card turns over once the others are out
       const was = q.turn
       q.turn = near(q.turn, !q.chase || (rest && q.k === 1) ? 1 : 0, q.chase ? 0.7 : 0.01, dt)

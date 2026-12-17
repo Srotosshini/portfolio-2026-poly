@@ -6,7 +6,7 @@ import { niche, rim, tape } from '../box.js'
 import { cell } from '../layout.js'
 import { planks } from '../parts.js'
 import { fit, letter } from '../type.js'
-import { cardsOf, chaseOf, pack, slab } from '../cards.js'
+import { CARD, PICTURE, cardsOf, chaseOf, pack, slab } from '../cards.js'
 import { packs } from '../packs.js'
 import { boxes } from '../../data/projects.js'
 import { sets as SETS } from '../../data/sets.js'
@@ -135,6 +135,13 @@ function plaque(m, set) {
   }, { at: [0, 0, 0.0105], c: '#f6d27a', gloss: 0.7 })
 }
 
+// which of a set's cards stand in its glass, and where each one is
+const fanned = (cards) => [...new Set([cards[0], chaseOf(cards), cards[1]].filter(Boolean))]
+function inFan(k, n) {
+  const off = k - (n - 1) / 2
+  return { at: [off * 0.1 + (n === 1 ? 0.06 : 0), 0.05, -0.17 + (off ? -0.01 : 0.012)], rz: -off * 0.34, rx: -0.06, s: 0.88 }
+}
+
 function podium(m, set, i) {
   const top = podTop(i)
   const { w, d } = POD
@@ -156,12 +163,11 @@ function podium(m, set, i) {
     // what the pack stands on
     m.box(packW(i) * 1.15, 0.024, 0.12, { at: [0, 0.008, PACK_Z - POD.z], c: '#eef1ff', r: 0.008, seg: 1, gloss: 0.8 })
     // some of its cards, fanned out behind it (a lost set: two face down)
-    const shown = cards.length ? [...new Set([cards[0], chaseOf(cards), cards[1]].filter(Boolean))] : [null, null]
-    const k0 = (shown.length - 1) / 2
+    const shown = cards.length ? fanned(cards) : [null, null]
     m.box(0.36, 0.05, 0.08, { at: [0, 0.008, -0.17], c: C.ivory, r: 0.01, seg: 1 })
     shown.forEach((s, k) => {
-      const off = k - k0
-      m.at([off * 0.1 + (shown.length === 1 ? 0.06 : 0), 0.05, -0.17 + (off ? -0.01 : 0.012)], { rz: -off * 0.34, rx: -0.06, s: 0.88 }, () => slab(m, set, s))
+      const { at, ...turn } = inFan(k, shown.length)
+      m.at(at, turn, () => slab(m, set, s))
     })
   })
 }
@@ -266,10 +272,27 @@ export function play(built) {
     return { up: LIFT * smooth(0, 0.35, s) * (1 - smooth(1.15, 1.5, s)), hop: Math.sin(Math.PI * k) * 0.12, spin: Math.PI * 2 * smooth(0, 1, k), sx: 1 + 0.04 * land, sy: 1 - 0.06 * land }
   }
   const { tick, spots } = packs(built, cases, idle)
+  // the clips of those that stand in the glass, on their pictures
+  const clips = sets.flatMap((set, i) => {
+    const shown = fanned(cardsOf(set))
+    return shown.map((s, k) => {
+      const clip = built.open?.loop?.(s.video, PICTURE.w, PICTURE.h, 'creative-coding')
+      if (!clip) return null
+      const { at: [x, y, z], rx, rz, s: size } = inFan(k, shown.length)
+      const it = clip.mesh
+      it.rotation.set(rx, 0, rz, 'YXZ')
+      it.scale.setScalar(size)
+      it.position.set(PICTURE.x, CARD.h / 2 + PICTURE.y, 0.0215).multiplyScalar(size).applyEuler(it.rotation)
+      it.position.add({ x: podX(i) + x, y: podTop(i) + y, z: POD.z + z })
+      built.group.add(it)
+      return clip
+    }).filter(Boolean)
+  })
   return {
     tick(time) {
       t = time % LOOP
       tick(time)
+      for (const c of clips) c.live()
       parts.sign.rotation.z = Math.sin(time * 0.9) * 0.012
     },
     spots,
