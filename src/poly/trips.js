@@ -3,7 +3,7 @@
 // little 3D scenes (tools/trips), photographed, in public/about/cards:
 //   <slug>-1.webp, -2 …   900 px, for the polaroid when it is picked up
 //   <slug>-small.webp     the first of them at 256 px, for the one on the board
-export const trips = { beijing: 2, chengdu: 2, chongqing: 1, guangzhou: 1, lijiang: 1 }
+export const trips = { beijing: 2, chengdu: 2, chongqing: 1, guangzhou: 1, lijiang: 1, osaka: 1, kyoto: 1, tokyo: 2 }
 
 const here = {}, asked = {}
 const get = (name) =>
