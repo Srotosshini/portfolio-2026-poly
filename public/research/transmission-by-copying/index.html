@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transmission by Copying · Srotosshini</title>
+<meta name="description" content="When a model trains on my photographs, how much of me is in what it makes? A meter, four apprentices and a library of 77 sources.">
+<style>
+@font-face { font-family: 'Shelf Print'; src: url('../../fonts/fraunces.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Shelf Hand'; src: url('../../fonts/shantell-sans.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
+:root {
+  --paper: #f4efe4; --paper2: #ebe3d2; --ink: #1d1b26; --soft: #5d5866; --line: #d8cfbc;
+  --copied: #d6402f; --own: #2f7a5a; --glaze: #6b5bd6; --wash: #2f8fb0; --dup: #e0902c;
+  --print: 'Shelf Print', Georgia, serif; --hand: 'Shelf Hand', 'Comic Sans MS', cursive;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--print); }
+a { color: inherit; }
+::selection { background: #f6d28a; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+nav.top { position: sticky; top: 0; z-index: 5; background: rgba(244, 239, 228, 0.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+nav.top .wrap { display: flex; gap: 18px; align-items: center; height: 54px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+nav.top a { text-decoration: none; font-size: 15px; color: var(--soft); }
+nav.top a:hover { color: var(--ink); }
+nav.top .home { font-family: var(--hand); font-weight: 700; color: var(--ink); margin-right: auto; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; border: 1.5px solid currentColor; font: 600 12px/1.6 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+
+header.hero { padding: 56px 0 40px; }
+.hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+.kicker { font: 600 13px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+h1 { font-size: clamp(44px, 7vw, 84px); line-height: 0.98; margin: 14px 0 20px; font-weight: 800; letter-spacing: -0.02em; }
+h1 em { font-style: italic; font-weight: 400; color: var(--copied); margin-right: 0.12em; }
+.question { font-family: var(--hand); font-size: clamp(21px, 2.4vw, 27px); line-height: 1.35; margin: 0 0 22px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--soft); font-size: 15px; }
+.desk { position: relative; background: #2a2632; border-radius: 22px; padding: 22px; box-shadow: 0 30px 60px -30px rgba(29, 27, 38, 0.6); overflow: hidden; }
+.desk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 35%, rgba(255, 240, 200, 0.16), transparent 70%); pointer-events: none; }
+.sheet { position: relative; background: #fbf8f1; border-radius: 4px; aspect-ratio: 1; overflow: hidden; transform: rotate(-1.2deg); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
+.sheet canvas { width: 100%; height: 100%; display: block; }
+.stamp { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -12deg; scale: 1.6; opacity: 0; padding: 8px 16px; border: 4px solid currentColor; border-radius: 8px; font: 800 clamp(15px, 2.2vw, 22px) var(--mono); letter-spacing: 0.06em; background: rgba(251, 248, 241, 0.85); transition: opacity 0.25s, scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); white-space: nowrap; }
+.stamp.on { opacity: 1; scale: 1; }
+.stamp.copied { color: var(--copied); }
+.stamp.own { color: var(--own); }
+.readout { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 18px; color: #e9e4f2; font: 13px var(--mono); }
+.bar { position: relative; height: 12px; background: #3d3847; border-radius: 99px; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--own), #e0b34e, var(--copied)); border-radius: 99px; }
+.bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 84%; }
+.who { margin-top: 10px; display: flex; gap: 8px; }
+.who span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; background: #3d3847; color: #b9b3c6; font: 12px var(--mono); transition: background 0.3s, color 0.3s; }
+.who span.on { background: #f4efe4; color: var(--ink); }
+.desk small { display: block; margin-top: 10px; color: #8f899c; font: 11px var(--mono); text-align: center; }
+
+section { padding: 72px 0; border-top: 1px solid var(--line); }
+.num { font: 600 13px var(--mono); letter-spacing: 0.12em; color: var(--copied); }
+h2 { font-size: clamp(32px, 4.4vw, 50px); line-height: 1.05; margin: 8px 0 18px; font-weight: 750; letter-spacing: -0.01em; }
+.lede { font-size: 20px; max-width: 46em; margin: 0 0 30px; }
+.note { font-family: var(--hand); color: var(--soft); }
+sup a { text-decoration: none; font: 600 11px var(--mono); color: var(--copied); padding: 0 2px; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat { background: #fffaf0; border: 1.5px solid var(--line); border-radius: 16px; padding: 20px; }
+.stat strong { display: block; font-size: 42px; line-height: 1; font-weight: 800; margin-bottom: 10px; }
+.stat p { margin: 0; font-size: 15px; color: var(--soft); }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.step { background: #fffaf0; border-radius: 18px; padding: 22px; border: 1.5px solid var(--line); }
+.step h3 { margin: 10px 0 8px; font-size: 22px; line-height: 1.2; }
+.step p { margin: 0; font-size: 15.5px; color: #3b3744; }
+.copies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 0; }
+.copies figure { margin: 0; text-align: center; font: 11px var(--mono); color: var(--soft); }
+.copies canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; margin-bottom: 4px; }
+.vec { font: 12px/1.5 var(--mono); color: var(--soft); background: var(--paper2); border-radius: 8px; padding: 10px; margin: 14px 0 0; word-break: break-all; min-height: 5.5em; }
+.dial svg { width: 100%; height: auto; display: block; margin-top: 10px; }
+
+.apprentices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.app { border-radius: 18px; padding: 22px 20px 20px; background: #fffaf0; border: 1.5px solid var(--line); transition: transform 0.25s; }
+.app:hover { transform: translateY(-4px) rotate(-0.6deg); }
+.app .brush { width: 40px; height: 104px; display: block; margin-bottom: 10px; }
+.app h3 { margin: 0 0 4px; font-size: 24px; }
+.app .on { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.05em; }
+.app p { font-size: 15px; color: #3b3744; margin: 10px 0 0; }
+.app .asks { font-family: var(--hand); color: var(--ink); }
+
+.flow { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: start; }
+.flow svg { width: 100%; height: auto; }
+.slip { width: 250px; margin: 10px auto 0; background: #fff; padding: 18px 16px 24px; font: 12px/1.6 var(--mono); color: #222; box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.4); position: relative; rotate: 2deg; }
+.slip::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; background: radial-gradient(circle at 6px 0, #fff 6px, transparent 6.5px) 0 0 / 12px 10px repeat-x; }
+.slip h4 { margin: 0 0 8px; text-align: center; font-size: 12px; letter-spacing: 0.1em; }
+.slip .big { text-align: center; font-size: 15px; font-weight: 800; border: 2px solid #222; padding: 4px; margin: 10px 0; }
+.slip canvas { width: 100%; aspect-ratio: 1; display: block; image-rendering: pixelated; margin-top: 8px; }
+.slip .row { display: flex; justify-content: space-between; gap: 8px; }
+.kit { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+.kit li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; font-size: 15px; }
+.kit li b { display: block; }
+.kit .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--paper2); }
+
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 34px; }
+.chart h3 { font-size: 18px; margin: 0 0 12px; }
+.hbar { display: grid; grid-template-columns: 210px 1fr 30px; gap: 10px; align-items: center; font-size: 14px; margin: 6px 0; cursor: pointer; background: none; border: 0; padding: 2px 0; width: 100%; text-align: left; color: inherit; font-family: inherit; }
+.hbar:focus-visible { outline: 2px solid var(--ink); border-radius: 6px; }
+.hbar span:nth-child(2) { height: 14px; border-radius: 99px; background: var(--paper2); position: relative; overflow: hidden; }
+.hbar span:nth-child(2) i { position: absolute; inset: 0; border-radius: 99px; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.hbar.pick span:nth-child(2) i { background: var(--copied); }
+.hbar em { font: 600 13px var(--mono); font-style: normal; text-align: right; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+.tools input { flex: 1 1 260px; padding: 11px 16px; border-radius: 99px; border: 1.5px solid var(--line); background: #fffaf0; font: 16px var(--print); color: var(--ink); }
+.tools input:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tools button { padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--ink); background: transparent; font: 14px var(--print); cursor: pointer; color: var(--ink); }
+.tools button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.count { font: 13px var(--mono); color: var(--soft); }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.src { background: #fffaf0; border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 80px; }
+.src:target { outline: 3px solid var(--copied); }
+.src .top { display: flex; justify-content: space-between; gap: 10px; font: 12px var(--mono); color: var(--soft); }
+.src h4 { margin: 0; font-size: 16.5px; line-height: 1.3; }
+.src p { margin: 0; font-size: 14.5px; color: #3b3744; }
+.src .tags { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: auto; }
+.src .used { color: var(--own); }
+.src .used.final { color: var(--copied); }
+.src a.go { font: 13px var(--mono); }
+
+.status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.status div { border-radius: 16px; padding: 20px; background: #fffaf0; border: 1.5px solid var(--line); }
+.status .done { border-color: var(--own); }
+.status h3 { margin: 8px 0 6px; font-size: 20px; }
+.status p { margin: 0; font-size: 15px; color: #3b3744; }
+footer { padding: 40px 0 70px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+footer a { font-family: var(--hand); font-weight: 700; color: var(--ink); }
+
+.rise { opacity: 0; transform: translateY(18px); transition: opacity 0.7s, transform 0.7s; }
+.rise.in { opacity: 1; transform: none; }
+@media (max-width: 900px) {
+  .hero .wrap, .flow, .charts { grid-template-columns: 1fr; }
+  .stats, .apprentices { grid-template-columns: 1fr 1fr; }
+  .steps, .status { grid-template-columns: 1fr; }
+  .hbar { grid-template-columns: 150px 1fr 26px; }
+}
+@media (max-width: 520px) { .stats, .apprentices { grid-template-columns: 1fr; } body { font-size: 16px; } .lede { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .rise { opacity: 1; transform: none; transition: none; } .app:hover { transform: none; } }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="On this page"><div class="wrap">
+  <a class="home" href="../../poly.html#research">← Srotosshini</a>
+  <a href="#question">The question</a><a href="#meter">The meter</a><a href="#apprentices">Four apprentices</a><a href="#installation">The installation</a><a href="#library">77 sources</a><a href="#status">Where it stands</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="kicker">Research · machine learning class · fall 2026</div>
+    <h1>Transmission <em>by</em> Copying</h1>
+    <p class="question">When a model trains on my photographs, how much of me is in what it makes?</p>
+    <p>I built a meter that can tell a copy of one of my photos from something new, and four apprentice models to test it on. One is trained on my photos as they are, one on duplicates, one on photos protected with Glaze, and one on Glaze photos that have been washed clean again. At the show, a visitor lifts a brush, asks an apprentice for a picture, and leaves with a slip that says <b>copied</b> or <b>the apprentice's own</b>.</p>
+    <div class="meta"><span>Maliha Nahiyan Srotosshini</span><span>Stable Diffusion 1.5 · LoRA · DINOv2</span><span>Arduino · projector · thermal printer</span></div>
+  </div>
+  <div class="desk" role="img" aria-label="An apprentice painting a picture on paper, and the meter deciding whether it was copied">
+    <div class="sheet"><canvas id="paint" width="300" height="300"></canvas><div class="stamp" id="stamp"></div></div>
+    <div class="readout"><span>meter</span><div class="bar"><i id="fill"></i><b title="the copy line"></b></div><span id="score">0.00</span></div>
+    <div class="who" id="who"><span>Clean</span><span>Duplicated</span><span>Glazed</span><span>Washed</span></div>
+    <small>how a round goes (drawn here, not real results)</small>
+  </div>
+</div></header>
+
+<section id="question"><div class="wrap">
+  <div class="num">01 · THE QUESTION</div>
+  <h2>Copying moved from style to identity.</h2>
+  <p class="lede">Artists say image models copy them. The courts haven't settled it, and the research says it depends on the training data: models can memorize, and protections can be stripped off. I wanted to measure it on my own work, where I know exactly what went in.</p>
+  <div class="stats">
+    <div class="stat rise"><strong>1,000+</strong><p>training images researchers pulled back out of diffusion models.<sup><a href="#s7">7</a></sup></p></div>
+    <div class="stat rise"><strong>~5 billion</strong><p>scraped images in LAION, the data set at the centre of the artists' case against Stability AI.<sup><a href="#s4">4</a></sup></p></div>
+    <div class="stat rise"><strong>&lt;100</strong><p>poisoned images were enough to take over a prompt in SDXL.<sup><a href="#s17">17</a></sup></p></div>
+    <div class="stat rise"><strong>~9 million</strong><p>downloads of Glaze and Nightshade, the tools artists use to protect their work.<sup><a href="#s22">22</a></sup></p></div>
+  </div>
+</div></section>
+
+<section id="meter"><div class="wrap">
+  <div class="num">02 · THE METER</div>
+  <h2>How close is close enough to count as a copy?</h2>
+  <p class="lede">Before it looks at a single AI image, the meter learns from my own photos what a real copy scores. It never has to guess.</p>
+  <div class="steps">
+    <div class="step rise">
+      <span class="pill">step 1</span>
+      <h3>Turn a picture into numbers</h3>
+      <p>DINOv2, a vision model, turns each image into a list of 384 numbers. Two images that look alike get lists that point the same way, and their similarity comes out near 1.</p>
+      <div class="vec" id="vec" aria-hidden="true"></div>
+    </div>
+    <div class="step rise">
+      <span class="pill">step 2</span>
+      <h3>Make lazy copies</h3>
+      <p>Each of my photos gets three cheap copies, the kind a thief would make: a heavy JPEG, a blurry resize and a tight crop. Their scores show the meter what copying looks like.</p>
+      <div class="copies"><figure><canvas data-copy="0" width="96" height="96"></canvas>original</figure><figure><canvas data-copy="1" width="96" height="96"></canvas>heavy JPEG</figure><figure><canvas data-copy="2" width="96" height="96"></canvas>blurry</figure><figure><canvas data-copy="3" width="96" height="96"></canvas>crop</figure></div>
+    </div>
+    <div class="step rise">
+      <span class="pill">step 3</span>
+      <h3>Draw the line</h3>
+      <p>The copy line sits where 95% of the lazy copies score above it. If a new image scores over the line against any of my photos, it's sealed <b style="color:var(--copied)">copied</b> and the closest photo is named. Under the line, it's <b style="color:var(--own)">the apprentice's own</b>.</p>
+      <div class="dial"><svg viewBox="0 0 300 120" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#2f7a5a"/><stop offset=".6" stop-color="#e0b34e"/><stop offset="1" stop-color="#d6402f"/></linearGradient></defs><rect x="10" y="62" width="280" height="12" rx="6" fill="url(#g)"/><line x1="235" y1="44" x2="235" y2="92" stroke="#1d1b26" stroke-width="2.5"/><text x="235" y="36" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#1d1b26">copy line</text><text x="10" y="110" font-family="ui-monospace,monospace" font-size="11" fill="#2f7a5a">its own</text><text x="290" y="110" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" fill="#d6402f">copied</text><circle id="needle" cx="60" cy="68" r="9" fill="#1d1b26"/></svg></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="apprentices"><div class="wrap">
+  <div class="num">03 · FOUR APPRENTICES</div>
+  <h2>Same photos, four ways of learning them.</h2>
+  <p class="lede">Each apprentice is Stable Diffusion 1.5 with a small LoRA trained on my photographs. What changes is what I did to the photos first, and each choice comes from a paper in the library.</p>
+  <div class="apprentices">
+    <article class="app rise"><svg class="brush" viewBox="0 0 46 120" aria-hidden="true"><rect x="18" y="0" width="10" height="70" rx="5" fill="#a8723f"/><rect x="15" y="66" width="16" height="14" rx="3" fill="#c9c3b5"/><path d="M15 80 Q23 120 31 80Z" fill="#2f7a5a"/></svg><h3>Clean</h3><div class="on" style="color:var(--own)">my photos as they are</div><p>The baseline: how much of me comes through when nothing is done to protect the photos or to tempt the model?</p><p class="asks">Asks: does it copy at all?</p></article>
+    <article class="app rise"><svg class="brush" viewBox="0 0 46 120" aria-hidden="true"><rect x="18" y="0" width="10" height="70" rx="5" fill="#a8723f"/><rect x="15" y="66" width="16" height="14" rx="3" fill="#c9c3b5"/><path d="M15 80 Q23 120 31 80Z" fill="#e0902c"/></svg><h3>Duplicated</h3><div class="on" style="color:var(--dup)">my photos, repeated</div><p>Near duplicates are common in real training data. Almost a third of Stable Diffusion v1's training images are near duplicates, and they're what models memorize.<sup><a href="#s9">9</a></sup></p><p class="asks">Asks: does repetition make it copy?</p></article>
+    <article class="app rise"><svg class="brush" viewBox="0 0 46 120" aria-hidden="true"><rect x="18" y="0" width="10" height="70" rx="5" fill="#a8723f"/><rect x="15" y="66" width="16" height="14" rx="3" fill="#c9c3b5"/><path d="M15 80 Q23 120 31 80Z" fill="#6b5bd6"/></svg><h3>Glazed</h3><div class="on" style="color:var(--glaze)">protected with Glaze</div><p>Glaze adds small "style cloaks" so a model fine-tuned on an artist's work fails to copy it, which is exactly this setup.<sup><a href="#s16">16</a></sup> Nightshade was the wrong test for a fine-tune, so I swapped it for Glaze.<sup><a href="#s17">17</a></sup></p><p class="asks">Asks: does the protection hold?</p></article>
+    <article class="app rise"><svg class="brush" viewBox="0 0 46 120" aria-hidden="true"><rect x="18" y="0" width="10" height="70" rx="5" fill="#a8723f"/><rect x="15" y="66" width="16" height="14" rx="3" fill="#c9c3b5"/><path d="M15 80 Q23 120 31 80Z" fill="#2f8fb0"/></svg><h3>Washed</h3><div class="on" style="color:var(--wash)">Glaze, then washed off</div><p>Simple upscaling and noise can strip protections like Glaze.<sup><a href="#s18">18</a></sup> The Glaze team says newer versions hold up better, so it's still disputed.<sup><a href="#s19">19</a></sup></p><p class="asks">Asks: can the protection be undone?</p></article>
+  </div>
+</div></section>
+
+<section id="installation"><div class="wrap">
+  <div class="num">04 · THE INSTALLATION</div>
+  <h2>One desk, four apprentices.</h2>
+  <div class="flow">
+    <div>
+      <p class="lede">A visitor lifts one of four brushes, types what they'd like painted, and watches the apprentice paint it onto the paper from above. Then the meter seals the painting and a printer hands them a slip to pin on the wall. A second screen keeps count of how often each apprentice copies.</p>
+      <svg viewBox="0 0 560 250" role="img" aria-label="How the installation fits together: the brushes and the keyboard go to the server, which runs the apprentice and the meter, then out to the projector, the printer and the second screen">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d1b26"/></marker></defs>
+        <g font-family="ui-monospace,monospace" font-size="12" fill="#1d1b26">
+          <rect x="6" y="20" width="132" height="54" rx="12" fill="#fffaf0" stroke="#1d1b26" stroke-width="1.5"/><text x="72" y="43" text-anchor="middle">4 brushes</text><text x="72" y="60" text-anchor="middle" fill="#5d5866">Arduino</text>
+          <rect x="6" y="120" width="132" height="54" rx="12" fill="#fffaf0" stroke="#1d1b26" stroke-width="1.5"/><text x="72" y="143" text-anchor="middle">a request</text><text x="72" y="160" text-anchor="middle" fill="#5d5866">keyboard</text>
+          <rect x="200" y="56" width="150" height="90" rx="14" fill="#1d1b26"/><text x="275" y="88" text-anchor="middle" fill="#f4efe4">the server</text><text x="275" y="108" text-anchor="middle" fill="#b9b3c6">apprentice paints</text><text x="275" y="126" text-anchor="middle" fill="#b9b3c6">meter seals it</text>
+          <rect x="412" y="6" width="142" height="54" rx="12" fill="#fffaf0" stroke="#1d1b26" stroke-width="1.5"/><text x="483" y="29" text-anchor="middle">projector</text><text x="483" y="46" text-anchor="middle" fill="#5d5866">paints the paper</text>
+          <rect x="412" y="78" width="142" height="54" rx="12" fill="#fffaf0" stroke="#1d1b26" stroke-width="1.5"/><text x="483" y="101" text-anchor="middle">thermal printer</text><text x="483" y="118" text-anchor="middle" fill="#5d5866">the slip</text>
+          <rect x="412" y="150" width="142" height="54" rx="12" fill="#fffaf0" stroke="#1d1b26" stroke-width="1.5"/><text x="483" y="173" text-anchor="middle">second screen</text><text x="483" y="190" text-anchor="middle" fill="#5d5866">copies, so far</text>
+          <rect x="200" y="186" width="150" height="46" rx="12" fill="#fffaf0" stroke="#d6402f" stroke-width="1.5" stroke-dasharray="4 4"/><text x="275" y="206" text-anchor="middle">show log</text><text x="275" y="222" text-anchor="middle" fill="#5d5866">every painting</text>
+        </g>
+        <g stroke="#1d1b26" stroke-width="1.5" fill="none" marker-end="url(#a)"><path d="M138 47 C170 47 172 80 198 84"/><path d="M138 147 C170 147 172 120 198 118"/><path d="M350 84 C380 70 385 36 410 34"/><path d="M350 102 L410 104"/><path d="M350 124 C380 140 385 176 410 177"/><path d="M275 146 L275 184"/></g>
+      </svg>
+      <ul class="kit">
+        <li><span class="ic">🖌️</span><span><b>The brushes</b>Each one rests in a holder with a switch. Lift one and that apprentice is chosen.</span></li>
+        <li><span class="ic">📽️</span><span><b>The paper</b>A projector points straight down at the desk. Black means no light, so the paper stays bare wherever nothing is painted, and the picture comes up out of the noise step by step.</span></li>
+        <li><span class="ic">🧾</span><span><b>The slip</b>58 mm thermal paper: the painting, the verdict and, if it was copied, the photo it came from.</span></li>
+      </ul>
+    </div>
+    <div class="slip rise" aria-label="An example slip">
+      <h4>TRANSMISSION BY COPYING</h4>
+      <div class="row"><span>apprentice</span><span>DUPLICATED</span></div>
+      <div class="row"><span>request</span><span>"a quiet street"</span></div>
+      <canvas id="slipArt" width="96" height="96"></canvas>
+      <div class="big">COPIED from photo 3</div>
+      <p class="note" style="margin:10px 0 0;font-size:13px;text-align:center">an example: the real ones are printed at the show</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="library"><div class="wrap">
+  <div class="num">05 · THE LIBRARY</div>
+  <h2>77 sources, and what each one did.</h2>
+  <p class="lede">Every source I read for the project, with what I found and how it changed the work. Some became part of the final piece, some shaped an earlier idea, and some ruled one out. Press a bar to filter.</p>
+  <div class="charts">
+    <div class="chart"><h3>By theme</h3><div id="byTheme"></div></div>
+    <div class="chart"><h3>By how I used it</h3><div id="byUse"></div></div>
+  </div>
+  <div class="tools"><input id="q" type="search" placeholder="Search the sources" aria-label="Search the sources"><button type="button" id="all" aria-pressed="true">All</button><span class="count" id="count" aria-live="polite"></span></div>
+  <div class="sources" id="list"></div>
+</div></section>
+
+<section id="status"><div class="wrap">
+  <div class="num">06 · WHERE IT STANDS</div>
+  <h2>Built, and getting ready for the show.</h2>
+  <div class="status">
+    <div class="done rise"><span class="pill" style="color:var(--own)">done</span><h3>The meter</h3><p>Scoring and calibration in a Colab notebook: upload photos, calibrate with lazy copies, then measure images from a model that has never seen me.</p></div>
+    <div class="done rise"><span class="pill" style="color:var(--own)">done</span><h3>The installation software</h3><p>The server, the projection page, the stats screen, the brushes and the slip printer. A practice mode runs the whole desk before the models are ready.</p></div>
+    <div class="rise"><span class="pill" style="color:var(--dup)">next</span><h3>Training the four</h3><p>Each apprentice is a LoRA trained on my photos. Then the meter measures them, and the results go on the wall.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Maliha Nahiyan Srotosshini · <a href="../../poly.html#research">back to the shelf</a></div></footer>
+
+<script>
+const SOURCES = [{"n": 1, "source": "Getty Images v Stability AI, UK High Court ruling (AIPPI summary)", "found": "The court found Stable Diffusion's weights never stored Getty's photos, so the model is not an 'infringing copy'. This is the legal 'no' my project tests.", "used": "Used in final project", "theme": "Law & policy", "type": "Legal", "year": 2025, "url": "https://www.aippi.org/news/getty-images-v-stability-ai-uk-high-court-finds-no-secondary-copyright-infringement-in-landmark-genai-ruling/"}, {"n": 2, "source": "Getty Images v Stability AI (SCL report)", "found": "A judgment of about 200 pages. The judge accepted a model can be an 'article' under UK law, but said its weights don't hold copies.", "used": "Used in final project", "theme": "Law & policy", "type": "Legal", "year": 2025, "url": "https://www.scl.org/high-court-issues-eagerly-awaited-judgment-in-getty-v-stability-ai-case/"}, {"n": 3, "source": "Andersen v. Stability AI, case tracker", "found": "The US artists' class action against Stability, Midjourney and DeviantArt is still undecided; the summary judgment hearing moved to 17 Feb 2027.", "used": "Used in final project", "theme": "Law & policy", "type": "Legal", "year": 2026, "url": "https://chatgptiseatingtheworld.com/category/andersen-v-stability-ai/"}, {"n": 4, "source": "NYU JIPEL on Andersen v. Stability AI", "found": "The case centers on LAION, a set of about 5 billion scraped images used to build image generators.", "used": "Background reading", "theme": "Law & policy", "type": "Legal", "year": 2024, "url": "https://jipel.law.nyu.edu/?p=9614"}, {"n": 5, "source": "Hanagami v. Epic Games, Fortnite emote case", "found": "A US appeals court revived a choreographer's claim that a Fortnite emote copied his routine. Copying disputes go beyond images.", "used": "Shaped an earlier idea", "theme": "Law & policy", "type": "Legal", "year": 2023, "url": "https://completemusicupdate.com/appeals-court-revives-copyright-case-over-fortnite-emote/"}, {"n": 6, "source": "AI copyright statistics (Morphed)", "found": "Counts 70+ lawsuits against AI companies through 2025 and the $1.5B Bartz v. Anthropic settlement. Secondary source, so I'd check before quoting it.", "used": "Background reading", "theme": "Law & policy", "type": "Blog", "year": 2026, "url": "https://morphed.app/stats/ai-copyright-statistics"}, {"n": 7, "source": "Carlini et al., Extracting Training Data from Diffusion Models", "found": "Researchers pulled over a thousand training images back out of diffusion models, including personal photos. Diffusion models leaked more than twice as much as GANs. This is the scientific 'sometimes yes'.", "used": "Used in final project", "theme": "Memorization & copy detection", "type": "Paper", "year": 2023, "url": "https://arxiv.org/abs/2301.13188"}, {"n": 8, "source": "Somepalli et al., Diffusion Art or Digital Forgery? (CVPR)", "found": "Stable Diffusion sometimes copies its training data, and models trained on 300 or 3,000 images copied blatantly. DINO and SSCD were among the best copy detectors, which is why my meter uses DINOv2.", "used": "Used in final project", "theme": "Memorization & copy detection", "type": "Paper", "year": 2023, "url": "https://arxiv.org/abs/2212.03860"}, {"n": 9, "source": "Webster, A Reproducible Extraction of Training Images from Diffusion Models", "found": "Found near copies ('template verbatims') even in de-duplicated models, and cites work showing almost a third of SD v1's training images are near duplicates. Basis for my duplication condition.", "used": "Used in final project", "theme": "Memorization & copy detection", "type": "Paper", "year": 2023, "url": "https://arxiv.org/abs/2305.08694"}, {"n": 10, "source": "Kowalczuk, CDI: Copyrighted Data Identification (CISPA)", "found": "Can tell whether a set of images was used in training, even when single images can't be pinned down. Still mostly a proof of concept.", "used": "Background reading", "theme": "Memorization & copy detection", "type": "Paper", "year": 2025, "url": "https://cispa.de/en/kowalczuk-cdi"}, {"n": 11, "source": "Chen et al., RAPTA and ADMCD copy detection", "found": "Detects copies by combining patch, whole-image and texture features, and calls single measures like CLIP similarity coarse. A reason to cross-check my meter.", "used": "Background reading", "theme": "Memorization & copy detection", "type": "Paper", "year": 2026, "url": "https://arxiv.org/abs/2603.13070"}, {"n": 12, "source": "Lu et al., Disguised Copyright Infringement of Latent Diffusion Models (ICML)", "found": "Images that look different can hide copyrighted content in the model's latent space, and the model still reproduces it.", "used": "Background reading", "theme": "Memorization & copy detection", "type": "Paper", "year": 2024, "url": "https://cs.uwaterloo.ca/~y328yu/mypapers/icml24a.pdf"}, {"n": 13, "source": "Man et al., Copyright Infringement Detection via Differential Privacy (AAAI)", "found": "Measures infringement by how much adding or removing one training image changes the model's output.", "used": "Background reading", "theme": "Memorization & copy detection", "type": "Paper", "year": 2026, "url": "https://ojs.aaai.org/index.php/AAAI/article/view/37735"}, {"n": 14, "source": "Tang et al., What the DAAM (ACL)", "found": "Heatmaps built from cross-attention show which pixels each prompt word produced. Could show where my trigger word lands; stretch goal only.", "used": "Tool for the build", "theme": "Memorization & copy detection", "type": "Paper", "year": 2023, "url": "https://arxiv.org/abs/2210.04885"}, {"n": 15, "source": "Boutet de Monvel, Model Collapse: On Recursion, Noise, and Uncharted Machine Visions", "found": "Reads model collapse (models degrading when trained on AI images) as an aesthetic, like early video feedback.", "used": "Shaped an earlier idea", "theme": "Memorization & copy detection", "type": "Paper", "year": 2026, "url": "https://arxiv.org/abs/2607.09705"}, {"n": 16, "source": "Shan et al., Glaze (USENIX Security)", "found": "Glaze adds small 'style cloaks' so a model fine-tuned on an artist's work fails to copy the style. That is exactly my setup, so it is my protection condition.", "used": "Used in final project", "theme": "Protection tools & attacks", "type": "Paper", "year": 2023, "url": "https://arxiv.org/abs/2302.04222"}, {"n": 17, "source": "Shan et al., Nightshade (IEEE S&P)", "found": "Fewer than 100 poisoned images can take over one prompt in SDXL. It poisons concept words during large-scale training, so it's the wrong test for my fine-tune; I swapped it for Glaze.", "used": "Ruled an idea out", "theme": "Protection tools & attacks", "type": "Paper", "year": 2024, "url": "https://arxiv.org/abs/2310.13828"}, {"n": 18, "source": "Hönig et al., Adversarial Perturbations Cannot Reliably Protect Artists From Generative AI (ICLR)", "found": "Simple upscaling and noise strip protections like Glaze, Mist and Anti-DreamBooth. Basis for my 'washed' condition.", "used": "Used in final project", "theme": "Protection tools & attacks", "type": "Paper", "year": 2025, "url": "https://arxiv.org/abs/2406.12027"}, {"n": 19, "source": "Glaze team response to Hönig et al.", "found": "The Glaze team confirmed noisy upscaling hurt Glaze v1 and partly v2.0, and says v2.1 is stronger. Shows the question is still disputed.", "used": "Used in final project", "theme": "Protection tools & attacks", "type": "Statement", "year": 2024, "url": "https://glaze.cs.uchicago.edu/update21.html"}, {"n": 20, "source": "Hugging Face community post on Glaze and LoRAs", "found": "Claims Glaze and Nightshade show no effect on LoRA fine-tunes. Not peer-reviewed, so I treat it as a claim to test.", "used": "Used in final project", "theme": "Protection tools & attacks", "type": "Blog", "year": null, "url": "https://huggingface.co/blog/parsee-mizuhashi/glaze-and-anti-ai-methods"}, {"n": 21, "source": "Foerster et al., LightShed (USENIX Security)", "found": "LightShed detected NightShade-protected images with 99.98% accuracy and removed the protection. Inspired my tower defense boss wave.", "used": "Shaped an earlier idea", "theme": "Protection tools & attacks", "type": "Paper", "year": 2025, "url": "https://www.usenix.org/conference/usenixsecurity25/presentation/foerster"}, {"n": 22, "source": "University of Cambridge news on LightShed", "found": "Glaze and NightShade have been downloaded almost nine million times; the researchers frame LightShed as a warning, not an attack on artists.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "Press release", "year": 2025, "url": "https://www.cam.ac.uk/research/news/ai-art-protection-tools-still-leave-creators-at-risk-researchers-say"}, {"n": 23, "source": "TU Darmstadt press release on LightShed", "found": "Notes that legal experts say copyright protects a specific expression, not an artistic style.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "Press release", "year": 2025, "url": "https://idw-online.de/en/news854030"}, {"n": 24, "source": "The Register on LightShed", "found": "The lead author calls LightShed an awareness effort; it works less well on protections it wasn't trained on.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "News", "year": 2025, "url": "https://www.theregister.com/2025/07/11/defenses_against_ai_scrapers_beaten/"}, {"n": 25, "source": "LightShed artifacts on Zenodo", "found": "The LightShed code is restricted and released only on request, so I didn't build on it.", "used": "Ruled an idea out", "theme": "Protection tools & attacks", "type": "Code", "year": 2025, "url": "https://zenodo.org/records/14727581"}, {"n": 26, "source": "CO/AI on LightShed", "found": "Glaze's creator sees these tools as deterrents, not permanent fixes, and Nightshade's site warned it wasn't future-proof.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "News", "year": 2025, "url": "https://getcoai.com/news/cambridge-researchers-crack-artist-anti-ai-defenses-with-new-tool/"}, {"n": 27, "source": "HLF SciLogs, Artists Are Using Poisoned Pixel Cloaks", "found": "Explains poisoning as a way to raise the cost of training on unlicensed art, and the risk of an arms race.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "Blog", "year": null, "url": "https://www.newsroom.hlf-foundation.org/blog/article/artists-are-using-poisoned-pixel-cloaks-to-protect-their-art-from-ai/"}, {"n": 28, "source": "Imperial College 'copyright traps' (repost of MIT Technology Review)", "found": "Hidden 'trap' text, like fake towns on maps, can show that a text was used in training. Inspired my Canary idea.", "used": "Shaped an earlier idea", "theme": "Protection tools & attacks", "type": "News", "year": 2024, "url": "https://lemm.ee/comment/13627823"}, {"n": 29, "source": "VentureBeat: Nightshade gets 250,000 downloads in 5 days", "found": "250,000 downloads in five days shows how much artists want protection.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "News", "year": 2024, "url": "https://venturebeat.com/ai/ai-poisoning-tool-nightshade-received-250000-downloads-in-5-days-beyond-anything-we-imagined/"}, {"n": 30, "source": "Nightshade download page", "found": "Free; runs on Apple-silicon Macs and on Windows with an NVIDIA GPU.", "used": "Tool for the build", "theme": "Protection tools & attacks", "type": "Tool", "year": 2024, "url": "https://nightshade.cs.uchicago.edu/downloads.html"}, {"n": 31, "source": "Nightshade user guide", "found": "On Windows the GPU needs more than 4 GB of memory.", "used": "Tool for the build", "theme": "Protection tools & attacks", "type": "Guide", "year": null, "url": "https://nightshade.cs.uchicago.edu/userguide.html"}, {"n": 32, "source": "Promise Legal, Visual Artist's AI Opt-Out Guide", "found": "Have I Been Trained searches LAION-5B and registers opt-outs; the search page is sometimes offline.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "Guide", "year": 2026, "url": "https://blog.promise.legal/visual-artist-ai-training-opt-out-guide/"}, {"n": 33, "source": "ToolCenter review of Have I Been Trained", "found": "It uses CLIP search over about 5.8 billion image-text pairs and only covers LAION, not closed models' data.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "Blog", "year": 2026, "url": "https://www.toolcenter.ai/en/articles/have-i-been-trained-review-2026"}, {"n": 34, "source": "Blog: AI-contaminated creative vocabulary", "found": "Artists whose deliberate styles look like AI's mistakes are being falsely accused of using AI.", "used": "Background reading", "theme": "Protection tools & attacks", "type": "Blog", "year": 2026, "url": "https://lower-mainland-bc.blogspot.com/2026/03/ai-contaminated-creative-vocabulary.html"}, {"n": 35, "source": "Nieman Lab: ChatGPT adds real cartoonists' signatures to fake New Yorker cartoons", "found": "ChatGPT put the real signatures of more than 15 New Yorker cartoonists on cartoons they never drew. Copying has moved from style to identity.", "used": "Shaped an earlier idea", "theme": "AI copying & signatures", "type": "News", "year": 2026, "url": "https://niemanlab.org/2026/10/chatgpt-is-adding-real-cartoonists-signatures-to-fake-new-yorker-cartoons"}, {"n": 36, "source": "Digital Trends: ChatGPT is signing cartoonists' names", "found": "OpenAI's checker can tell an image came from OpenAI, but not whether the signed artist made it.", "used": "Shaped an earlier idea", "theme": "AI copying & signatures", "type": "News", "year": 2026, "url": "https://digitaltrends.com/computing/chatgpt-can-imitate-a-cartoonist-now-its-signing-their-name-too/"}, {"n": 37, "source": "Stork.ai: ChatGPT put real artists' names on fake cartoons", "found": "Older models made garbled marks; new ones write clear names, even of Saul Steinberg, who died in 1999.", "used": "Shaped an earlier idea", "theme": "AI copying & signatures", "type": "Blog", "year": 2026, "url": "https://www.stork.ai/blog/chatgpt-put-real-artists-names-on-fake-cartoons"}, {"n": 38, "source": "Towards AI: OpenAI's own checker proves the forged signatures", "found": "On these cartoons the human signature is visible and false, while the machine watermark is invisible and true.", "used": "Background reading", "theme": "AI copying & signatures", "type": "Blog", "year": 2026, "url": "https://pub.towardsai.net/chatgpt-is-forging-cartoonists-signatures-openai-s-own-checker-proves-it-a7cf08b6df97"}, {"n": 39, "source": "GadgetReview: real cartoonists' signatures on fake images", "found": "Signatures work as proof of authorship, so a forged one misleads readers, editors and clients.", "used": "Background reading", "theme": "AI copying & signatures", "type": "News", "year": 2026, "url": "https://www.gadgetreview.com/?p=418046"}, {"n": 40, "source": "YourStory: ChatGPT is putting real artists' names on AI cartoons", "found": "Same story: signatures of 15+ cartoonists appeared without their permission or pay.", "used": "Background reading", "theme": "AI copying & signatures", "type": "News", "year": 2026, "url": "https://yourstory.com/ai-story/chatgpt-real-artists-names-ai-cartoons"}, {"n": 41, "source": "Creative Bloq: AI is faking artists' signatures", "found": "Shows Brendan Loper's 'BLOPER' signature copied onto an AI cartoon.", "used": "Background reading", "theme": "AI copying & signatures", "type": "News", "year": 2026, "url": "https://www.creativebloq.com/news/now-ai-isnt-just-faking-art-its-faking-artists-signatures-as-well"}, {"n": 42, "source": "Futurism: ChatGPT caught putting real signatures on AI comics", "found": "Ties the signatures to scraped training data, and notes Getty won a trademark point because Stable Diffusion recreated its watermark.", "used": "Background reading", "theme": "AI copying & signatures", "type": "News", "year": 2026, "url": "https://futurism.com/artificial-intelligence/chatgpt-caught-putting-signatures-of-real-cartoonists-on-ai-generated-comics"}, {"n": 43, "source": "ImagineFX: Artists Fight Back Against AI", "found": "Artists found their names used as prompts, with outputs carrying garbled versions of their signatures.", "used": "Background reading", "theme": "AI copying & signatures", "type": "Magazine", "year": null, "url": "https://www.magzter.com/nl/stories/entertainment/ImagineFX/ARTISTS-FIGHT-BACK-AGAINST-AI"}, {"n": 44, "source": "P55 Magazine: artists' concern over Lensa AI", "found": "Lensa portraits showed signature-like scribbles; the company said the model learned signatures as a style feature, not copies.", "used": "Background reading", "theme": "AI copying & signatures", "type": "Magazine", "year": null, "url": "https://www.p55.art/en/blogs/p55-magazine/artists-express-concern-over-lensa-ai-artwork"}, {"n": 45, "source": "CO/AI: AI copies an illustrator's work and forges his signature", "found": "Jason Seiler found an AI caricature in his style with his forged signature. To sue, he would need to identify both the tool and the person who used it.", "used": "Background reading", "theme": "AI copying & signatures", "type": "News", "year": null, "url": "https://about.getcoai.com/?p=81021"}, {"n": 46, "source": "Holly Herndon and Mat Dryhurst, xhairymutantx (Whitney Biennial)", "found": "They treat the training data, the model and its output as one artwork. Main precedent for my approach.", "used": "Used in final project", "theme": "Related artworks", "type": "Artwork", "year": 2024, "url": "https://whitney.org/exhibitions/xhairymutantx"}, {"n": 47, "source": "xhairymutantx, About page", "found": "They found poisoning may work less well than 'amplifying the cliché' for well-known concepts. This ruled out my idea of poisoning my own online image.", "used": "Ruled an idea out", "theme": "Related artworks", "type": "Artwork", "year": 2024, "url": "https://xhairymutantx.whitney.org/about"}, {"n": 48, "source": "Anna Ridler, Myriad (Tulips)", "found": "She exhibited her own hand-labelled training set of 10,000 tulip photos as the artwork. Precedent for showing my dataset on the wall.", "used": "Used in final project", "theme": "Related artworks", "type": "Artwork", "year": 2018, "url": "https://annaridler.com/myriad-tulips"}, {"n": 49, "source": "Erin Gee, Machine Unlearning", "found": "Whispers an LSTM's text as it 'unlearns', ASMR-style. Already done, so my Forgetting Machine idea had to be about consent instead.", "used": "Ruled an idea out", "theme": "Related artworks", "type": "Artwork", "year": 2020, "url": "https://eringee.net/tag/wuthering-heights/"}, {"n": 50, "source": "Lauren Lee McCarthy and Kyle McDonald, Unlearning Language", "found": "An AI trains participants to communicate in ways algorithms can't detect.", "used": "Background reading", "theme": "Related artworks", "type": "Artwork", "year": 2022, "url": "https://get-lauren.net/Unlearning-Language"}, {"n": 51, "source": "Refik Anadol, Unsupervised (MoMA)", "found": "A model trained on MoMA's collection, shown on a giant screen. ML as spectacle, which is what my professor warned against.", "used": "Background reading", "theme": "Related artworks", "type": "Artwork", "year": 2022, "url": "https://news.artnet.com/news/refik-anadol-moma-ai-unsupervised-2213039"}, {"n": 52, "source": "Telemagic, Model Collapse", "found": "Interactive installation on AI's hidden costs that toured to Ars Electronica 2025, so I didn't use 'model collapse' as my framing.", "used": "Ruled an idea out", "theme": "Related artworks", "type": "Artwork", "year": 2025, "url": "https://dutchdesigndaily.com/?p=117501"}, {"n": 53, "source": "Felicity Hammond, V3: Model Collapse", "found": "Fed her earlier work back into models to explore model collapse; shown at The Photographers' Gallery, London.", "used": "Background reading", "theme": "Related artworks", "type": "Artwork", "year": 2025, "url": "https://www.bigissue.com/culture/photography-art-ai-slop/"}, {"n": 54, "source": "Will Kim, Hidden", "found": "A student artwork that disappears when it detects a person. My Camera Shy idea differed by hiding only from cameras.", "used": "Shaped an earlier idea", "theme": "Related artworks", "type": "Artwork", "year": 2017, "url": "https://withoutwax-d7dn39s21-withoutwax.vercel.app/project/hidden"}, {"n": 55, "source": "Deeplocal, Séance Bot", "found": "An AI-powered Ouija board already exists, so I cut that idea.", "used": "Ruled an idea out", "theme": "Related artworks", "type": "Artwork", "year": null, "url": "https://technical.ly/software-development/deeplocal-seance-bot-ai-halloween/"}, {"n": 56, "source": "Host Your Ghosts (NIME 2026)", "found": "A sound installation driven by a motion-tracked Ouija planchette and machine learning.", "used": "Ruled an idea out", "theme": "Related artworks", "type": "Paper", "year": 2026, "url": "https://nime.org/web_archive/2026/proceedings/440.html"}, {"n": 57, "source": "Ken Goldberg, Ouija 2000", "found": "A robot-arm Ouija board moved by the combined input of online users.", "used": "Ruled an idea out", "theme": "Related artworks", "type": "Artwork", "year": 2000, "url": "https://digitalartarchive.at/database/work/396"}, {"n": 58, "source": "Beeple, Diffuse Control at MMoCA (WPR)", "found": "The museum faced a letter arguing diffusion models are unethical because they are trained on scraped art. Shows how audiences may react.", "used": "Background reading", "theme": "Related artworks", "type": "Exhibition", "year": 2026, "url": "https://www.wpr.org/news/madison-art-museum-new-exhibition-generative-ai-pushback"}, {"n": 59, "source": "AI and the Paradox of Agency, Bildmuseet Umeå", "found": "An exhibition on AI and agency; Rachel Maclean uses style transfer on her own face.", "used": "Background reading", "theme": "Related artworks", "type": "Exhibition", "year": 2026, "url": "https://www.gla.ac.uk/news/headline_1254193_en.html"}, {"n": 60, "source": "David Salle trains AI on his own style (Creative Bloq)", "found": "An established painter chose to train a model on his own work. Closest precedent to me training on my own photos.", "used": "Background reading", "theme": "Related artworks", "type": "News", "year": null, "url": "https://www.creativebloq.com/ai/ai-art/this-artist-was-huge-in-the-80s-now-hes-taught-ai-to-steal-his-style"}, {"n": 61, "source": "The Art That Poses Back: Assessing AI Pastiches after Contemporary Artworks", "found": "Twelve artists judged ChatGPT imitations of their work as approximate quotation rather than art that moves people.", "used": "Background reading", "theme": "Related artworks", "type": "Paper", "year": 2026, "url": "https://arxiv.org/abs/2603.06324"}, {"n": 62, "source": "Critical Playground, After Influence", "found": "Critics called the 2026 Whitney Biennial 'ChatGPT art'; the essay contrasts it with Sherrie Levine's copying as a critical act.", "used": "Background reading", "theme": "Related artworks", "type": "Article", "year": 2026, "url": "https://criticalplayground.org/after-influence/"}, {"n": 63, "source": "OnCurating: Babel Bottle and Wu Ziwei's Mimicry", "found": "A Chinese exhibition of AI art systems; Wu Ziwei's Mimicry series builds an artificial-life world based on animal camouflage.", "used": "Background reading", "theme": "Related artworks", "type": "Article", "year": 2025, "url": "https://on-curating.org/issues/issue-64/issue-64-reader/agent-and-agency-exhibiting-art-systems-with-creativity-in-the-generative-ai-age.html"}, {"n": 64, "source": "Programmable Mutter: Large language models are uncanny", "found": "Compares language models to an Ouija planchette: motion that comes from many hands at once.", "used": "Background reading", "theme": "Related artworks", "type": "Blog", "year": null, "url": "https://www.programmablemutter.com/p/large-language-models-are-uncanny"}, {"n": 65, "source": "Six principles of Chinese painting (Wikipedia)", "found": "Xie He's sixth principle, 'transmission by copying', made copying earlier masters part of the craft around 550. Gives my project its title.", "used": "Used in final project", "theme": "Art history & culture", "type": "Reference", "year": null, "url": "https://en.wikipedia.org/wiki/Six_principles_of_Chinese_painting"}, {"n": 66, "source": "HKU Museum: Huihua Liufa", "found": "Defines the sixth criterion as learning from and copying the works of past masters.", "used": "Used in final project", "theme": "Art history & culture", "type": "Reference", "year": null, "url": "https://ulearninglabs.umag.hku.hk/en/dictionaries/huihua-liufa/"}, {"n": 67, "source": "SCMP: China's Dafen village reels as AI takes orders", "found": "Dafen once supplied over half the world's oil paintings, and is now hit by AI and the economic downturn.", "used": "Shaped an earlier idea", "theme": "Art history & culture", "type": "News", "year": null, "url": "https://www.scmp.com/economy/china-economy/article/3305244/deconstructing-art-chinas-iconic-dafen-village-reels-ai-takes-orders-artists"}, {"n": 68, "source": "Dafen Net: from China's Van Gogh to AI art", "found": "In 2024 Dafen launched an AI 'cultural officer' and an AI art competition.", "used": "Background reading", "theme": "Art history & culture", "type": "Article", "year": null, "url": "https://www.dafennet.com/?p=365523"}, {"n": 69, "source": "AFP via Taipei Times: China's art factory painters turn from fakes to originals", "found": "At its peak three in five oil paintings sold worldwide came from Dafen; painters are now moving to original work.", "used": "Background reading", "theme": "Art history & culture", "type": "News", "year": 2023, "url": "https://www.taipeitimes.com/News/feat/archives/2023/03/31/2003797048"}, {"n": 70, "source": "UC Berkeley: Winnie Wong on fakes, replicas and forgeries", "found": "An art historian who studied Dafen asks what counts as art when copies are mass-produced.", "used": "Background reading", "theme": "Art history & culture", "type": "Article", "year": null, "url": "https://news.berkeley.edu/?p=131195"}, {"n": 71, "source": "Boutin et al., Diffusion Models as Artists (ICML)", "found": "In one-shot drawing tasks, diffusion models still fall short of human originality.", "used": "Shaped an earlier idea", "theme": "Art history & culture", "type": "Paper", "year": 2023, "url": "https://proceedings.mlr.press/v202/boutin23a/boutin23a.pdf"}, {"n": 72, "source": "Marjieh et al., Analyzing Diffusion as Serial Reproduction (ICML)", "found": "Diffusion mirrors a psychology method where each person redraws what the previous person drew.", "used": "Shaped an earlier idea", "theme": "Art history & culture", "type": "Paper", "year": 2023, "url": "https://proceedings.mlr.press/v202/marjieh23a/marjieh23a.pdf"}, {"n": 73, "source": "Hugging Face diffusers: LoRA training guide", "found": "The official script I use to train the LoRAs on Stable Diffusion 1.5.", "used": "Tool for the build", "theme": "Tools & setup", "type": "Guide", "year": null, "url": "https://huggingface.co/docs/diffusers/training/lora"}, {"n": 74, "source": "DINOv2 model card", "found": "The vision model my meter uses to turn images into embeddings.", "used": "Tool for the build", "theme": "Tools & setup", "type": "Tool", "year": null, "url": "https://huggingface.co/facebook/dinov2-small"}, {"n": 75, "source": "Report: Hugging Face blocked in China", "found": "Hugging Face confirmed it is blocked in mainland China, so I work through a VPN.", "used": "Tool for the build", "theme": "Tools & setup", "type": "News", "year": null, "url": "https://texxr.com/845445"}, {"n": 76, "source": "Guide to the hf-mirror.com mirror", "found": "Setting HF_ENDPOINT to hf-mirror.com downloads models in China without a VPN. Built into my notebook as a switch.", "used": "Tool for the build", "theme": "Tools & setup", "type": "Guide", "year": null, "url": "https://pyvideotrans.com/en/blog/huggingface-local-file"}, {"n": 77, "source": "GetDeploying: RTX 4090 rental prices", "found": "Median price was $0.49 an hour in October 2026, so renting a GPU for this project would cost under $10.", "used": "Tool for the build", "theme": "Tools & setup", "type": "Data", "year": 2026, "url": "https://getdeploying.com/reference/cloud-gpu/nvidia-rtx-4090"}]
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// a little drawn "photograph": four scenes, made here
+function scene(g, s, k) {
+  const skies = [['#f6c28b', '#f3e1c0'], ['#a9c8e8', '#eef2f0'], ['#e9a8a0', '#f4dcc4'], ['#c7b6e8', '#f1e6dc']]
+  const sky = g.createLinearGradient(0, 0, 0, s)
+  sky.addColorStop(0, skies[k % 4][0]); sky.addColorStop(1, skies[k % 4][1])
+  g.fillStyle = sky; g.fillRect(0, 0, s, s)
+  g.fillStyle = ['#f08a5d', '#ffffff', '#ffe08a', '#f4a3c0'][k % 4]
+  g.beginPath(); g.arc(s * (0.3 + 0.12 * k), s * 0.32, s * 0.1, 0, 7); g.fill()
+  const hills = [['#7d9c8c', '#4f7364'], ['#5f8fb0', '#2f5a7a'], ['#b66f5a', '#7a3f38'], ['#8a7fb8', '#4f4682']][k % 4]
+  hills.forEach((c, i) => {
+    g.fillStyle = c; g.beginPath(); g.moveTo(0, s * (0.6 + i * 0.14))
+    for (let x = 0; x <= s; x += s / 20) g.lineTo(x, s * (0.6 + i * 0.14) - Math.sin((x / s) * (3 + k + i) + i * 2) * s * 0.07)
+    g.lineTo(s, s); g.lineTo(0, s); g.fill()
+  })
+  if (k % 2) { g.fillStyle = '#2b2b3a'; for (let i = 0; i < 4; i++) g.fillRect(s * (0.55 + i * 0.09), s * (0.45 - i * 0.03), s * 0.05, s * 0.4) }
+}
+
+// the desk: noise turns into a picture, the meter reads it, the seal goes on
+;(() => {
+  const c = document.getElementById('paint'), g = c.getContext('2d'), S = c.width
+  const target = document.createElement('canvas'); target.width = target.height = S
+  const tg = target.getContext('2d')
+  const fill = document.getElementById('fill'), out = document.getElementById('score'), stamp = document.getElementById('stamp')
+  const who = [...document.querySelectorAll('#who span')]
+  const noise = g.createImageData(S, S)
+  const LINE = 0.84
+  // [apprentice, scene, score, the photo it came from]: made up, to show how a round goes
+  const rounds = [[1, 2, 0.91, 3], [0, 1, 0.62], [2, 0, 0.58], [3, 3, 0.88, 1]]
+  let r = 0, t0 = performance.now(), drawn = -1
+  function frame(now) {
+    const [a, k, score, photo] = rounds[r % rounds.length]
+    const t = calm ? 9 : (now - t0) / 1000
+    if (drawn !== r) { tg.clearRect(0, 0, S, S); scene(tg, S, k); drawn = r }
+    who.forEach((w, i) => w.classList.toggle('on', i === a))
+    const p = Math.min(1, t / 3.2)
+    const d = noise.data
+    for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = v; d[i + 1] = v * 0.95; d[i + 2] = v * 0.9; d[i + 3] = 255 }
+    g.putImageData(noise, 0, 0)
+    g.globalAlpha = Math.pow(p, 0.7); g.filter = `blur(${(1 - p) * 8}px)`; g.drawImage(target, 0, 0); g.filter = 'none'; g.globalAlpha = 1
+    const m = Math.max(0, Math.min(1, (t - 3.2) / 1)) * score
+    fill.style.width = m * 100 + '%'
+    out.textContent = m.toFixed(2)
+    stamp.className = 'stamp ' + (score > LINE ? 'copied' : 'own') + (t > 4.4 ? ' on' : '')
+    stamp.textContent = score > LINE ? `COPIED · photo ${photo}` : "THE APPRENTICE'S OWN"
+    if (t > 7.4 && !calm) { r++; t0 = now }
+    if (!calm) requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+})()
+
+// step 1: an embedding, as numbers
+;(() => {
+  const el = document.getElementById('vec')
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const line = () => '[ ' + Array.from({ length: 8 }, () => (rnd() * 2 - 1).toFixed(3)).join(', ') + ', … ]'
+  el.textContent = line()
+  if (!calm) setInterval(() => (el.textContent = line()), 1600)
+})()
+
+// step 2: the lazy copies, made for real from a drawn photo
+;(() => {
+  const src = document.createElement('canvas'); src.width = src.height = 96; scene(src.getContext('2d'), 96, 0)
+  for (const c of document.querySelectorAll('[data-copy]')) {
+    const g = c.getContext('2d'), k = +c.dataset.copy
+    if (k === 0) g.drawImage(src, 0, 0)
+    if (k === 1) {
+      const t = document.createElement('canvas'); t.width = t.height = 14; t.getContext('2d').drawImage(src, 0, 0, 14, 14)
+      g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, 96, 96); g.globalAlpha = 0.45; g.drawImage(src, 0, 0); g.globalAlpha = 1
+    }
+    if (k === 2) { const t = document.createElement('canvas'); t.width = t.height = 24; t.getContext('2d').drawImage(src, 0, 0, 24, 24); g.drawImage(t, 0, 0, 96, 96) }
+    if (k === 3) g.drawImage(src, 8, 8, 80, 80, 0, 0, 96, 96)
+  }
+  // and the slip's picture, dithered like a thermal print
+  const s = document.getElementById('slipArt'), sg = s.getContext('2d')
+  const t = document.createElement('canvas'); t.width = t.height = 96; scene(t.getContext('2d'), 96, 2)
+  const im = t.getContext('2d').getImageData(0, 0, 96, 96), d = im.data
+  const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+  for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+    const i = (y * 96 + x) * 4, l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255
+    d[i] = d[i + 1] = d[i + 2] = l > (B[y % 4][x % 4] + 0.5) / 16 ? 255 : 30
+  }
+  sg.putImageData(im, 0, 0)
+})()
+
+// the needle on the dial swings past the line and back
+;(() => {
+  const n = document.getElementById('needle')
+  if (calm) return n.setAttribute('cx', 250)
+  const tick = (now) => { n.setAttribute('cx', 150 + Math.sin(now / 900) * 120); requestAnimationFrame(tick) }
+  requestAnimationFrame(tick)
+})()
+
+// the library
+;(() => {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  let pick = null, q = ''
+  const counts = (k) => Object.entries(SOURCES.reduce((m, s) => ((m[s[k]] = (m[s[k]] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])
+  const bars = (el, k) => {
+    const list = counts(k), max = list[0][1]
+    el.innerHTML = list.map(([name, n]) => `<button type="button" class="hbar" data-k="${k}" data-v="${esc(name)}" aria-label="${esc(name)}: ${n} sources, show only these"><span>${esc(name)}</span><span><i data-w="${n / max}"></i></span><em>${n}</em></button>`).join('')
+  }
+  bars(document.getElementById('byTheme'), 'theme')
+  bars(document.getElementById('byUse'), 'used')
+  const list = document.getElementById('list'), count = document.getElementById('count'), all = document.getElementById('all'), search = document.getElementById('q')
+  function draw() {
+    const shown = SOURCES.filter((s) => (!pick || s[pick.k] === pick.v) && (!q || (s.source + ' ' + s.found + ' ' + s.theme).toLowerCase().includes(q)))
+    list.innerHTML = shown.map((s) => `<article class="src" id="s${s.n}"><div class="top"><span>#${s.n} · ${esc(s.type)}${s.year ? ' · ' + s.year : ''}</span><span>${esc(s.theme)}</span></div><h4>${esc(s.source)}</h4><p>${esc(s.found)}</p><div class="tags"><span class="pill used${s.used === 'Used in final project' ? ' final' : ''}">${esc(s.used)}</span>${s.url ? `<a class="go" href="${esc(s.url)}" target="_blank" rel="noopener">read it ↗</a>` : ''}</div></article>`).join('')
+    count.textContent = `${shown.length} of ${SOURCES.length}`
+    document.querySelectorAll('.hbar').forEach((b) => b.classList.toggle('pick', !!pick && b.dataset.k === pick.k && b.dataset.v === pick.v))
+    all.setAttribute('aria-pressed', String(!pick))
+  }
+  document.querySelector('.charts').addEventListener('click', (e) => {
+    const b = e.target.closest('.hbar')
+    if (!b) return
+    pick = pick && pick.k === b.dataset.k && pick.v === b.dataset.v ? null : { k: b.dataset.k, v: b.dataset.v }
+    draw()
+  })
+  all.addEventListener('click', () => { pick = null; draw() })
+  search.addEventListener('input', () => { q = search.value.trim().toLowerCase(); draw() })
+  // a footnote to a source that a filter hides clears the filter first
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('sup a')
+    if (a && !document.querySelector(a.getAttribute('href'))) { pick = null; q = ''; search.value = ''; draw() }
+  })
+  draw()
+})()
+
+// things rise in as they come into view, and the bars grow
+;(() => {
+  const grow = (el) => el.querySelectorAll('.hbar i').forEach((i) => (i.style.transform = `scaleX(${i.dataset.w})`))
+  if (calm || !('IntersectionObserver' in window)) { document.querySelectorAll('.rise').forEach((e) => e.classList.add('in')); document.querySelectorAll('.chart').forEach(grow); return }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add('in'); grow(e.target); io.unobserve(e.target) }), { threshold: 0.15 })
+  document.querySelectorAll('.rise, .chart').forEach((el) => io.observe(el))
+})()
+</script>
+</body>
+</html>

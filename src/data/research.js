@@ -21,6 +21,7 @@
 //          work (public/research/<slug>.jpg); it hangs in its frame
 // frame    work: 'gold', 'black', 'oak' or 'white' (the drawn frame round it)
 // pdf      publication: the paper itself (public/research/<slug>.pdf)
+// cover    publication: a shorter title for its cover, if the real one is long (optional)
 // blurb    a short paragraph in your own words
 // images   photos: install shots, pages, details: [{ src, alt }]
 // links    anywhere else it lives: [{ label, href }]
@@ -80,28 +81,58 @@ export const entries = [
     links: [],
   },
   {
-    slug: 'publication-1',
+    slug: 'happypower-power-report',
     kind: 'publication',
-    title: 'TODO: the paper’s title',
-    where: 'TODO: the journal or conference',
-    when: 'TODO: year',
-    authors: 'TODO: everyone on it, in order',
-    pdf: 'research/publication-1.pdf',
-    blurb: TODO.blurb,
+    cover: 'Blooming Navigation', // (the shorter title typed on its cover)
+    title: 'Blooming Navigation: Feasibility and Power-Response Report',
+    where: 'Design Thinking, for HappyPower',
+    when: 'Spring 2026',
+    authors: 'Maliha Nahiyan Srotosshini',
+    pdf: 'research/happypower-power-report.pdf',
+    blurb:
+      'HappyPower’s owners worried that a pedal-powered road projector would need minutes of pedalling before its laser came on. I worked the question through with real parts, spec sheets and patents. A supercapacitor buffer gets the laser on in 2 to 5 seconds, and a hub dynamo makes more power than the laser needs even at walking pace. The report also covers eye safety, a bill of materials, the products already out there (like Beryl Laserlight) and a way to market at 300 to 700 RMB.',
     images: [],
-    links: [],
+    links: [{ label: 'see the whole project', href: './research/happypower-power-report/index.html' }],
   },
   {
-    slug: 'publication-2',
+    slug: 'bloompath',
     kind: 'publication',
-    title: 'TODO: the paper’s title',
-    where: 'TODO: the journal or conference',
-    when: 'TODO: year',
-    authors: 'TODO: everyone on it, in order',
-    pdf: 'research/publication-2.pdf',
-    blurb: TODO.blurb,
+    cover: 'BloomPath', // (the shorter title typed on its cover)
+    title: 'BloomPath: Making Short Urban Rides Less Tense',
+    where: 'Design Thinking, TAKE x HappyPower',
+    when: 'Spring 2026',
+    authors: 'Ellis, Kevin, Amelie, Tosshi',
+    pdf: 'research/bloompath.pdf',
+    blurb:
+      'Our team took HappyPower’s Biking and Blooming, a light you power by pedalling, and asked how it could make short city rides feel better. We talked to students and young riders on shared bikes. Short rides wore them out (“I was just managing it”), and they wanted to understand where they were going, not to be tracked or given points. That became BloomPath: it draws the next turn on the road ahead, and a soft bloom rewards a calm ride.',
     images: [],
-    links: [],
+    links: [{ label: 'see the whole project', href: './research/bloompath/index.html' }],
+  },
+  {
+    slug: 'transmission-by-copying',
+    kind: 'publication',
+    title: 'Transmission by Copying',
+    where: 'Machine learning class',
+    when: 'Fall 2026',
+    authors: 'Maliha Nahiyan Srotosshini',
+    pdf: 'research/transmission-by-copying.pdf',
+    blurb:
+      'When a model trains on my photographs, how much of me is in what it makes? I gathered 77 sources on AI copying and protecting art: court cases like Getty Images v. Stability AI, papers that pull training images back out of diffusion models, and tools like Glaze. Then I built a meter that scores how close a generated image is to my photos, and trained four “apprentice” models on them (one clean, one on duplicated photos, one on glazed ones, one on washed ones) to see which of them copy.',
+    images: [],
+    links: [{ label: 'see the whole project', href: './research/transmission-by-copying/index.html' }],
+  },
+  {
+    slug: 'wildchina-pop-mart',
+    kind: 'publication',
+    title: 'Pop Mart: an Experiential Learning Journey',
+    where: 'WildChina Education',
+    when: 'March 2026',
+    authors: 'Tosshi, Jia Yi',
+    pdf: 'research/wildchina-pop-mart.pdf',
+    blurb:
+      'A booklet for a WildChina Education trip, made with Jia Yi. Students go into Pop Mart in Shanghai as researchers, not shoppers. They watch what customers do, how the store is laid out and branded, and how the blind box keeps people coming back. Then they design a collectible character of their own, with a backstory, and look at how Pop Mart content spreads on social media.',
+    images: [],
+    links: [{ label: 'see the whole project', href: './research/wildchina-pop-mart/index.html' }],
   },
   {
     slug: 'work-1',

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pop Mart: an Experiential Learning Journey · Srotosshini</title>
+<meta name="description" content="A booklet for a WildChina Education trip: students go into Pop Mart Shanghai as researchers, not shoppers.">
+<link rel="stylesheet" href="../shared.css">
+<style>
+:root { --bg: #fff3f6; --bg2: #ffe3ea; --card: #ffffff; --ink: #3a2440; --soft: #7b6580; --line: #f6cfdb; --accent: #ff5d8f; --mint: #6fd3b8; --lemon: #ffd65c; --lilac: #b79cff; --sky: #7cc4ff; }
+::selection { background: #ffd0de; }
+body { background-image: radial-gradient(#ffd6e2 1.2px, transparent 1.2px); background-size: 22px 22px; }
+h1 em { color: var(--accent); }
+.card { border-radius: 24px; box-shadow: 0 10px 0 -4px var(--line); }
+.shelf { background: linear-gradient(#fff, #ffeef3); border-radius: 28px; padding: 22px; border: 2px solid var(--line); box-shadow: 0 30px 60px -34px rgba(58, 36, 64, 0.45); }
+.boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.box { position: relative; aspect-ratio: 1 / 1.1; border: 0; padding: 0; background: none; cursor: pointer; perspective: 600px; }
+.box .body { position: absolute; inset: 22% 6% 0; border-radius: 14px; background: var(--c); box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.08); display: grid; place-items: center; font: 800 34px var(--print); color: rgba(255, 255, 255, 0.95); transition: transform 0.2s; }
+.box .lid { position: absolute; left: 2%; right: 2%; top: 12%; height: 16%; border-radius: 10px; background: var(--c); filter: brightness(1.08); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08); transition: transform 0.55s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.4s; transform-origin: 10% 100%; }
+.box .fig { position: absolute; left: 50%; bottom: 18%; width: 64%; translate: -50% 0; transform: translateY(40%) scale(0.6); opacity: 0; transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s, opacity 0.3s 0.15s; pointer-events: none; }
+.box:hover .body { transform: rotate(-2deg) scale(1.03); }
+.box.shake .body, .box.shake .lid { animation: shake 0.45s; }
+.box.open .lid { transform: rotate(-70deg) translate(-10%, -40%); opacity: 0; }
+.box.open .fig { transform: translateY(-38%) scale(1); opacity: 1; }
+.box.open .body { color: transparent; }
+@keyframes shake { 20% { rotate: -6deg } 40% { rotate: 6deg } 60% { rotate: -4deg } 80% { rotate: 3deg } }
+.reveal { margin-top: 18px; min-height: 92px; background: #fff; border-radius: 18px; padding: 14px 18px; border: 2px dashed var(--line); }
+.reveal b { color: var(--accent); }
+.reveal p { margin: 4px 0 0; font-size: 15px; color: var(--soft); }
+.secret { color: #c89400 !important; }
+.numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.numbers .card { text-align: center; padding: 20px 14px; }
+.numbers strong { display: block; font-size: 40px; line-height: 1; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+.numbers p { font-size: 14.5px; }
+.objectives { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.objectives li { background: var(--card); border-radius: 22px; padding: 20px; border: 2px solid var(--line); font-size: 15.5px; position: relative; padding-top: 52px; }
+.objectives li::before { content: attr(data-v); position: absolute; top: 16px; left: 18px; font: 700 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.page { background: #fff; border-radius: 6px 22px 22px 6px; padding: 24px 22px 22px 28px; border: 2px solid var(--line); position: relative; box-shadow: -6px 0 0 -2px var(--c) inset, 0 12px 0 -6px var(--line); }
+.page .no { font: 800 44px/1 var(--print); color: var(--c); }
+.page h3 { margin: 6px 0 8px; font-size: 21px; }
+.page p { margin: 0 0 10px; font-size: 15px; color: var(--soft); }
+.page .ask { font-family: var(--hand); font-size: 16px; color: var(--ink); background: var(--bg); border-radius: 12px; padding: 8px 12px; margin: 6px 0 0; }
+.lens { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 26px; }
+.lens span { padding: 10px 18px; border-radius: 99px; background: var(--c); font: 700 15px var(--print); color: var(--ink); }
+.observe { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: 22px; overflow: hidden; border: 2px solid var(--line); background: #fff; }
+.observe div { padding: 18px 20px; border-bottom: 2px solid var(--line); }
+.observe div:nth-child(odd) { border-right: 2px solid var(--line); }
+.observe h4 { margin: 0 0 4px; font: 700 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.observe p { margin: 0; font-family: var(--hand); font-size: 18px; }
+.observe .head { background: var(--bg2); }
+.profile { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: center; }
+.tcard { aspect-ratio: 5 / 7; border-radius: 22px; padding: 16px; background: linear-gradient(160deg, var(--lilac), var(--accent) 60%, var(--lemon)); box-shadow: 0 24px 40px -20px rgba(58, 36, 64, 0.6); rotate: -3deg; transition: rotate 0.3s; }
+.tcard:hover { rotate: 2deg; }
+.tcard .in { height: 100%; border-radius: 14px; background: #fff; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.tcard .name { font: 800 20px var(--print); border-bottom: 2px dashed var(--line); padding-bottom: 6px; }
+.tcard .art { flex: 1; border-radius: 10px; background: var(--bg); display: grid; place-items: center; }
+.tcard .art svg { width: 60%; }
+.tcard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 12px; }
+.tcard dt { font: 700 10px var(--mono); text-transform: uppercase; color: var(--soft); padding-top: 2px; }
+.tcard dd { margin: 0; border-bottom: 1px solid var(--line); min-height: 1.4em; }
+.prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.prompts div { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.prompts b { display: block; font-size: 16px; }
+.prompts span { font-size: 14.5px; color: var(--soft); }
+.takeaway { text-align: center; padding: 40px 20px; border-radius: 28px; background: var(--ink); color: #fff; }
+.takeaway p { font-family: var(--hand); font-size: clamp(22px, 3vw, 32px); line-height: 1.35; margin: 0 auto; max-width: 30em; }
+.takeaway .line { display: inline-block; min-width: 8em; border-bottom: 3px solid var(--lemon); }
+@media (max-width: 900px) {
+  .numbers, .objectives { grid-template-columns: 1fr 1fr; }
+  .pages { grid-template-columns: 1fr 1fr; }
+  .profile { grid-template-columns: 1fr; } .tcard { max-width: 300px; margin: 0 auto; }
+}
+@media (max-width: 560px) {
+  .pages, .observe, .prompts { grid-template-columns: 1fr; }
+  .observe div:nth-child(odd) { border-right: 0; }
+  .boxes { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .box .lid, .box .fig { transition: none; } .box.shake .body, .box.shake .lid { animation: none; } .tcard, .tcard:hover { rotate: 0deg; } }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="On this page"><div class="wrap">
+  <a class="home" href="../../poly.html#research">← Srotosshini</a>
+  <a href="#trip">The trip</a><a href="#numbers">Pop Mart</a><a href="#goals">Goals</a><a href="#journey">The booklet</a><a href="#lens">Researcher's lens</a><a href="#character">Character</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="kicker">Learning design · WildChina Education · March 2026</div>
+    <h1>Pop Mart: <em>an</em> Experiential Learning Journey</h1>
+    <p class="question">You're about to walk into the flagship. You're not a shopper, you're a researcher.</p>
+    <p>A six-part booklet for WildChina Education's Experience Studio, made with Jia Yi. Students visit Pop Mart's Shanghai flagship to study the blind box economy: how scarcity and surprise make people buy, how a collectible character is designed, and how social media turns a toy into a culture. Then they make a character of their own.</p>
+    <div class="meta"><span>Tosshi and Jia Yi</span><span>printed as an A6 booklet</span></div>
+  </div>
+  <div class="shelf">
+    <div class="boxes" id="boxes"></div>
+    <div class="reveal" id="reveal" aria-live="polite"><b>Six blind boxes, one for each part of the booklet.</b><p>Pick one to open it. (Like the real ones, there's a rare secret figure.)</p></div>
+  </div>
+</div></header>
+
+<section id="trip"><div class="wrap">
+  <div class="num">01 · THE TRIP</div>
+  <h2>One day, five ways in.</h2>
+  <p class="lede">The booklet follows the day in order: background, then the store visit, a talk with a designer, a clay character workshop, a session with Pop Mart's social media team, and a reflection to close.</p>
+  <div class="grid g4">
+    <div class="card rise"><span class="pill" style="color:var(--accent)">before</span><h3>A warm-up</h3><p>Have you ever bought, or wanted, a mystery product? In one sentence: why do people collect things?</p></div>
+    <div class="card rise"><span class="pill" style="color:var(--mint)">in the store</span><h3>Observe</h3><p>Customers, displays, prices, the "secret" items, and the store's mood, in three words.</p></div>
+    <div class="card rise"><span class="pill" style="color:var(--lilac)">workshop</span><h3>Make</h3><p>Sketch a character, give it a backstory, then build it in clay.</p></div>
+    <div class="card rise"><span class="pill" style="color:var(--sky)">after</span><h3>Reflect</h3><p>On the business, the design, social media, and yourself.</p></div>
+  </div>
+</div></section>
+
+<section id="numbers"><div class="wrap">
+  <div class="num">02 · POP MART, IN BRIEF</div>
+  <h2>From a Beijing shop to a global craze.</h2>
+  <p class="lede">The first page gives students the background. Each blind box holds one figure from a series, and you don't know which until you open it. That surprise drives repeat buying and a whole resale market.</p>
+  <div class="numbers">
+    <div class="card rise"><strong>2010</strong><p>Founded in Beijing by Wang Ning</p></div>
+    <div class="card rise"><strong>2016</strong><p>The first blind box series: Molly, by Kenny Wong</p></div>
+    <div class="card rise"><strong>2020</strong><p>Listed on the Hong Kong Stock Exchange</p></div>
+    <div class="card rise"><strong>200+</strong><p>stores around the world</p></div>
+    <div class="card rise"><strong>1 in 144</strong><p>boxes, or rarer, hold a "secret" figure</p></div>
+  </div>
+</div></section>
+
+<section id="goals"><div class="wrap">
+  <div class="num">03 · LEARNING GOALS</div>
+  <h2>By the end of the day, students can…</h2>
+  <ul class="objectives">
+    <li class="rise" data-v="analyse" style="--c:var(--accent)">Analyse how scarcity and surprise drive what people buy</li>
+    <li class="rise" data-v="understand" style="--c:#1fa184">Understand the design thinking behind collectible characters</li>
+    <li class="rise" data-v="create" style="--c:#8a68f0">Create a character with its own identity and backstory</li>
+    <li class="rise" data-v="evaluate" style="--c:#2b8fd6">Evaluate how social media amplifies product culture</li>
+    <li class="rise" data-v="reflect" style="--c:#c89400">Reflect on what makes a brand experience, not just a product</li>
+  </ul>
+</div></section>
+
+<section id="journey"><div class="wrap">
+  <div class="num">04 · THE BOOKLET, PAGE BY PAGE</div>
+  <h2>Six parts, each with room to write.</h2>
+  <div class="pages">
+    <article class="page rise" style="--c:var(--accent)"><div class="no">01</div><h3>History and overview</h3><p>Pop Mart's story, how the blind box works, and the day's goals.</p><p class="ask">Have you ever bought a mystery product? What drew you to it?</p></article>
+    <article class="page rise" style="--c:var(--mint)"><div class="no">02</div><h3>Store observation</h3><p>First impressions before going in, then notes on customers, the store, prices and products.</p><p class="ask">Did you spot any "limited" or "secret" items? How were they displayed differently?</p></article>
+    <article class="page rise" style="--c:var(--lilac)"><div class="no">03</div><h3>Character creation</h3><p>Name, series, core emotion and the collector it's for, then a sketch before the clay.</p><p class="ask">What's one small, surprising detail you're adding, and what does it mean?</p></article>
+    <article class="page rise" style="--c:var(--lemon)"><div class="no">04</div><h3>Backstory</h3><p>A character with a world behind it: origin, personality, desire, flaw and a theme song.</p><p class="ask">In 4–6 sentences, what happened to make them who they are?</p></article>
+    <article class="page rise" style="--c:var(--sky)"><div class="no">05</div><h3>Social media session</h3><p>Notes from Pop Mart's social team on what makes content spread, and why.</p><p class="ask">How is Pop Mart content different on Xiaohongshu, Douyin and Instagram?</p></article>
+    <article class="page rise" style="--c:var(--accent)"><div class="no">06</div><h3>Reflection</h3><p>Zooming out: risk and desire, design, social media and culture, and yourself.</p><p class="ask">Does social media create demand for Pop Mart, or just reflect it? Defend your view.</p></article>
+  </div>
+</div></section>
+
+<section id="lens"><div class="wrap">
+  <div class="num">05 · THE RESEARCHER'S LENS</div>
+  <h2>Look at everything through four lenses.</h2>
+  <div class="lens"><span style="--c:#ffd0de">consumer behaviour</span><span style="--c:#c9f1e5">store design</span><span style="--c:#fff0b8">pricing psychology</span><span style="--c:#e4dbff">emotional experience</span></div>
+  <p class="lede">In the store, students fill in two columns side by side: what they see, and what they think is behind it. The booklet gives an example in each box to get them started.</p>
+  <div class="observe rise">
+    <div class="head"><h4>👀 What you see customers doing</h4><p>shaking boxes, lingering, taking photos…</p></div>
+    <div class="head"><h4>🤔 What's driving it</h4><p>trying to guess what's inside, FOMO, social proof…</p></div>
+    <div><h4>🏪 Visual and physical details</h4><p>lighting, layout, how high things are shown, colours…</p></div>
+    <div><h4>💡 The intended effect on shoppers</h4><p>a premium feel, discovery, impulse buying…</p></div>
+  </div>
+</div></section>
+
+<section id="character"><div class="wrap">
+  <div class="num">06 · MAKE YOUR OWN</div>
+  <div class="profile">
+    <div class="tcard rise" aria-label="The character profile, as a collectible card">
+      <div class="in">
+        <div class="name">Your character</div>
+        <div class="art"><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#figure"/></svg></div>
+        <dl><dt>series</dt><dd></dd><dt>emotion</dt><dd></dd><dt>origin</dt><dd></dd><dt>3 words</dt><dd></dd></dl>
+      </div>
+    </div>
+    <div>
+      <h2>A great character isn't just cute.</h2>
+      <p class="lede">It has a world behind it. Before the clay comes out, the booklet asks for a full profile:</p>
+      <div class="prompts">
+        <div class="rise"><b>🌍 Origin</b><span>A city, a dream, a parallel universe?</span></div>
+        <div class="rise"><b>💼 Personality in 3 words</b><span>Chaotic, tender, relentless: no boring answers.</span></div>
+        <div class="rise"><b>🎯 Biggest desire</b><span>What do they want more than anything?</span></div>
+        <div class="rise"><b>😬 Biggest fear or flaw</b><span>Every good character has a weak spot.</span></div>
+        <div class="rise"><b>🎵 Theme song</b><span>If they had a soundtrack, what would it be?</span></div>
+        <div class="rise"><b>🎨 Design decisions</b><span>Which colours, and what mood do they make?</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway rise" style="margin-top:60px">
+    <p>"After today, when I look at a product I want to buy, I will think about <span class="line">&nbsp;</span>"</p>
+    <p class="note" style="color:#e8d6ec;font-size:16px;margin-top:14px">the last line of the booklet, for each student to finish</p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Maliha Nahiyan Srotosshini · <a href="../../poly.html#research">back to the shelf</a></div></footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="figure" viewBox="0 0 100 110">
+    <ellipse cx="50" cy="104" rx="26" ry="5" fill="rgba(0,0,0,0.12)"/>
+    <path d="M30 70 Q50 58 70 70 L72 100 Q50 106 28 100Z" fill="var(--f, #ff8fb1)"/>
+    <circle cx="50" cy="44" r="30" fill="#ffe7d6"/>
+    <path d="M20 44 Q22 10 50 12 Q78 10 80 44 Q72 26 50 26 Q30 26 20 44Z" fill="var(--h, #ffd65c)"/>
+    <path d="M28 18 L22 4 L38 14Z M72 18 L78 4 L62 14Z" fill="var(--h, #ffd65c)"/>
+    <ellipse cx="40" cy="48" rx="4" ry="5.5" fill="#3a2440"/><ellipse cx="60" cy="48" rx="4" ry="5.5" fill="#3a2440"/>
+    <circle cx="41.5" cy="46" r="1.4" fill="#fff"/><circle cx="61.5" cy="46" r="1.4" fill="#fff"/>
+    <ellipse cx="33" cy="57" rx="5" ry="3" fill="#ffb3c6"/><ellipse cx="67" cy="57" rx="5" ry="3" fill="#ffb3c6"/>
+    <path d="M45 58 Q50 62 55 58" stroke="#3a2440" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<script type="module">
+import { calm, rise } from '../shared.js'
+rise()
+
+// six blind boxes, one for each part of the booklet; once in a while, the secret one
+const PARTS = [
+  ['History and overview', 'Pop Mart\'s story, and how the blind box works.'],
+  ['Store observation', 'You\'re a researcher, not a shopper.'],
+  ['Character creation', 'Sketch it before you pick up the clay.'],
+  ['Backstory', 'Origin, personality, desire, flaw, theme song.'],
+  ['Social media session', 'What makes Pop Mart content spread?'],
+  ['Reflection', 'Risk, desire, design, and you.'],
+]
+const COLS = ['#ff8fb1', '#6fd3b8', '#b79cff', '#ffd65c', '#7cc4ff', '#ff9e7a']
+const HAIR = ['#ffd65c', '#3a2440', '#ff8fb1', '#6fd3b8', '#b79cff', '#ffffff']
+const holder = document.getElementById('boxes'), reveal = document.getElementById('reveal')
+PARTS.forEach(([title, line], i) => {
+  const b = document.createElement('button')
+  b.type = 'button'; b.className = 'box'; b.style.setProperty('--c', COLS[i])
+  b.setAttribute('aria-label', `Blind box ${i + 1}: open it`)
+  b.innerHTML = `<span class="lid"></span><span class="body">?</span><svg class="fig" viewBox="0 0 100 110"><use href="#figure"/></svg>`
+  b.addEventListener('click', () => {
+    if (b.classList.contains('open')) { b.classList.remove('open'); return }
+    const secret = Math.random() < 1 / 144
+    const fig = b.querySelector('.fig')
+    fig.style.setProperty('--f', secret ? '#e8b923' : COLS[(i + 2) % 6])
+    fig.style.setProperty('--h', secret ? '#fff2a8' : HAIR[(i * 5 + Math.floor(Math.random() * 6)) % 6])
+    b.classList.add('shake')
+    setTimeout(() => {
+      b.classList.remove('shake'); b.classList.add('open')
+      reveal.innerHTML = secret
+        ? `<b class="secret">✨ The secret figure! (1 in 144.)</b><p>Part ${i + 1}: ${title}. ${line}</p>`
+        : `<b>Part ${i + 1} of the booklet: ${title}</b><p>${line}</p>`
+    }, calm ? 0 : 450)
+  })
+  holder.append(b)
+})
+</script>
+</body>
+</html>

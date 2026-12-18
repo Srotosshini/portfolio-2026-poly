@@ -3,7 +3,7 @@
 // Only the browser uses this; scenes get it handed to them (built.open), so the
 // light baker never loads it.
 import files from 'virtual:public-files'
-import { photoList, renderAbout, renderPhoto, renderProject } from '../lib/pages.js'
+import { photoList, renderAbout, renderEntry, renderPhoto, renderProject } from '../lib/pages.js'
 import { about as me, site } from '../data/projects.js'
 import { words as market } from '../data/design.js'
 import { words as cards } from '../data/sketches.js'
@@ -78,6 +78,9 @@ card.addEventListener('click', (e) => {
 export const project = (p) => show(renderProject(p, { files, base, loop: gif }))
 // one photo of the reel: `o` as for show()
 export const photo = (p, o) => show(renderPhoto(p, { list: photos, base }), o)
+// one entry of the library: an exhibition, a talk, a publication or a work (a
+// work's photo is left off: it is up big in its frame already). `o` as for show()
+export const entry = (e, o) => show(renderEntry(e, { files, base, picture: false }), o)
 // one stall of the Christmas market: `o` as for show()
 export const stall = (s, o) => show(renderStall(s), o)
 

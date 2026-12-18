@@ -1,59 +1,805 @@
-// Not moved into yet: see empty.js. What is there can be poked all the same.
-import { empty } from '../empty.js'
-import { around8, calm, floaters, toy } from '../fun.js'
+// Art and research, low-poly: a little reading room. Deep green walls over oak
+// panelling, a herringbone floor and a worn rug, lamps lit warm.
+//   exhibitions and talks  index cards in an oak card catalogue (its drawers
+//                          have brass label holders)
+//   works                  hung salon style on the back wall, each in its frame
+//                          with a typed museum label, the two big ones under
+//                          brass picture lights
+//   publications           books standing face out in a tall bookcase, each with
+//                          a manila library pocket on its cover
+// A padded gallery bench, a green banker's lamp, a library ladder, a plant and a
+// QUIET PLEASE sign. (Everything typed comes from src/data/research.js; what is
+// still a placeholder is typed as grey lines.)
+import * as THREE from 'three'
+import { circle, lerp, mix, mulberry, shade } from '../kit.js'
+import { around8, calm, floaters, plainLit, toy } from '../fun.js'
+import { niche, rim, tape } from '../box.js'
+import { cell } from '../layout.js'
+import { bigPlant, books, leaf, pot } from '../props.js'
+import { letter } from '../type.js'
+import { boxes } from '../../data/projects.js'
+import { entries, words } from '../../data/research.js'
 
-export const { build, around } = empty('research')
+const { w: W, h: H, d: D } = cell('research')
+export const atlas = 2048
+export const seed = 7
 
+const C = {
+  wall: '#2f5d4c', // library green
+  wallHigh: '#3a6d5a',
+  oak: '#a8723f',
+  oakDark: '#7a4c26',
+  oakLight: '#c99358',
+  brass: '#e0b34e',
+  cream: '#fff4de',
+  manila: '#f0d9a0',
+  ink: '#22263f',
+  velvet: '#2f7a5a',
+  red: '#b8433a',
+}
+const BACK = -D // the back wall
+const RAIL = 0.5 // the top of the panelling
+const todo = (s) => !s || /^TODO/.test(s)
+const kind = (k) => entries.filter((e) => e.kind === k)
+
+export function build(m) {
+  rim(m, W, H, D)
+  room(m)
+  m.at([-1.18, 0, BACK + 0.25], {}, () => catalogue(m))
+  gallery(m)
+  m.at(CASE_AT, {}, () => bookcase(m))
+  m.part('ladder', [0.96, 0, -0.5], { ry: 0.08 }, () => ladder(m))
+  m.at([0.02, 0, -0.56], {}, () => bench(m))
+  m.part('plant', [-1.5, 0, -0.2], { ry: 1.2, s: 0.68 }, () => plant(m))
+  m.part('stack', [0.62, 0, -0.32], { ry: -0.3 }, () => floorBooks(m))
+  // the room's own light, from the front, and a warm one from the ceiling
+  m.light({ at: [0, H - 0.04, -0.08], dir: [0, -0.5, -0.86], w: W - 0.4, h: 0.06, c: '#ffe6c4', power: 0.62, rays: 40 })
+  m.light({ at: [0, H - 0.05, -0.65], dir: [0, -1, 0], w: 0.8, h: 0.5, c: '#ffd9a6', power: 0.35, rays: 30 })
+  tape(m, boxes.find((b) => b.id === 'research').label, W, { long: 1.5, turn: 0.012, off: 0.24 })
+}
+
+export const around = (m) => niche(m, 'research')
+
+// ------------------------------------------------------------------- the room
+
+function room(m) {
+  // green walls, a little uneven, and a cream ceiling
+  const green = (x, y) => mix(C.wall, C.wallHigh, 0.5 + 0.15 * Math.sin(x * 2.1 + y * 0.6))
+  m.plane(W, H, { at: [0, 0, BACK], c: green, grid: 0.12 })
+  m.twice(() => m.plane(D, H, { at: [-W / 2, 0, -D / 2], ry: Math.PI / 2, c: (x, y) => shade(green(x, y), 1.06), grid: 0.12 }))
+  m.floor(W, D, { at: [0, H, -D / 2], rx: Math.PI / 2, c: '#f3e6cc', grid: 0.2 })
+  // a cornice and a picture rail
+  const trim = { c: C.cream, r: 0.008, seg: 1, hide: 'back', grid: 0.2 }
+  m.box(W, 0.06, 0.05, { ...trim, at: [0, H - 0.06, BACK + 0.025] })
+  m.box(W, 0.022, 0.025, { ...trim, at: [0, 1.5, BACK + 0.0125], c: C.oakLight })
+  m.twice(() => {
+    m.box(D, 0.06, 0.05, { ...trim, at: [-W / 2 + 0.025, H - 0.06, -D / 2], ry: Math.PI / 2 })
+    m.box(D, 0.022, 0.025, { ...trim, at: [-W / 2 + 0.0125, 1.5, -D / 2], ry: Math.PI / 2, c: C.oakLight })
+  })
+  // oak panelling up to RAIL, with raised panels
+  const panels = (long, place) => {
+    const n = Math.round(long / 0.42), w = long / n
+    place(() => {
+      m.box(long, RAIL, 0.03, { c: C.oakDark, r: 0.005, seg: 1, hide: 'back', at: [0, 0, 0.015], grid: 0.2 })
+      for (let i = 0; i < n; i++) m.box(w - 0.07, RAIL - 0.16, 0.022, { c: C.oak, r: 0.012, seg: 2, at: [-long / 2 + w * (i + 0.5), 0.09, 0.035], gloss: 0.3, vary: 0.05 })
+      m.box(long, 0.035, 0.06, { c: C.oakLight, r: 0.012, seg: 2, at: [0, RAIL - 0.02, 0.03], gloss: 0.4 })
+      m.box(long, 0.07, 0.05, { c: shade(C.oakDark, 0.85), r: 0.008, seg: 1, at: [0, 0, 0.025] })
+    })
+  }
+  panels(W, (fn) => m.at([0, 0, BACK], {}, fn))
+  m.twice(() => panels(D, (fn) => m.at([-W / 2, 0, -D / 2], { ry: Math.PI / 2 }, fn)))
+  // a herringbone floor, and a worn rug in the middle
+  const floor = m.drawing(W, D, 150, (g, a, b) => herringbone(g, a, b), C.oakLight)
+  m.floor(W, D, { at: [0, 0, -D / 2], c: '#ffffff', uv: floor, bounce: C.oakLight, gloss: 0.35, grid: 0.25 })
+  const rug = m.drawing(1.5, 0.78, 200, (g, a, b) => carpet(g, a, b), C.red)
+  m.floor(1.5, 0.78, { at: [0.02, 0.004, -0.6], c: '#ffffff', uv: rug, bounce: C.red, grid: 0.25 })
+  // the QUIET PLEASE sign, over the card catalogue
+  m.part('sign', [-1.18, 1.36, BACK + 0.006], { rz: 0.015 }, () => {
+    m.box(0.5, 0.11, 0.012, { mid: true, c: C.ink, r: 0.012, seg: 2, gloss: 0.5 })
+    m.card(0.47, 0.085, 600, (g, a, b) => {
+      g.fillStyle = C.ink
+      g.fillRect(0, 0, a, b)
+      g.strokeStyle = C.brass
+      g.lineWidth = b * 0.06
+      g.strokeRect(b * 0.09, b * 0.09, a - b * 0.18, b * 0.82)
+      letter(g, words.quiet, a / 2, b / 2, b * 0.48, C.brass, { caps: true, track: 0.2, weight: 700, max: a * 0.84 })
+    }, { at: [0, 0, 0.0065], c: C.ink })
+  })
+}
+
+function herringbone(g, a, b) {
+  const rand = mulberry(5)
+  const L = a / 16, T = L / 3.2, s = Math.SQRT1_2
+  g.fillStyle = '#7a4a24'
+  g.fillRect(0, 0, a, b)
+  g.lineWidth = Math.max(1, T * 0.08)
+  g.strokeStyle = 'rgba(60, 30, 10, 0.45)'
+  // boards at 45°, each column a zigzag of left- and right-leaning ones
+  for (let col = -1; col * L * s * 2 < a + L; col++)
+    for (let row = -2; row * T * 2 * s < b + L; row++)
+      for (const side of [0, 1]) {
+        g.save()
+        g.translate(col * L * s * 2 + side * L * s, row * T * 2 * s + side * T * s)
+        g.rotate(side ? -Math.PI / 4 : Math.PI / 4)
+        g.fillStyle = mix('#b47a42', '#d6a066', rand())
+        g.fillRect(0, 0, L, T)
+        g.strokeRect(0, 0, L, T)
+        g.restore()
+      }
+}
+
+// an old rug: a red field, a border, a medallion
+function carpet(g, a, b) {
+  const s = b / 10
+  g.fillStyle = '#8f2f2c'
+  g.fillRect(0, 0, a, b)
+  g.fillStyle = '#e7c98a'
+  g.fillRect(s * 0.35, s * 0.35, a - s * 0.7, b - s * 0.7)
+  g.fillStyle = '#28406b'
+  g.fillRect(s * 0.6, s * 0.6, a - s * 1.2, b - s * 1.2)
+  g.fillStyle = '#b8433a'
+  g.fillRect(s * 1.2, s * 1.2, a - s * 2.4, b - s * 2.4)
+  // little diamonds round the border
+  g.fillStyle = '#e7c98a'
+  for (let x = s * 1.3; x < a - s; x += s * 0.6)
+    for (const y of [s * 0.9, b - s * 0.9]) {
+      g.beginPath()
+      g.moveTo(x, y - s * 0.18)
+      g.lineTo(x + s * 0.14, y)
+      g.lineTo(x, y + s * 0.18)
+      g.lineTo(x - s * 0.14, y)
+      g.fill()
+    }
+  // the medallion
+  for (const [r, c] of [[3.1, '#e7c98a'], [2.6, '#28406b'], [1.9, '#e9a24a'], [1.2, '#8f2f2c'], [0.5, '#e7c98a']]) {
+    g.fillStyle = c
+    g.beginPath()
+    for (let i = 0; i < 16; i++) {
+      const t = (i / 16) * Math.PI * 2, k = i % 2 ? 0.72 : 1
+      g.lineTo(a / 2 + Math.cos(t) * r * s * 1.5 * k, b / 2 + Math.sin(t) * r * s * k)
+    }
+    g.fill()
+  }
+  // and wear: paler where feet go
+  const worn = g.createRadialGradient(a / 2, b * 0.4, 0, a / 2, b * 0.4, a * 0.45)
+  worn.addColorStop(0, 'rgba(255, 230, 200, 0.16)')
+  worn.addColorStop(1, 'rgba(255, 230, 200, 0)')
+  g.fillStyle = worn
+  g.fillRect(0, 0, a, b)
+}
+
+// ---------------------------------------------------------- the card catalogue
+
+// Oak, on a stand, with rows of small drawers: brass label holders and cup
+// pulls. The first drawers hold the exhibitions and the talks.
+const CAT = { w: 0.78, h: 0.66, d: 0.4, legs: 0.3, cols: 3, rows: 5 }
+export const DRAWERS = [] // where each drawer is (for play): { name, x, y, w, h, label }
+function catalogue(m) {
+  const { w, h, d, legs, cols, rows } = CAT
+  const wood = { c: C.oak, r: 0.01, seg: 1, gloss: 0.35, grid: 0.15 }
+  // the stand: four legs and a rail
+  for (const x of [-1, 1]) for (const z of [-1, 1]) m.cyl(0.026, 0.02, legs, { at: [x * (w / 2 - 0.05), 0, z * (d / 2 - 0.05)], c: C.oakDark, sides: 8, r: 0.006, seg: 1 })
+  m.box(w - 0.04, 0.05, d - 0.04, { ...wood, c: C.oakDark, at: [0, legs - 0.05, 0] })
+  // the case
+  m.at([0, legs, 0], {}, () => {
+    m.box(w, h, d, { ...wood, hide: 'front' })
+    m.box(w + 0.05, 0.035, d + 0.04, { ...wood, c: C.oakLight, at: [0, h, 0.01], r: 0.012, seg: 2 })
+    m.box(w + 0.03, 0.03, d + 0.02, { ...wood, c: C.oakDark, at: [0, -0.015, 0.005] })
+    const [dw, dh] = [(w - 0.06) / cols, (h - 0.06) / rows]
+    m.box(w, h, 0.02, { ...wood, c: C.oakDark, at: [0, 0, d / 2 - 0.03] })
+    const labels = [words.drawers.exhibition, words.drawers.talk]
+    const az = ['A – C', 'D – F', 'G – I', 'J – L', 'M – O', 'P – R', 'S – U', 'V – X', 'Y – Z', 'MAPS', 'PRINTS', 'MISC.', 'NOTES']
+    let n = 0
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const x = -w / 2 + 0.03 + dw * (c + 0.5), y = h - 0.03 - dh * (r + 0.5)
+        const mine = n < labels.length
+        const label = mine ? labels[n] : az[n - labels.length] ?? ''
+        const name = mine ? 'drawer-' + n : null
+        const front = () => drawer(m, dw - 0.012, dh - 0.012, label, mine)
+        if (name) m.part(name, [x, y, d / 2 - 0.02], {}, front)
+        else m.at([x, y, d / 2 - 0.02], {}, front)
+        DRAWERS.push({ name, x, y: legs + y, w: dw, h: dh, label })
+        n++
+      }
+    // on top: the banker's lamp, a box of blank cards and a little bell
+    m.part('lamp', [-0.17, h + 0.035, 0.02], { ry: 0.3 }, () => bankersLamp(m))
+    m.light({ at: [-0.17, h + 0.155, 0.04], r: 0.03, c: '#ffd58a', power: 0.32, rays: 60, halo: 0.22 })
+    m.at([0.2, h + 0.035, 0.05], { ry: -0.25 }, () => {
+      m.box(0.16, 0.05, 0.11, { c: C.oakDark, r: 0.006, seg: 1, hide: 'top' })
+      for (let i = 0; i < 9; i++) m.box(0.145, 0.08 + (i % 3) * 0.004, 0.002, { c: i % 4 ? C.cream : '#f6c9cf', at: [0, 0.005, -0.045 + i * 0.011], r: 0, rx: 0.08 })
+    })
+    m.part('bell', [0.31, h + 0.035, -0.08], {}, () => {
+      m.cyl(0.03, 0.03, 0.008, { c: C.ink, sides: 12, r: 0.003, seg: 1 })
+      m.lathe([[0.026, 0.008], [0.024, 0.016], [0.016, 0.03], [0.006, 0.036], [0, 0.037]], { c: C.brass, sides: 12, gloss: 0.9, flat: true })
+      m.cyl(0.004, 0.004, 0.012, { at: [0, 0.036, 0], c: C.brass, sides: 6, r: 0 })
+    })
+  })
+}
+
+// one drawer front, standing out from (0, 0, 0)
+function drawer(m, w, h, label, mine) {
+  m.box(w, h, 0.03, { mid: true, c: (x, y) => mix(C.oakLight, C.oak, 0.5 + 0.5 * Math.sin(x * 40 + y * 9)), r: 0.008, seg: 1, gloss: 0.4, at: [0, 0, 0.015] })
+  // the label holder: a brass frame with a typed card in it
+  m.at([0, h * 0.16, 0.031], {}, () => {
+    m.frame(w * 0.62, h * 0.32, 0.006, 0.004, { c: C.brass, gloss: 0.9, round: 0.004, round2: 0.002 })
+    m.card(w * 0.62 - 0.012, h * 0.32 - 0.012, 1400, (g, a, b) => {
+      g.fillStyle = C.cream
+      g.fillRect(0, 0, a, b)
+      letter(g, label, a / 2, b / 2, b * 0.56, mine ? C.ink : '#6d6658', { caps: true, track: 0.1, weight: mine ? 700 : 600, max: a * 0.88 })
+    }, { at: [0, 0, 0.001], c: C.cream })
+  })
+  // a cup pull
+  m.at([0, -h * 0.2, 0.031], {}, () => m.extrude([...circle(0.02, 10, Math.PI, Math.PI * 2), [0.02, 0.004], [-0.02, 0.004]], 0.012, { c: C.brass, gloss: 0.9, r: 0.002, seg: 1 }))
+}
+
+// green glass on a brass stand: it glows
+function bankersLamp(m) {
+  m.cyl(0.05, 0.05, 0.012, { c: C.brass, sides: 14, r: 0.004, seg: 1, gloss: 0.85 })
+  m.cyl(0.007, 0.007, 0.12, { at: [0, 0.01, 0], c: C.brass, sides: 6, r: 0, gloss: 0.85 })
+  m.at([0, 0.13, 0.015], { rx: -0.12 }, () => {
+    // the shade: half a tube, green outside and lit inside
+    m.skin(10, 4, (u, v) => {
+      const a = Math.PI * (1 - u)
+      return [lerp(-0.085, 0.085, v), Math.sin(a) * 0.04, Math.cos(a) * 0.045]
+    }, { c: '#1f7a4a', flat: true, gloss: 0.9, glow: 0.25 })
+    m.skin(10, 4, (u, v) => {
+      const a = Math.PI * u
+      return [lerp(-0.08, 0.08, v), Math.sin(a) * 0.036, Math.cos(a) * 0.041]
+    }, { c: '#fff1c6', glow: 1.6 })
+    m.twice(() => m.cyl(0.042, 0.042, 0.006, { at: [0.087, 0, 0], rz: Math.PI / 2, c: C.brass, sides: 10, r: 0, flat: true }))
+  })
+}
+
+// ------------------------------------------------------------------ the works
+
+// Hung salon style: [x, y (middle), width, height, how wide the frame is]
+const HANG = [
+  [0.1, 1.02, 0.6, 0.46, 0.045], // the big one, in the middle
+  [-0.48, 1.06, 0.34, 0.42, 0.03],
+  [0.62, 1.16, 0.3, 0.3, 0.03],
+  [0.62, 0.72, 0.26, 0.24, 0.03],
+]
+const FRAMES = { gold: ['#e3b24b', '#fbe39b'], black: ['#23232b', '#4a4a58'], oak: ['#a5713e', '#d09a5c'], white: ['#f6f1e6', '#ffffff'] }
+export const HUNG = [] // where each work is, for play
+function gallery(m) {
+  kind('work').forEach((e, i) => {
+    const [x, y, w, h, k] = HANG[i % HANG.length]
+    const [c, edge] = FRAMES[e.frame] ?? FRAMES.oak
+    m.part('work-' + i, [x, y, BACK + 0.004], {}, () => {
+      m.frame(w, h, k, 0.03, { c: (px, py, pz) => (pz > 0.026 ? edge : c), r: 0.006, seg: 2, gloss: e.frame === 'gold' ? 0.9 : 0.5, flat: true, round: 0.006, round2: 0.003 })
+      const mat = e.frame === 'white' ? 0.035 : 0
+      if (mat) m.box(w - k * 2, h - k * 2, 0.006, { mid: true, c: '#fffdf7', r: 0, at: [0, 0, 0.012] })
+      m.card(w - k * 2 - mat * 2, h - k * 2 - mat * 2, 420, (g, a, b) => painting(g, a, b, i), { at: [0, 0, 0.016], c: '#d8b88a' })
+    })
+    HUNG.push({ x, y, w, h })
+    // its label, typed, beside it
+    const lx = i >= 2 ? x - w / 2 - 0.075 : x + w / 2 + 0.07, ly = y - h / 2 + 0.04
+    m.at([lx, ly, BACK + 0.004], {}, () => {
+      m.box(0.1, 0.065, 0.004, { mid: true, c: '#fffdf6', r: 0.001, seg: 1 })
+      m.card(0.094, 0.06, 2000, (g, a, b) => museumLabel(g, a, b, e), { at: [0, 0, 0.0022], c: '#fffdf6' })
+    })
+  })
+  // brass picture lights over the two biggest
+  for (const i of [0, 1]) {
+    const [x, y, , h] = HANG[i]
+    const top = y + h / 2 + 0.06
+    m.at([x, top, BACK], {}, () => {
+      m.box(0.05, 0.03, 0.012, { mid: true, c: C.brass, r: 0.004, seg: 1, gloss: 0.9, at: [0, 0, 0.006] })
+      m.tube([[0, 0, 0.01], [0, 0.03, 0.05], [0, 0.03, 0.09]], 0.004, { c: C.brass, sides: 5, n: 6 })
+      m.at([0, 0.03, 0.095], { rx: 0.9 }, () => {
+        m.cyl(0.022, 0.022, i ? 0.16 : 0.24, { mid: true, rz: Math.PI / 2, c: C.brass, sides: 10, r: 0.004, seg: 1, gloss: 0.9 })
+        m.box(i ? 0.15 : 0.23, 0.004, 0.016, { mid: true, at: [0, -0.016, 0.006], c: '#fff3cf', glow: 2, r: 0 })
+      })
+    })
+    m.light({ at: [x, top, BACK + 0.09], dir: [0, -0.62, -0.78], w: i ? 0.14 : 0.22, h: 0.02, c: '#ffe2a8', power: 0.38, rays: 40 })
+  }
+}
+
+// A stand-in for each work until its photo comes: a little landscape, shapes,
+// leaves, a wave.
+function painting(g, a, b, i) {
+  const fill = (c, f) => {
+    g.fillStyle = c
+    g.beginPath()
+    f()
+    g.fill()
+  }
+  if (i % 4 === 0) {
+    const sky = g.createLinearGradient(0, 0, 0, b)
+    sky.addColorStop(0, '#f6c28b')
+    sky.addColorStop(0.6, '#f3e1c0')
+    g.fillStyle = sky
+    g.fillRect(0, 0, a, b)
+    fill('#f08a5d', () => g.arc(a * 0.68, b * 0.36, b * 0.12, 0, 7))
+    fill('#7d9c8c', () => (g.moveTo(0, b * 0.62), g.quadraticCurveTo(a * 0.3, b * 0.38, a * 0.62, b * 0.6), g.quadraticCurveTo(a * 0.8, b * 0.5, a, b * 0.56), g.lineTo(a, b), g.lineTo(0, b)))
+    fill('#4f7364', () => (g.moveTo(0, b * 0.78), g.quadraticCurveTo(a * 0.45, b * 0.6, a, b * 0.8), g.lineTo(a, b), g.lineTo(0, b)))
+  } else if (i % 4 === 1) {
+    g.fillStyle = '#efe6d4'
+    g.fillRect(0, 0, a, b)
+    fill('#d9493e', () => g.arc(a * 0.4, b * 0.4, a * 0.26, 0, 7))
+    fill('#2f5aa8', () => g.rect(a * 0.38, b * 0.48, a * 0.42, b * 0.34))
+    fill('#f2c14e', () => g.arc(a * 0.72, b * 0.3, a * 0.12, 0, 7))
+    g.fillStyle = '#1d1d26'
+    g.fillRect(a * 0.12, b * 0.86, a * 0.76, b * 0.02)
+  } else if (i % 4 === 2) {
+    g.fillStyle = '#1f3d34'
+    g.fillRect(0, 0, a, b)
+    for (let k = 0; k < 9; k++) {
+      g.save()
+      g.translate(a * 0.5, b * 0.95)
+      g.rotate(-1.2 + k * 0.3)
+      fill(k % 2 ? '#7fbf8c' : '#a6d6a0', () => (g.moveTo(0, 0), g.quadraticCurveTo(a * 0.18, -b * 0.4, 0, -b * 0.78), g.quadraticCurveTo(-a * 0.18, -b * 0.4, 0, 0)))
+      g.restore()
+    }
+  } else {
+    g.fillStyle = '#f7f3ea'
+    g.fillRect(0, 0, a, b)
+    g.strokeStyle = '#26315e'
+    g.lineCap = 'round'
+    for (let k = 0; k < 4; k++) {
+      g.lineWidth = b * (0.05 - k * 0.009)
+      g.beginPath()
+      for (let x = 0; x <= a; x += a / 40) g.lineTo(x, b * (0.35 + k * 0.13) + Math.sin((x / a) * 7 + k) * b * 0.06)
+      g.stroke()
+    }
+  }
+}
+
+// a museum label: the title in bold, then the year, what it is made of and how
+// big it is (what is still to come is a grey line)
+function museumLabel(g, a, b, e) {
+  g.fillStyle = '#fffdf6'
+  g.fillRect(0, 0, a, b)
+  const line = (text, y, size, o = {}) => {
+    if (todo(text)) {
+      g.fillStyle = '#d8d2c6'
+      g.fillRect(a * 0.08, y - size * 0.3, a * (o.long ?? 0.6), size * 0.6)
+    } else letter(g, text, a * 0.08, y, size, C.ink, { align: 'left', max: a * 0.84, ...o })
+  }
+  line(e.title, b * 0.24, b * 0.14, { weight: 700, long: 0.7 })
+  line(e.when, b * 0.47, b * 0.11, { long: 0.3 })
+  line(e.medium, b * 0.66, b * 0.11, { long: 0.55 })
+  line(e.size, b * 0.84, b * 0.11, { long: 0.4 })
+}
+
+// ------------------------------------------------------------ the publications
+
+// A tall oak bookcase: the publications stand face out on the top shelves,
+// each with a manila library pocket and its card; the rest of it is books.
+const CASE = { w: 0.6, h: 1.46, d: 0.32, shelves: [0.06, 0.4, 0.74, 1.08] }
+export const PUBS = [] // where each one stands, for play
+function bookcase(m) {
+  const { w, h, d, shelves } = CASE
+  const wood = { c: C.oak, r: 0.008, seg: 1, gloss: 0.35, grid: 0.2 }
+  m.box(w, h, 0.02, { ...wood, c: C.oakDark, at: [0, 0, -d / 2 + 0.01] })
+  m.twice(() => m.box(0.035, h, d, { ...wood, at: [w / 2 - 0.0175, 0, 0] }))
+  m.box(w + 0.05, 0.04, d + 0.03, { ...wood, c: C.oakLight, at: [0, h, 0.01], r: 0.012, seg: 2 })
+  m.box(w, 0.06, d, { ...wood, c: C.oakDark, at: [0, 0, 0] })
+  for (const y of shelves.slice(1)) m.box(w - 0.07, 0.025, d - 0.02, { ...wood, at: [0, y - 0.025, 0] })
+  // a little brass rail on the two top shelves, so what stands face out can't slip
+  for (const y of shelves.slice(2)) m.box(w - 0.07, 0.006, 0.006, { c: C.brass, r: 0, at: [0, y + 0.05, d / 2 - 0.02], gloss: 0.9 })
+  // the publications, face out, two to a shelf from the top
+  const pubs = kind('publication')
+  const colours = [['#2f4d8f', '#f2c14e'], ['#8f2f3a', '#f3e1c0'], ['#2e6b52', '#f3e1c0'], ['#5a3f8a', '#f2c14e']]
+  pubs.forEach((e, i) => {
+    const row = shelves[3 - Math.floor(i / 2)], x = (i % 2 ? 1 : -1) * 0.125
+    const [cover, ink] = colours[i % colours.length]
+    m.part('pub-' + i, [x, row, d / 2 - 0.09], { rx: -0.16 }, () => publication(m, e, i, cover, ink))
+    PUBS.push({ x, y: row })
+  })
+  // and books, spines out, on the rest
+  const rand = mulberry(11)
+  const tones = ['#2f4d8f', '#8f2f3a', '#2e6b52', '#c98a3c', '#5a3f8a', '#e2d2b0', '#3f6f8a', '#a24a3a', '#2b2b3a']
+  const full = 4 - Math.ceil(pubs.length / 2)
+  for (const [k, y] of shelves.entries()) {
+    if (k >= full) continue
+    const list = Array.from({ length: 13 }, (_, j) => ({ c: tones[Math.floor(rand() * tones.length)], w: 0.03 + rand() * 0.014, h: 0.76 + rand() * 0.2, lean: j === 9 ? -0.25 : 0, band: rand() < 0.5 ? C.brass : '#f3e1c0' }))
+    m.at([-w / 2 + 0.045, y, 0.0], {}, () => books(m, k ? list : list.slice(0, 11), { h: 0.3, d: 0.2 }))
+  }
+}
+
+// a slim book, face out, with a manila pocket on its cover and a card in that
+function publication(m, e, i, cover, ink) {
+  const [w, h] = [0.2, 0.27]
+  m.box(w, h, 0.03, { c: cover, r: 0.006, seg: 1, gloss: 0.3 })
+  m.box(w - 0.012, h - 0.008, 0.026, { c: '#f8f0dc', r: 0.002, seg: 1, at: [0.004, 0.004, 0] })
+  m.card(w - 0.02, h - 0.02, 900, (g, a, b) => {
+    g.fillStyle = cover
+    g.fillRect(0, 0, a, b)
+    g.strokeStyle = ink
+    g.lineWidth = a * 0.012
+    g.strokeRect(a * 0.06, a * 0.06, a * 0.88, b - a * 0.12)
+    if (todo(e.title))
+      for (const [y, l] of [[0.16, 0.7], [0.24, 0.5]]) {
+        g.fillStyle = shade(cover, 1.45)
+        g.fillRect(a * (0.5 - l / 2), b * y, a * l, b * 0.035)
+      }
+    else {
+      // the title (or its short cover title), on as many lines as it needs, three at most
+      const lines = wrap(e.cover ?? e.title, 17).slice(0, 3), size = b * (lines.length > 2 ? 0.058 : 0.072)
+      lines.forEach((l, k) => letter(g, l, a / 2, b * 0.14 + k * size * 1.18, size, ink, { max: a * 0.8, weight: 700 }))
+    }
+  }, { at: [0, h / 2, 0.0155], c: cover })
+  // its card, standing up out of the pocket
+  m.part('card-' + i, [0, 0.03, 0.019], {}, () =>
+    m.card(0.12, 0.14, 1200, (g, a, b) => {
+      g.fillStyle = C.cream
+      g.fillRect(0, 0, a, b)
+      g.fillStyle = '#d9534f'
+      g.fillRect(0, b * 0.14, a, b * 0.012)
+      g.fillStyle = '#9fb7d9'
+      for (let k = 0; k < 8; k++) g.fillRect(0, b * (0.25 + k * 0.09), a, b * 0.006)
+      letter(g, words.dateDue, a / 2, b * 0.07, b * 0.06, C.ink, { caps: true, track: 0.2, weight: 700, max: a * 0.8 })
+    }, { at: [0, 0.07, 0], c: C.cream }),
+  )
+  // the pocket, low on the cover
+  m.at([0, 0.025, 0.024], {}, () => {
+    m.box(0.14, 0.09, 0.006, { c: C.manila, r: 0.002, seg: 1 })
+    m.card(0.132, 0.05, 1200, (g, a, b) => {
+      g.fillStyle = C.manila
+      g.fillRect(0, 0, a, b)
+      letter(g, words.dateDue, a / 2, b * 0.34, b * 0.26, '#7a5a2a', { caps: true, track: 0.2, weight: 700, max: a * 0.8 })
+      g.fillStyle = 'rgba(122, 90, 42, 0.45)'
+      for (const y of [0.62, 0.8]) g.fillRect(a * 0.1, b * y, a * 0.8, b * 0.03)
+    }, { at: [0, 0.055, 0.0035], c: C.manila })
+  })
+}
+
+// words into lines of about `n` letters each
+const wrap = (text, n) =>
+  text.split(' ').reduce((lines, w) => {
+    const last = lines[lines.length - 1]
+    if (last && (last + ' ' + w).length <= n) lines[lines.length - 1] = last + ' ' + w
+    else lines.push(w)
+    return lines
+  }, [])
+
+// --------------------------------------------------------------- and the rest
+
+function ladder(m) {
+  const wood = { c: C.oakLight, r: 0.006, seg: 1, gloss: 0.4 }
+  // leaning back on the bookcase
+  m.at([0, 0, 0], { rx: -0.27 }, () => {
+    m.twice(() => m.box(0.03, 1.45, 0.03, { ...wood, at: [0.13, 0, 0] }))
+    for (let k = 1; k < 7; k++) m.cyl(0.012, 0.012, 0.26, { at: [0, k * 0.2, 0], rz: Math.PI / 2, mid: true, c: C.oak, sides: 7, r: 0 })
+    m.twice(() => m.cyl(0.018, 0.018, 0.02, { at: [0.13, 0.01, 0], rz: Math.PI / 2, mid: true, c: C.brass, sides: 10, r: 0.004, seg: 1 }))
+  })
+}
+
+// a padded gallery bench, buttoned green velvet on oak
+function bench(m) {
+  const [w, d, h] = [0.86, 0.26, 0.2]
+  for (const x of [-1, 1]) for (const z of [-1, 1]) m.box(0.035, h - 0.03, 0.035, { c: C.oakDark, r: 0.008, seg: 1, at: [x * (w / 2 - 0.05), 0, z * (d / 2 - 0.04)] })
+  m.box(w - 0.06, 0.03, d - 0.05, { c: C.oak, r: 0.008, seg: 1, at: [0, h - 0.06, 0] })
+  m.box(w, 0.035, d, { c: C.oak, r: 0.01, seg: 2, at: [0, h - 0.035, 0], gloss: 0.4 })
+  m.box(w - 0.02, 0.06, d - 0.02, { c: C.velvet, r: 0.025, seg: 3, at: [0, h, 0], grid: 0.05, gloss: 0.15 })
+  for (let i = 0; i < 5; i++) for (const z of [-0.06, 0.06]) m.ball(0.008, { at: [-0.32 + i * 0.16 + (z > 0 ? 0.08 : 0), h + 0.058, z], c: shade(C.velvet, 0.7), detail: 1 })
+}
+
+function plant(m) {
+  m.at([0, 0, 0], { s: 1.6 }, () => pot(m, 0.16, 0.22, { c: '#e9dcc4', rim: '#c98a3c' }))
+  m.at([0, 0.32, 0], {}, () => bigPlant(m, { h: 0.85, c: '#3f8f5a', n: 13 }))
+  m.at([0.1, 0.36, 0.05], { ry: 0.9, rx: -0.2 }, () => leaf(m, 0.3, 0.22, { c: '#4fa46b', bend: 0.7 }))
+}
+
+// a stack of books by the bench, with one open on top
+function floorBooks(m) {
+  let y = 0
+  ;['#2f4d8f', '#c98a3c', '#8f2f3a', '#2e6b52'].forEach((c, i) => {
+    const t = 0.035 + (i % 2) * 0.01
+    m.at([0, y, 0], { ry: i % 2 ? 0.18 : -0.1 }, () => {
+      m.box(0.24, t, 0.17, { c, r: 0.004, seg: 1 })
+      m.box(0.228, t - 0.008, 0.162, { c: '#f8f0dc', r: 0.002, seg: 1, at: [0.008, 0.004, 0] })
+    })
+    y += t
+  })
+  m.at([0, y, 0], { ry: 0.3 }, () => {
+    for (const s of [-1, 1]) m.at([0, 0, 0], { rz: s * 0.12 }, () => m.box(0.13, 0.008, 0.17, { at: [s * 0.065, 0, 0], c: '#fbf4e2', r: 0.002, seg: 1 }))
+    m.box(0.008, 0.003, 0.15, { at: [0.02, 0.012, 0], c: C.red, r: 0 })
+  })
+}
+
+// ======================================================================= play
+//   a drawer      slides out, its index cards stand up, and the eye comes in to
+//                 it; a card lifts out and its page comes up beside it
+//   a work        the eye comes up to it, a warm light on it, and its page
+//   a publication its card slides up out of the pocket, and its page
+// and the banker's lamp, the bell, the sign, the ladder, the plant and the pile
+// of books can be poked. On the shelf, the catalogue now and then has a drawer
+// peek out by itself.
 export function play(built) {
-  const { parts, group } = built
+  const { parts, group, open } = built
   const still = calm()
-  const carton = toy(parts.carton, { stiff: 180, damp: 7 })
-  const books = Object.keys(parts).filter((k) => k.startsWith('book-')).map((k) => parts[k])
-  for (const b of books) parts.carton.attach(b) // (they go with their box)
-  const shown = books.map((b) => toy(b, { stiff: 150, damp: 7, gravity: 6, give: 0.4 }))
-  const lamp = toy(parts.lamp, { stiff: 26, damp: 0.7 })
-  const pile = toy(parts.pile, { stiff: 160, damp: 6 })
-  const hills = toy(parts.hills, { stiff: 150, damp: 5 }), dots = toy(parts.dots, { stiff: 150, damp: 5 })
   const puffs = floaters(group)
-  const toys = [carton, ...shown, lamp, pile, hills, dots]
+  const dot = new THREE.CanvasTexture(softDot())
+  dot.colorSpace = THREE.SRGBColorSpace
+  let now = 0, then = 0
+  // (a close-up on an upright screen is narrow, so it takes in more height)
+  const fit = (size) => size * Math.max(1, 0.85 / (built.camera?.aspect ?? 1.7))
+  const busy = () => drawers.some((d) => d.want) || works.some((w) => w.want) || pubs.some((p) => p.want)
 
-  // the lamp: pressed, it goes out or comes back on, and swings
-  let lit = null, off = false, now = 0, then = 0, next = 0, flick = -9
+  // ---- the drawers, and their cards
+  const SLIDE = 0.26
+  const drawers = ['exhibition', 'talk'].map((k, n) => {
+    const mesh = parts['drawer-' + n], rest = mesh.position.clone()
+    const { w, h } = DRAWERS[n]
+    mesh.add(tray(w - 0.012, h - 0.012))
+    const list = kind(k)
+    const cards = [{ guide: words.drawers[k] }, ...list].map((e, i) => {
+      const c = indexCard(e, i, h - 0.012, dot)
+      c.position.set(0, -(h - 0.012) / 2 + 0.012, -0.045 - i * 0.05)
+      mesh.add(c)
+      return { e, c, i, k: 0, want: 0, rest: c.position.clone() }
+    })
+    return { n, kind: k, mesh, rest, w, h, cards, k: 0, want: 0, peek: 0, picked: null }
+  })
+  const drawerAt = (d, up = 0) => [d.rest.x, d.rest.y + up, d.rest.z + SLIDE]
+  function pull(d) {
+    if (d.want) return
+    for (const o of drawers) if (o !== d && o.want) shut(o, true)
+    d.want = 1
+    built.look?.(drawerAt(d, 0.1), fit(0.78), () => shut(d))
+    if (!d.cards[1]) puffs.send('star', drawerAt(d, 0.1), 5, { size: 0.05, up: 0.3, wide: 0.15 })
+  }
+  function shut(d, quiet) {
+    d.want = 0
+    for (const c of d.cards) c.want = 0
+    d.picked = null
+    if (!quiet) built.look?.(null)
+  }
+  function pick(d, c) {
+    for (const o of d.cards) o.want = 0
+    c.want = 1
+    d.picked = c
+    built.look?.(drawerAt(d, 0.24 + c.rest.y), fit(0.5), () => shut(d))
+    open?.entry?.(c.e, {
+      onClose() {
+        c.want = 0
+        d.picked = null
+        if (d.want) built.look?.(drawerAt(d, 0.1), fit(0.78), () => shut(d))
+      },
+    })
+  }
+  function moveDrawers(dt) {
+    const f = 1 - Math.exp(-dt * (still ? 30 : 7))
+    for (const d of drawers) {
+      // (on the shelf, now and then, the exhibitions drawer peeks out and back)
+      const idle = !still && d.n === 0 && !busy() ? Math.max(0, Math.sin(now * 0.55) - 0.93) * 3 : 0
+      d.peek += ((d.want ? 0 : d.hover ? 0.5 : idle) - d.peek) * f
+      const peek = d.peek
+      d.k += (d.want - d.k) * f
+      d.mesh.position.set(d.rest.x, d.rest.y, d.rest.z + (d.k * SLIDE + peek * 0.05))
+      for (const c of d.cards) {
+        // the cards lie back while the drawer is in, stand up as it comes out,
+        // and the one picked lifts out and turns to the front
+        const up = Math.max(0, d.k * 1.4 - 0.4) + peek * 0.5
+        c.k += (c.want - c.k) * f
+        const lean = lerp(-1.15, -0.14 - c.i * 0.03, Math.min(1, up))
+        c.c.rotation.x = lerp(lean, 0.05, c.k)
+        c.c.position.set(c.rest.x, c.rest.y + c.k * 0.2, c.rest.z + c.k * (0.12 + c.i * 0.05))
+      }
+    }
+  }
+
+  // ---- the works: the eye comes up to one, and a warm light warms it
+  const works = kind('work').map((e, i) => {
+    const { x, y, w, h } = HUNG[i]
+    const shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffc98a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))
+    shine.scale.set(w * 2.2, h * 2.2, 1)
+    shine.position.set(x, y + h * 0.1, BACK + 0.06)
+    group.add(shine)
+    return { e, i, x, y, w, h, shine, it: toy(parts['work-' + i], { pivot: [0, h / 2, 0], stiff: 60, damp: 3 }), want: 0, glow: 0 }
+  })
+  function look(wk) {
+    for (const o of works) o.want = 0
+    for (const d of drawers) if (d.want) shut(d, true)
+    wk.want = 1
+    wk.it.push(0, 0, 0.8)
+    const leave = () => ((wk.want = 0), built.look?.(null))
+    built.look?.([wk.x, wk.y, BACK + 0.1], fit(Math.max(0.62, wk.h * 1.9)), leave)
+    open?.entry?.(wk.e, { onClose: leave })
+  }
+
+  // ---- the publications: the card comes up out of its pocket
+  const pubs = kind('publication').map((e, i) => {
+    const card = parts['card-' + i], book = parts['pub-' + i]
+    book.attach(card) // (so it goes where the book goes)
+    const rest = card.position.clone(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(card.quaternion)
+    return { e, i, card, book, rest, up, it: toy(book, { stiff: 120, damp: 6 }), want: 0, k: 0, at: PUBS[i] }
+  })
+  function lend(p) {
+    for (const o of pubs) o.want = 0
+    for (const d of drawers) if (d.want) shut(d, true)
+    p.want = 1
+    p.it.push(0.6, 0, 0)
+    const [x, y, z] = [CASE_AT[0] + p.at.x, p.at.y + 0.22, CASE_AT[2] + CASE.d / 2]
+    const leave = () => ((p.want = 0), built.look?.(null))
+    built.look?.([x, y, z], fit(0.62), leave)
+    open?.entry?.(p.e, { onClose: leave })
+  }
+  function movePubs(dt) {
+    const f = 1 - Math.exp(-dt * (still ? 30 : 6))
+    for (const p of pubs) {
+      p.k += (p.want - p.k) * f
+      p.card.position.copy(p.rest).addScaledVector(p.up, p.k * 0.12)
+    }
+  }
+
+  // ---- the little things
+  const lamp = toy(parts.lamp, { stiff: 140, damp: 5 })
+  const bell = toy(parts.bell, { stiff: 220, damp: 5 })
+  const sign = toy(parts.sign, { pivot: [0, 0.055, 0], stiff: 24, damp: 0.9 })
+  const plant = toy(parts.plant, { stiff: 50, damp: 2.5 })
+  const stack = toy(parts.stack, { stiff: 160, damp: 6 })
+  const ladder = { mesh: parts.ladder, rest: parts.ladder.position.clone(), x: 0, v: 0 }
+  const toys = [lamp, bell, sign, plant, stack, ...works.map((w) => w.it), ...pubs.map((p) => p.it)]
+  let lit = null, off = false, flick = -9
   function moveLamp() {
     if (lit === null) return
     const t = now - flick
-    // (it flickers on, like an old one)
+    // (an old lamp: it flickers on)
     built.on.y = lit * (off ? Math.max(0.05, 1 - t * 9) : t < 0.07 ? 0.7 : t < 0.14 ? 0.2 : 1)
     if (!off && t > 0.3) lit = null
   }
+  function rollLadder(dt) {
+    // a spring back to where it leans, after a shove along the shelf (and out
+    // of the way while a book is being looked at)
+    const aside = pubs.some((p) => p.want) ? -0.32 : 0
+    ladder.v += (-90 * (ladder.x - aside) - 3.2 * ladder.v) * dt
+    ladder.x += ladder.v * dt
+    if (ladder.x > 0.02) (ladder.x = 0.02), (ladder.v *= -0.4) // (the bookcase's side)
+    ladder.mesh.position.set(ladder.rest.x + ladder.x, ladder.rest.y, ladder.rest.z)
+  }
+  const at = (p) => { const v = new THREE.Vector3(); p.getWorldPosition(v); group.worldToLocal(v); return v }
+  const lampAt = at(parts.lamp), bellAt = at(parts.bell), signAt = at(parts.sign), plantAt = at(parts.plant), stackAt = at(parts.stack)
+  const box = (v, size, dy = 0) => around8([v.x, v.y + dy, v.z], size)
 
-  const picture = (it) => ({ hover: (on) => on && it.push(0, 0, 0.35), press: () => (it.hop(1.1), it.push(0, 0, 1.6)) })
+  const free = () => !open?.isOpen?.() && !drawers.some((d) => d.want)
+  const spots = [
+    ...drawers.map((d) => ({
+      label: d.kind === 'exhibition' ? 'exhibitions: open the drawer' : 'talks: open the drawer',
+      corners: () => around8([d.mesh.position.x, d.mesh.position.y, d.mesh.position.z + 0.02], [d.w, d.h, 0.05]),
+      visible: () => !d.picked,
+      hover: (on) => (d.hover = on),
+      press: () => (d.want ? shut(d) : pull(d)),
+    })),
+    ...drawers.flatMap((d) =>
+      d.cards.slice(1).map((c) => ({
+        label: `${words.kinds[d.kind].toLowerCase()}: ${todo(c.e.title) ? 'card ' + c.i : c.e.title}`,
+        corners: () => around8([d.mesh.position.x + TABS[c.i % TABS.length] * (d.w - 0.012), d.mesh.position.y + c.rest.y + 0.135, d.mesh.position.z + c.rest.z], [0.075, 0.05, 0.03]),
+        visible: () => d.k > 0.85 && !open?.isOpen?.(),
+        press: () => pick(d, c),
+      })),
+    ),
+    ...works.map((wk) => ({
+      label: `${todo(wk.e.title) ? 'a work' : wk.e.title}: look closer`,
+      corners: around8([wk.x, wk.y, BACK + 0.02], [wk.w, wk.h, 0.04]),
+      visible: () => !wk.want,
+      hover: (on) => on && wk.it.push(0, 0, 0.35),
+      press: () => look(wk),
+    })),
+    ...pubs.map((p) => ({
+      label: `${todo(p.e.title) ? 'a publication' : p.e.title}: take its card out`,
+      corners: around8([CASE_AT[0] + p.at.x, p.at.y + 0.14, CASE_AT[2] + CASE.d / 2 - 0.05], [0.22, 0.3, 0.06]),
+      visible: () => !p.want,
+      hover: (on) => on && p.it.push(0.25, 0, 0),
+      press: () => lend(p),
+    })),
+    { label: 'the lamp: on or off', corners: box(lampAt, [0.2, 0.2, 0.12], 0.09), visible: free, press: () => ((lit ??= built.on.y), (off = !off), (flick = now), lamp.push(0.5, 0, 0.6)) },
+    { label: 'a bell: ring it', corners: box(bellAt, [0.08, 0.07, 0.08], 0.02), visible: free, press: () => (bell.hop(0.9), bell.squash(4), puffs.send('star', [bellAt.x, bellAt.y + 0.06, bellAt.z], 5, { size: 0.04, up: 0.35, wide: 0.12 })) },
+    { label: 'the sign: give it a swing', corners: box(signAt, [0.5, 0.12, 0.03]), visible: free, press: () => sign.push(0, 0, 2.6 * (Math.random() < 0.5 ? -1 : 1)) },
+    { label: 'the ladder: roll it', corners: around8([ladder.rest.x - 0.02, 0.75, ladder.rest.z - 0.2], [0.32, 1.45, 0.12]), visible: free, press: () => (ladder.v -= 1.2) },
+    { label: 'the plant: give it a rustle', corners: box(plantAt, [0.42, 0.75, 0.3], 0.38), visible: free, press: () => (plant.push(1.6, 0, 1.2), puffs.send('leaf', [plantAt.x + 0.05, plantAt.y + 0.6, plantAt.z], 3, { size: 0.06, up: 0.1, wide: 0.25, fall: 1 })) },
+    { label: 'a pile of books: hop', corners: box(stackAt, [0.28, 0.22, 0.22], 0.1), visible: free, press: () => (stack.hop(1.3), stack.spin(1, 0.7)) },
+  ]
+
   return {
     tick(time) {
       const dt = then ? Math.min(0.1, Math.max(0, time - then)) : 0
       then = now = time
-      if (!still) lamp.lean(Math.sin(time * 0.8) * 0.025)
+      if (!still) sign.lean(Math.sin(time * 0.7) * 0.01)
       for (const t of toys) t.tick(dt)
-      puffs.tick(dt)
+      for (const wk of works) {
+        wk.glow += ((wk.want ? 1 : 0) - wk.glow) * (1 - Math.exp(-dt * 5))
+        wk.shine.material.opacity = wk.glow * 0.3 * (1 + 0.6 * built.night.value)
+        wk.shine.visible = wk.glow > 0.003
+      }
+      moveDrawers(dt)
+      movePubs(dt)
+      rollLadder(dt)
       moveLamp()
+      puffs.tick(dt)
     },
-    spots: [
-      { label: 'the lamp: on or off', corners: around8([0.15, 1.1, -0.7], [0.44, 0.3, 0.4]), press: () => ((lit ??= built.on.y), (off = !off), (flick = now), lamp.push(0.3, 0, 1.3)) },
-      {
-        label: 'books: pull one out',
-        corners: around8([-0.36, 0.47, -0.8], [0.56, 0.22, 0.24]),
-        hover: (on) => on && shown.forEach((b, i) => setTimeout(() => b.hop(0.5), i * 45)),
-        press() {
-          const b = shown[(next = (next + 3) % shown.length)]
-          b.hop(2.3)
-          b.spin(1, 0.75)
-          puffs.send('star', [-0.36, 0.75, -0.6], 5, { size: 0.09, up: 0.5, wide: 0.5 })
-        },
-      },
-      { label: 'a box of books: shake it', corners: around8([-0.35, 0.17, -0.55], [0.74, 0.32, 0.06]), press: () => (carton.hop(1.1), carton.push(0, 0, 1.4), shown.forEach((b) => b.hop(0.7 + Math.random() * 0.9))) },
-      { label: 'a pile of books: hop', corners: around8([0.62, 0.13, -0.95], [0.46, 0.28, 0.32]), press: () => (pile.hop(1.4), pile.spin(1, 0.7)) },
-      { label: 'a picture of hills', corners: around8([1.28, 0.36, -1.14], [0.58, 0.72, 0.1]), ...picture(hills) },
-      { label: 'a picture of dots', corners: around8([-1.24, 0.25, -1.13], [0.52, 0.5, 0.1]), ...picture(dots) },
-    ],
+    spots,
   }
+}
+
+const CASE_AT = [1.3, 0, BACK + 0.19] // (where the bookcase stands)
+const TABS = [0, -0.28, 0, 0.28] // where each card's tab is, along it (the guide's is wide, in the middle)
+
+// the inside of a drawer, made here (it is never seen with the drawer in, so
+// there is no light worked out for it)
+function tray(w, h) {
+  const g = new THREE.Group()
+  const wood = plainLit({ color: '#b88752' }), dark = plainLit({ color: '#8a5a30' })
+  const D = 0.3, t = 0.008
+  const add = (sx, sy, sz, x, y, z, m = wood) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m)
+    b.position.set(x, y, z)
+    g.add(b)
+  }
+  add(w - 0.012, t, D, 0, -h / 2 + 0.008, -D / 2, dark)
+  for (const s of [-1, 1]) add(t, h * 0.72, D, s * (w / 2 - 0.01), -h * 0.12, -D / 2)
+  add(w - 0.012, h * 0.72, t, 0, -h * 0.12, -D + 0.004)
+  add(0.006, 0.006, D - 0.02, 0, -h / 2 + 0.016, -D / 2, plainLit({ color: '#e0b34e' })) // (the rod through the cards)
+  return g
+}
+
+// An index card standing in a drawer, from its foot: a tab along the top typed
+// with the year, the title typed on it (or grey lines, till there is one). The
+// guide card at the front has the drawer's name, on a wide manila tab.
+function indexCard(e, i, h, dot) {
+  const g = new THREE.Group()
+  const [w, ch] = [0.19, Math.min(0.12, h * 1.15)]
+  const paper = (px, py, draw, color) => {
+    const c = Object.assign(document.createElement('canvas'), { width: px, height: py })
+    draw(c.getContext('2d'), px, py)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 4
+    return plainLit({ map: t, color })
+  }
+  const plane = (pw, ph, mat, x, y) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat)
+    m.position.set(x, y, 0)
+    g.add(m)
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), plainLit({ color: '#efe3c8' }))
+    back.position.set(x, y, -0.0005)
+    back.rotation.y = Math.PI
+    g.add(back)
+  }
+  const guide = !!e.guide
+  plane(w, ch, paper(640, Math.round((640 * ch) / w), (c, a, b) => {
+    c.fillStyle = guide ? '#f0d9a0' : '#fff6e2'
+    c.fillRect(0, 0, a, b)
+    if (guide) return letter(c, e.guide, a / 2, b * 0.5, b * 0.2, '#5a3f1a', { caps: true, track: 0.16, weight: 700, max: a * 0.84 })
+    c.fillStyle = '#d9534f'
+    c.fillRect(0, b * 0.24, a, b * 0.012)
+    c.fillStyle = '#a9c0de'
+    for (let k = 0; k < 5; k++) c.fillRect(0, b * (0.42 + k * 0.13), a, b * 0.008)
+    const line = (text, y, size, long, o = {}) => {
+      if (todo(text)) {
+        c.fillStyle = '#d6cfc0'
+        c.fillRect(a * 0.07, y - size * 0.35, a * long, size * 0.7)
+      } else letter(c, text, a * 0.07, y, size, '#22263f', { align: 'left', max: a * 0.86, ...o })
+    }
+    line(e.title, b * 0.14, b * 0.12, 0.66, { weight: 700 })
+    line(e.where, b * 0.37, b * 0.085, 0.46)
+    line(e.what, b * 0.5, b * 0.085, 0.56)
+  }, '#ffffff'), 0, ch / 2)
+  // the tab
+  const tw = guide ? 0.11 : 0.06, th = 0.024
+  plane(tw, th, paper(320, Math.round((320 * th) / tw), (c, a, b) => {
+    c.fillStyle = guide ? '#f0d9a0' : '#fff6e2'
+    c.fillRect(0, 0, a, b)
+    if (guide) return
+    if (todo(e.when)) {
+      c.fillStyle = '#d6cfc0'
+      c.fillRect(a * 0.2, b * 0.32, a * 0.6, b * 0.36)
+    } else letter(c, e.when, a / 2, b * 0.55, b * 0.5, '#22263f', { max: a * 0.86 })
+  }, '#ffffff'), TABS[i % TABS.length] * w * 1.2, ch + th / 2 - 0.001)
+  return g
+}
+
+function softDot() {
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
+  const g = c.getContext('2d')
+  const s = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  s.addColorStop(0, 'rgba(255, 255, 255, 1)')
+  s.addColorStop(0.3, 'rgba(255, 255, 255, 0.45)')
+  s.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  g.fillStyle = s
+  g.fillRect(0, 0, 64, 64)
+  return c
 }
