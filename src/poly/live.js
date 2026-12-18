@@ -6,6 +6,7 @@ import { SCALE, cells, cell, place } from './layout.js'
 import { aimWindow, assemble, shared } from './look.js'
 import * as card from './card.js'
 import { makeDock } from './dock.js'
+import { icons } from './icons.js'
 import { FLOOR, VIEW, SUN } from './scenes/delivery.js'
 import { site, boxes } from '../data/projects.js'
 
@@ -42,7 +43,7 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   built.group.position.set(...at)
   built.group.rotation.y = turn
   built.group.scale.setScalar(size)
-  built.on.set(num('day', 0.78), num('lamps', 0.9), num('sun', 0.9))
+  built.on.set(num('day', 0.78), num('lamps', 0.9), num('sun', 1.15))
   parent.add(built.group)
   corners += built.corners
   // what moves: a function of the time, or { tick, spots } when it can be poked too
@@ -51,6 +52,8 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   built.only = !!room // the one box on the page
   built.look = looker(built.group) // so it can have the camera come in close
   built.camera = camera // (so a cat can look at where you point)
+  built.night = shared.uNight // how far into the evening it is, 0 to 1
+  built.evening = () => setEvening(!evening)
   made[name] = built
   const moves = module.play?.(built)
   if (typeof moves === 'function') players.push((built.tick = moves))
@@ -289,7 +292,7 @@ function doors(world) {
     openBox(id, { push: false })
   }
 }
-const pulled = {}
+const pulled = {}, rock = {} // (and they rock a little as they come)
 function slideBoxes(dt) {
   for (const c of cells) {
     const g = made[c.id]?.group
@@ -298,6 +301,12 @@ function slideBoxes(dt) {
     pulled[c.id] = (pulled[c.id] ?? 0) + (want - (pulled[c.id] ?? 0)) * (1 - Math.exp(-dt * 12))
     g.position.z = 0.16 * pulled[c.id]
     g.position.y = place(c)[1] + 0.03 * pulled[c.id]
+    const r = (rock[c.id] ??= { a: 0, v: 0, on: 0 })
+    if (want && !r.on && !still) r.v = 0.36 * (tx * 8 > c.x ? -1 : 1)
+    r.on = want
+    r.v += (-r.a * 190 - r.v * 6) * Math.min(dt, 0.03)
+    r.a += r.v * Math.min(dt, 0.03)
+    g.rotation.z = r.a
   }
 }
 
@@ -326,10 +335,68 @@ function placeButtons() {
     b.style.height = `${(y1 - y0).toFixed(1)}px`
   }
 }
+// ---- day and evening: the lamp on the wall, or the sun in the corner
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+let evening = q.has('evening')
+const dayWall = scene.background.clone(), duskWall = new THREE.Color('#63648a')
+shared.uNight.value = evening ? 1 : 0
+const sky = Object.assign(document.createElement('button'), { id: 'sky', type: 'button', className: 'round' })
+function setEvening(v) {
+  evening = v
+  sky.innerHTML = evening ? icons.sun : icons.moon
+  sky.setAttribute('aria-label', evening ? 'make it day' : 'make it evening')
+  document.body.dataset.sky = evening ? 'evening' : 'day'
+}
+setEvening(evening)
+// (the name on its tape: each letter hops when it is pointed at)
+for (const h of document.querySelectorAll('.masthead h1')) {
+  const name = h.textContent
+  h.setAttribute('aria-label', name)
+  h.replaceChildren(...name.split(' ').flatMap((word, i) => {
+    const w = Object.assign(document.createElement('span'), { className: 'word' })
+    w.setAttribute('aria-hidden', 'true')
+    w.append(...[...word].map((l) => Object.assign(document.createElement('span'), { className: 'letter', textContent: l })))
+    return i ? [' ', w] : [w]
+  }))
+}
+sky.addEventListener('click', () => setEvening(!evening))
+if (!room) document.body.append(sky)
+function nightfall(dt) {
+  const n = shared.uNight, to = evening ? 1 : 0
+  // (above the wall, on a tall screen, there is only the background)
+  if (!unpacking && !room) scene.background.lerpColors(dayWall, duskWall, n.value)
+  if (n.value === to) return
+  n.value = still ? to : Math.abs(to - n.value) < 0.004 ? to : n.value + (to - n.value) * (1 - Math.exp(-dt * 3.4))
+}
+
+// ---- a press on nothing in particular: a few paper stars pop out
+addEventListener('pointerdown', (e) => {
+  if (still || unpacking || e.button || !(e.target === canvas || e.target === document.body || e.target === document.documentElement || e.target.classList?.contains('spot'))) return
+  const n = e.target.classList?.contains('spot') ? 5 : 8
+  for (let i = 0; i < n; i++) {
+    const s = Object.assign(document.createElement('i'), { className: 'spark' })
+    const a = ((i + Math.random() * 0.6) / n) * Math.PI * 2, r = 26 + Math.random() * 30
+    s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px;--turn:${(Math.random() * 300 - 150).toFixed(0)}deg;--c:${['#ffd766', '#ff9cc2', '#aab4ff', '#7fd6c8', '#fffdf8'][i % 5]}`
+    s.addEventListener('animationend', () => s.remove())
+    document.body.append(s)
+  }
+})
+
 // ---- the camera
 const camera = new THREE.PerspectiveCamera(num('fov', 20), 1, 0.5, 90)
 let [px, py, tx, ty] = [0, 0, num('mx', 0), num('my', 0)]
-addEventListener('pointermove', (e) => ([tx, ty] = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]))
+let pointed = -9 // when it was last pointed at something
+addEventListener('pointermove', (e) => {
+  ;[tx, ty] = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]
+  pointed = performance.now() / 1000
+})
+// (with no pointer about, on a phone, the view drifts from side to side by itself)
+const noMouse = matchMedia('(hover: none)').matches && !still && !q.has('mx')
+function drift(t) {
+  if (!noMouse || t - pointed < 2.5) return
+  tx += (Math.sin(t * 0.42) * 0.7 - tx) * 0.02
+  ty += (Math.sin(t * 0.31) * 0.35 - ty) * 0.02
+}
 
 function resize() {
   const [w, h] = [innerWidth, innerHeight]
@@ -406,6 +473,9 @@ function frame(now) {
   const dt = Math.min(0.1, (now - (then || now)) / 1000)
   then = now
   shared.uTime.value = time
+  if (!still) shared.uBreeze.value = time
+  nightfall(dt)
+  drift(now / 1000)
   for (const p of players) p(time)
   close.ease(dt)
   if (!room) slideBoxes(dt)
@@ -431,7 +501,8 @@ window.__fps = () => ({ frames, seconds: (performance.now() - since) / 1000 })
 let unpacking = false, ready = false
 // (the page starts out as if it were being unpacked, so her name and the note never flash up first)
 const settle = () => document.body.classList.remove('is-unpacking')
-const shelfAim = [num('sx', -3.4), num('sy', 5.4), num('sz', -1.9), num('ss', 1.4), num('sw', 0.07)]
+// (the window's light falls on the wall beside the shelf, over the cat steps, with a tree's leaves in it)
+const shelfAim = [num('sx', -8.6), num('sy', 4.9), num('sz', -1.9), num('ss', 1.6), num('sw', 0.06)]
 if (room) {
   const { module } = await show(room)
   Object.assign(orbit, module.view)

@@ -49,7 +49,12 @@ function tiles(m, w, d, colours, size) {
 }
 
 // a lamp on a cord; its light comes out at the bottom
-function lamp(m, h, [x, y, z], c, { power = 0.62, kind = 'dome', light = '#ffcf8a' } = {}) {
+// (`part`: it hangs by itself, so it can swing)
+function lamp(m, h, [x, y, z], c, o = {}) {
+  if (!o.part) return hung(m, h, [x, y, z], c, o)
+  m.part(o.part, [x, h, z], {}, () => hung(m, 0, [0, y - h, 0], c, o))
+}
+function hung(m, h, [x, y, z], c, { power = 0.62, kind = 'dome', light = '#ffcf8a' } = {}) {
   m.tube([[x, h, z], [x, y + 0.12, z]], 0.006, { c: '#fff6e0', sides: 5, n: 2 })
   const outline = { dome: [[0.2, 0], [0.195, 0.05], [0.16, 0.12], [0.1, 0.165], [0.035, 0.18], [0.03, 0.22]], cone: [[0.21, 0], [0.045, 0.19], [0.04, 0.25]], bell: [[0.17, 0], [0.135, 0.03], [0.115, 0.09], [0.1, 0.15], [0.05, 0.19], [0.03, 0.23]] }[kind]
   m.at([x, y, z], {}, () => {
@@ -57,7 +62,7 @@ function lamp(m, h, [x, y, z], c, { power = 0.62, kind = 'dome', light = '#ffcf8
     m.lathe([...outline].reverse().map(([r, v]) => [Math.max(0.004, r - 0.008), v]), { c: '#fff3d6', sides: 14, flat: true, glow: 0.35 })
     m.ball(0.052, { at: [0, 0.03, 0], c: '#fff1c8', glow: 2, detail: 2 })
   })
-  m.light({ at: [x, y + 0.02, z], r: 0.06, c: light, power, rays: 90, halo: 0.55 })
+  m.light({ at: [x, y + 0.02, z], r: 0.06, c: light, power, rays: 90, halo: 0.66 })
 }
 
 const word = (text, ink = '#4a3428') => (g, a, b) => {
@@ -166,18 +171,18 @@ const rooms = {
   research(m, w, h, d) {
     walls(m, w, h, d, { wall: '#9dc2a0', side: '#a9cbab', ceiling: '#eaf3e2' })
     planks(m, w, d, '#cf9862', { n: 17 })
-    lamp(m, h, [0.15, 0.98, -0.7], '#e2604f', { kind: 'dome', power: 0.5 })
-    m.at([-0.35, 0, -0.78], { ry: 0.1 }, () => {
+    lamp(m, h, [0.15, 0.98, -0.7], '#e2604f', { kind: 'dome', power: 0.5, part: 'lamp' })
+    m.part('carton', [-0.35, 0, -0.78], { ry: 0.1 }, () => {
       carton(m, { w: 0.72, h: 0.4, d: 0.52, flaps: open, draw: word('books') })
-      m.at([-0.27, 0.22, -0.02], { rz: 0.03 }, () => books(m, ['#4a78e6', '#e2574f', '#ffd45e', '#3f9d78', '#ffffff', '#8f6fd8', '#ff9a85'].map((c) => ({ c, w: 0.062, band: '#fff1cf' })), { h: 0.34, d: 0.24 }))
+      m.at([-0.27, 0.22, -0.02], { rz: 0.03 }, () => books(m, ['#4a78e6', '#e2574f', '#ffd45e', '#3f9d78', '#ffffff', '#8f6fd8', '#ff9a85'].map((c) => ({ c, w: 0.062, band: '#fff1cf' })), { h: 0.34, d: 0.24, part: 'book-' }))
     })
-    m.at([0.62, 0, -0.95], { s: 1.7, ry: -0.2 }, () => stack(m, ['#e2574f', '#4a78e6', '#ffd45e', '#3f9d78']))
+    m.part('pile', [0.62, 0, -0.95], { s: 1.7, ry: -0.2 }, () => stack(m, ['#e2574f', '#4a78e6', '#ffd45e', '#3f9d78']))
     // pictures still to hang, against the wall
     const picture = (a, b, frame, draw) => {
       m.frame(a, b, 0.035, 0.034, { at: [0, b / 2, 0], c: frame, r: 0.01 })
       m.card(a - 0.06, b - 0.06, 260, draw, { at: [0, b / 2, 0.012], c: '#fff6e6' })
     }
-    m.at([1.45, 0, -1.4], { rx: -0.14, ry: -0.06 }, () => picture(0.56, 0.72, '#8a5a3c', (g, a, b) => {
+    m.part('hills', [1.28, 0, -1.1], { rx: -0.14, ry: -0.06 }, () => picture(0.56, 0.72, '#8a5a3c', (g, a, b) => {
       g.fillStyle = '#9fc6f2'
       g.fillRect(0, 0, a, b * 0.62)
       g.fillStyle = '#f2b45a'
@@ -193,7 +198,7 @@ const rooms = {
       g.lineTo(0, b)
       g.fill()
     }))
-    m.at([-1.55, 0, -1.38], { rx: -0.16, ry: 0.1 }, () => picture(0.5, 0.5, '#ffd066', (g, a, b) => {
+    m.part('dots', [-1.24, 0, -1.1], { rx: -0.16, ry: 0.1 }, () => picture(0.5, 0.5, '#ffd066', (g, a, b) => {
       for (const [c, x, y, r] of [['#e2574f', 0.36, 0.42, 0.24], ['#3f6fd8', 0.62, 0.6, 0.2], ['#ffc94f', 0.66, 0.3, 0.12]]) {
         g.fillStyle = c
         g.beginPath()

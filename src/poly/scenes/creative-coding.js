@@ -8,6 +8,7 @@ import { planks } from '../parts.js'
 import { fit, letter } from '../type.js'
 import { CARD, PICTURE, cardsOf, chaseOf, pack, slab } from '../cards.js'
 import { packs } from '../packs.js'
+import { around8, toy } from '../fun.js'
 import { boxes } from '../../data/projects.js'
 import { sets as SETS } from '../../data/sets.js'
 import { sketches, words } from '../../data/sketches.js'
@@ -54,7 +55,7 @@ export function build(m) {
   })
   sign(m)
   tent(m)
-  m.at([1.47, 0, -0.27], { rx: -0.2, ry: -0.08 }, () => binder(m))
+  m.part('binder', [1.47, 0, -0.27], { rx: -0.2, ry: -0.08 }, () => binder(m))
   // the room's own light, from the front
   m.light({ at: [0, H - 0.04, -0.08], dir: [0, -0.5, -0.86], w: W - 0.4, h: 0.06, c: '#e3e6ff', power: 1.1, rays: 40 })
   tape(m, boxes.find((b) => b.id === 'creative-coding').label, W, { long: 1.62, turn: 0.016, off: 0.3 })
@@ -222,7 +223,7 @@ function sign(m) {
 // "pick a pack and rip it open", folded like a little tent on the floor
 function tent(m) {
   const [w, h] = [0.46, 0.2]
-  m.at([0.04, 0, -0.2], { ry: -0.08 }, () => {
+  m.part('tent', [0.04, 0, -0.2], { ry: -0.08 }, () => {
     for (const s of [1, -1])
       m.at([0, 0, s * 0.036], { rx: s * 0.33 }, () => {
         m.box(w, h, 0.008, { c: s > 0 ? C.paper : shade(C.paper, 0.92), r: 0.003, seg: 1 })
@@ -288,13 +289,25 @@ export function play(built) {
       return clip
     }).filter(Boolean)
   })
+  // the sign on its chains, the folded card and the binder: each can be poked
+  const free = spots[0].visible // (not while a pack is open)
+  const sign = toy(parts.sign, { stiff: 34, damp: 0.9 }), tent = toy(parts.tent, { stiff: 150, damp: 5 }), binder = toy(parts.binder, { stiff: 150, damp: 6 })
+  let then = 0
   return {
     tick(time) {
       t = time % LOOP
+      const dt = then ? Math.min(0.1, Math.max(0, time - then)) : 0
+      then = time
       tick(time)
       for (const c of clips) c.live()
-      parts.sign.rotation.z = Math.sin(time * 0.9) * 0.012
+      sign.lean(Math.sin(time * 0.9) * 0.012)
+      for (const it of [sign, tent, binder]) it.tick(dt)
     },
-    spots,
+    spots: [
+      ...spots,
+      { label: 'the sign: give it a swing', corners: around8([-1.08, H - 0.35, -1.2], [0.94, 0.32, 0.06]), visible: free, hover: (on) => on && sign.push(0.25, 0, 0.2), press: () => sign.push(1.6, 0, 1.5) },
+      { label: 'a little card: boop', corners: around8([0.04, 0.1, -0.2], [0.48, 0.22, 0.12]), visible: free, press: () => (tent.hop(1.5), tent.spin(1, 0.75)) },
+      { label: 'my binder: give it a nudge', corners: around8([1.47, 0.2, -0.3], [0.34, 0.42, 0.1]), visible: free, hover: (on) => on && binder.push(0, 0, 0.4), press: () => (binder.hop(1.5), binder.push(0, 0, 1.8)) },
+    ],
   }
 }

@@ -3,9 +3,11 @@
 // box that the shelf came in.
 import { clamp, heart, lerp, lines, mix, shade } from '../kit.js'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { HAND, books, cactus, carton, fairyLights, ginger, leaf, pot } from '../props.js'
 import { EYES, PIENI, RIG, pieniHead } from '../cats.js'
 import { pieniBody } from '../pieni.js'
+import { around8, floaters, plainLit, toy } from '../fun.js'
 import { planks } from '../parts.js'
 import { CREAM, DUST, WOOD, glow } from '../box.js'
 import { BOARD, DEPTH, FRONT, LIP, SCALE, TOP, WIDTH, cells, shelves } from '../layout.js'
@@ -23,13 +25,13 @@ export function build(m) {
   bookcase(m)
   // (the gaps up the middle are kept clear: Pieni's way up and down)
   m.at([6.02, shelves[0], -1.2], { ry: 0.3 }, () => jar(m))
-  m.at([5.92, shelves[2], -1.1], { ry: 0.5 }, () => roll(m))
+  m.part('roll', [5.92, shelves[2], -1.1], { ry: 0.5 }, () => roll(m))
   m.at([-1.3, TOP, -0.72], { s: CAT }, () => ginger(m, { pupils: false }))
   m.at([PARCEL.x, TOP, PARCEL.z], { s: CAT }, () => parcel(m))
   // on top, too: a trailing plant at the left end, a few books and a cactus
   m.at([-5.35, TOP, -1.35], {}, () => trailing(m))
   m.at([0.9, TOP, -1.75], { ry: 0.04 }, () => shelfBooks(m))
-  m.at([-4.1, TOP, -1.3], { s: 4.2 }, () => cactus(m))
+  m.part('cactus', [-4.1, TOP, -1.3], { s: 4.2 }, () => cactus(m))
   // Pieni, all of her: she gets about (see play)
   m.at(PIENI_REST, { ry: Math.PI / 2, s: CAT }, () => pieniHead(m))
   // fairy lights along the front of the top, hanging down a little at each end
@@ -226,7 +228,7 @@ function shelfBooks(m) {
   ].map((b) => ({ w: 0.15 + (b.h * 7) % 0.05, ...b }))
   m.box(0.08, 0.7, 0.62, { at: [-0.05, 0, 0], c: '#f2a0b4', r: 0.03, seg: 2, gloss: 0.4 })
   m.box(0.5, 0.06, 0.62, { at: [0.18, 0, 0], c: '#f2a0b4', r: 0.02, seg: 1, gloss: 0.4 })
-  const x = books(m, list, { h: 1.05, d: 0.62 })
+  const x = books(m, list, { h: 1.05, d: 0.62, part: 'book-' })
   m.at([x + 0.14, 0, 0], { s: [-1, 1, 1] }, () => {})
   m.box(0.08, 0.7, 0.62, { at: [x + 0.22, 0, 0], c: '#f2a0b4', r: 0.03, seg: 2, gloss: 0.4 })
 }
@@ -243,8 +245,8 @@ export function jar(m) {
     m.cyl(0.07, 0.064, 0.33, { at: [0, long - 0.04, 0], c: shade(c, 0.86), sides: 10, r: 0.016, seg: 1, flat: true, chip: 0.03, gloss: 0.5 })
     m.box(0.026, 0.2, 0.02, { at: [0, long + 0.06, 0.075], c: shade(c, 0.74), r: 0.006, seg: 1 })
   }
-  ;[['#2f4096', 0.8, 0.2], ['#ff74ab', 0.78, 1.45], ['#8b97e8', 0.82, 2.75], ['#e6f24e', 0.7, 4.0], ['#4cc07a', 0.74, 5.3]].forEach(([c, long, a]) =>
-    m.at([Math.sin(a) * 0.12, 0.1, Math.cos(a) * 0.12], { ry: a }, () => m.at([0, 0, 0], { rx: 0.16 }, () => marker(c, long))),
+  ;[['#2f4096', 0.8, 0.2], ['#ff74ab', 0.78, 1.45], ['#8b97e8', 0.82, 2.75], ['#e6f24e', 0.7, 4.0], ['#4cc07a', 0.74, 5.3]].forEach(([c, long, a], i) =>
+    m.part('marker-' + i, [Math.sin(a) * 0.12, 0.1, Math.cos(a) * 0.12], { ry: a }, () => m.at([0, 0, 0], { rx: 0.16 }, () => marker(c, long))),
   )
 }
 
@@ -341,6 +343,7 @@ export function play(built) {
   let now = clock(), last = now
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
   const smooth01 = (k) => (k = clamp(k), k * k * (3 - 2 * k))
+  const { night } = built // how far into the evening it is
 
   // ---- Pieni: one soft body on a skeleton (pieni.js), her drawn head on its
   // head bone. Where she stands and which way she faces > her hips (she rears
@@ -388,6 +391,7 @@ export function play(built) {
   const STAND = { pitch: 0, lift: 0, flex: 0, roll: 0, flA: 0.05, flB: -0.05, frA: 0.05, frB: -0.05, blA: -0.22, blB: 0.42, brA: -0.22, brB: 0.42, hy: 0, hp: 0, hr: 0, ...tail('up') }
   const pose = {} // as she is
   let ground = TOP, inBox = true, phase = 'box'
+  let petted = -9, called = false // when she was last petted, and whether that got her going
   let tailYaw = 0, tailV = 0 // (her tail lags behind when she turns)
   // what is shown follows the pose on springs, so nothing ever snaps: which way
   // she faces, and her head
@@ -408,14 +412,16 @@ export function play(built) {
     const low = Math.min(drop(p.flA, p.flB, 0.34), drop(p.frA, p.frB, 0.34), drop(p.blA, p.blB, 0.38) - 0.016, drop(p.brA, p.brB, 0.38) - 0.016)
     pivot.position.y = RIG.hip[1] + p.lift - (p.plant || 0) * low
     pivot.rotation.set(p.pitch, 0, p.roll)
-    fur.uniforms.uLevel.value = (built.on.x * 0.6 + built.on.y * 0.4) / 0.83
+    fur.uniforms.uLevel.value = ((built.on.x * 0.6 + built.on.y * 0.4) / 0.83) * (1 - 0.48 * night.value)
     mesh.chest.rotation.x = p.flex
     mesh.hips.rotation.x = -p.flex * 0.35
     for (const k of ['fl', 'fr', 'bl', 'br']) {
       mesh[k].rotation.x = p[k + 'A']
       mesh[k + '2'].rotation.x = p[k + 'B']
     }
-    mesh.head.rotation.set(sm.hp, sm.hy, p.hr, 'YXZ')
+    // (being petted: her head rolls into it)
+    const glad = clamp(1 - (now - petted) / 1.8) * smooth01((now - petted) * 6)
+    mesh.head.rotation.set(sm.hp - 0.16 * glad, sm.hy, p.hr + 0.24 * glad * Math.sin((now - petted) * 7), 'YXZ')
     // the tail: its curl, a wave running down it, and a lag when she turns
     tailV += ((sm.yaw - tailYaw) * 40 - tailV * 9) * dt
     tailYaw += tailV * dt
@@ -646,9 +652,16 @@ export function play(built) {
   Object.assign(pose, inTheBox()(0))
   show(pose, 0.016)
   const idle = (t) => [0.45 * Math.sin(t * 0.7) + 0.2 * Math.sin(t * 1.9), 0.12 * Math.sin(t * 0.43)]
+  // (a ball of yarn on the move is worth a look)
+  const watching = (t) => {
+    if (!yarn.lively) return idle(t)
+    const g = gaze(yarn.at)
+    return [g.hy, g.hp - 0.5]
+  }
   async function life() {
-    await doing(8 + rand() * 2, inTheBox(idle))
+    await doing(8 + rand() * 2, inTheBox(watching), 0.3, () => called && now - petted > 1.6)
     for (;;) {
+      called = false
       // a butterfly comes in from the right, goes past her, and settles on the rug
       phase = 'sees a butterfly'
       fly.visit()
@@ -701,7 +714,8 @@ export function play(built) {
       await hop(TOP_BACK, BOX, { high: 1.0, time: 0.6 })
       inBox = true
       phase = 'box'
-      await doing(4 + rand() * 4, inTheBox(idle))
+      called = false
+      await doing(4 + rand() * 4, inTheBox(watching), 0.3, () => called && now - petted > 1.6)
     }
   }
 
@@ -743,6 +757,45 @@ export function play(built) {
   addEventListener('pointermove', (e) => pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1))
   const ray = new THREE.Raycaster(), target = new THREE.Vector3(), headW = new THREE.Vector3()
   const eyeLook = { x: 0, y: 0 }
+  let purred = -9
+
+  // ---- things on the shelf that can be poked
+  const puffs = floaters(group)
+  const headSpot = (head, up) => group.worldToLocal(head.getWorldPosition(new THREE.Vector3())).add(v.set(0, up, 0.3)).toArray()
+  const hearts = (head) => puffs.send('heart', headSpot(head, 0.75), 6, { size: 0.34, up: 1.1, wide: 1.0, life: 1.5 })
+  const several = (name) => Object.keys(parts).filter((k) => k.startsWith(name)).map((k) => parts[k])
+  const bookToys = several('book-').map((b) => toy(b, { stiff: 160, damp: 7, gravity: 16 }))
+  const pens = several('marker-').map((b) => toy(b, { stiff: 90, damp: 4, gravity: 14, give: 0.5 }))
+  const prickly = toy(parts.cactus, { stiff: 170, damp: 4.5, gravity: 18 })
+  const tape = toy(parts.roll, { pivot: [0, 0.34, 0], axis: [0, 0, 1], gravity: 14 })
+  const toys = [...bookToys, ...pens, prickly, tape]
+  const later = (seconds, fn) => setTimeout(fn, seconds * 1000)
+
+  // the plant: its vines sway, and rustle when it is poked
+  const vines = several('vine-').map((mesh, i) => ({ mesh, q: mesh.quaternion.clone(), i, a: 0, v: 0 }))
+  const sway = new THREE.Euler(), swayQ = new THREE.Quaternion()
+  function moveVines(dt) {
+    for (const w of vines) {
+      w.v += (-w.a * 46 - w.v * 2.4) * dt
+      w.a += w.v * dt
+      const air = still ? 0 : 0.022 * Math.sin(now * 0.9 + w.i * 1.7) + 0.01 * Math.sin(now * 2.1 + w.i)
+      w.mesh.quaternion.copy(w.q).multiply(swayQ.setFromEuler(sway.set(w.a * 0.35 + air * 0.4, 0, w.a + air)))
+    }
+  }
+
+  // the fairy lights: they go out, and come back on one after another, running or not
+  const bulbs = built.material.uniforms.uBulbs.value
+  let relit = -9, running = false
+  function moveLights() {
+    const t = now - relit
+    bulbs.x = t < 1.5 ? lerp(-OUT - 0.5, OUT + 0.6, t / 1.5) : 99
+    bulbs.y = running && !still ? 1 : 0
+  }
+
+  // ---- a ball of yarn on the floor: it can be rolled, or thrown along
+  const yarn = yarnBall()
+  group.add(yarn.mesh, yarn.shade)
+  const catAt = { x: 0, z: 0 }
 
   if (!still) life()
   function tick() {
@@ -781,6 +834,14 @@ export function play(built) {
     }
     show(pose, dt)
     fly.tick(now, dt)
+    for (const t of toys) t.tick(dt)
+    puffs.tick(dt)
+    moveVines(dt)
+    moveLights()
+    // (Pieni runs into the yarn now and then)
+    const cat = !inBox && pose.y < FLOOR_Y + 0.6 ? { x: pose.x, z: pose.z, vx: (pose.x - catAt.x) / Math.max(dt, 0.004), vz: (pose.z - catAt.z) / Math.max(dt, 0.004) } : null
+    ;[catAt.x, catAt.z] = [pose.x, pose.z]
+    yarn.tick(dt, cat)
     if (window.__rec) {
       const w = (b) => b.getWorldPosition(new THREE.Vector3()).toArray().map((n) => +n.toFixed(4))
       window.__rec.push([+now.toFixed(4), phase, ...w(mesh.head), ...w(mesh.fl2), ...w(mesh.br2), ...w(mesh.t4), ...w(mesh.chest)])
@@ -835,11 +896,159 @@ export function play(built) {
     gHead.quaternion.copy(gHeadQ)
     gHead.rotateY(gLook.yaw)
     gHead.rotateX(gLook.pitch)
+    // (petted: it nuzzles up, and purrs)
+    const glad = clamp(1 - (now - purred) / 2) * smooth01((now - purred) * 6)
+    if (glad) gHead.rotateX(-0.2 * glad), gHead.rotateZ(0.2 * glad * Math.sin((now - purred) * 6) + 0.008 * glad * Math.sin(now * 70))
     gTail.quaternion.copy(gTailQ)
-    gTail.rotateZ(0.18 * Math.sin(now * 1.3) + 0.08 * Math.sin(now * 3.1))
+    gTail.rotateZ((still ? 0 : 0.18 * Math.sin(now * 1.3) + 0.08 * Math.sin(now * 3.1)) + 0.3 * glad * Math.sin((now - purred) * 9))
   }
+  // ---- what can be pressed
+  const onTop = (x0, x1, h, z, d = 0.7) => around8([(x0 + x1) / 2, TOP + h / 2, z], [x1 - x0, h, d])
+  const spots = [
+    { label: 'the lamp: day or evening', corners: around8([OUT + 1.6, 5.97, WALL + 0.6], [1.0, 0.75, 0.9]), press: () => built.evening?.() },
+    {
+      label: 'the fairy lights: make them dance',
+      corners: around8([0, TOP - 0.24, FRONT + 0.06], [OUT * 2, 0.62, 0.1]),
+      press: () => ((relit = now), (running = !running)),
+    },
+    {
+      label: 'the plant: give it a rustle',
+      corners: around8([-5.45, TOP + 0.1, -0.6], [2.0, 1.9, 1.4]),
+      hover: (on) => on && vines.forEach((w) => (w.v += 0.25)),
+      press() {
+        vines.forEach((w, i) => (w.v += (i % 2 ? -1 : 1) * 1.5))
+        puffs.send('leaf', [-5.4, TOP + 0.7, 0.4], 7, { size: 0.3, up: 1.0, fall: 1.5, wide: 1.6, life: 3 })
+      },
+    },
+    { label: 'the cactus: careful, it bites', corners: onTop(-4.5, -3.7, 1.0, -1.3), hover: (on) => on && prickly.push(0, 0, 0.9), press: () => (prickly.hop(3.2), prickly.push(0, 0, 4)) },
+    {
+      label: 'books: make them hop',
+      corners: onTop(0.9, 2.5, 1.05, -1.75),
+      hover: (on) => on && bookToys.forEach((b, i) => later(i * 0.04, () => b.push(0, 0, 0.35))),
+      press: () => bookToys.forEach((b, i) => later(i * 0.07, () => (b.hop(3.1), b.push(0, 0, i % 2 ? 0.8 : -0.8)))),
+    },
+    { label: 'a roll of tape: spin it', corners: around8([5.92, shelves[2] + 0.36, -1.1], [0.85, 0.85, 0.5]), press: () => (tape.hop(2.4), tape.spin(-1, 0.7)) },
+    { label: 'markers: pop', corners: around8([6.02, shelves[0] + 0.6, -1.2], [0.75, 1.25, 0.7]), press: () => pens.forEach((b, i) => later(i * 0.08, () => (b.hop(3.4 + rand()), b.spin(1, 0.6)))) },
+    {
+      label: 'Tigger: say hi',
+      corners: around8([gHead.position.x, (TOP + gHead.position.y + 0.75) / 2, gHead.position.z], [1.75, gHead.position.y + 0.75 - TOP, 0.9]),
+      press: () => ((purred = now), hearts(gHead)),
+    },
+    {
+      label: 'Pieni: say hi',
+      corners: () => around8([pose.x, pose.y + 0.95, pose.z + (inBox ? 0.4 : 0)], inBox ? [1.5, 1.7, 0.6] : [2.0, 1.9, 1.0]),
+      press: () => ((petted = now), (called = true), hearts(mesh.head)),
+    },
+    {
+      label: 'a blue butterfly: shoo',
+      corners: () => around8([fly.at.x, fly.at.y + 0.1, fly.at.z], [0.9, 0.8, 0.5]),
+      visible: () => fly.mesh.visible && fly.staying,
+      press: () => fly.flee({ x: pose.x, z: pose.z }),
+    },
+    {
+      label: 'a ball of yarn: roll it',
+      corners: () => around8([yarn.at.x, yarn.at.y, yarn.at.z], [0.95, 0.95, 0.4]),
+      press: () => yarn.roll((yarn.at.x > 1 ? -1 : 1) * (5 + rand() * 2.5), (rand() - 0.5) * 1.6),
+      drag: { span: [[-1, FLOOR_Y, 2.6], [1, FLOOR_Y, 2.6]], move: (dx) => yarn.pull(dx), end: () => yarn.letGo() },
+    },
+  ]
   if (new URLSearchParams(location.search).has('debug')) window.__pieni = { get pose() { return { ...pose } }, get phase() { return phase }, fly, head: mesh.head, camera: built.camera }
-  return { tick, spots: [] }
+  return { tick, spots }
+}
+
+// A ball of pink yarn, wound every which way. It rolls on the floor in front of
+// the shelf, slows down, and comes back off the ends of it.
+function yarnBall() {
+  const R = 0.42, ENDS = [-5.6, 6.6], SIDES = [0.75, 3.6]
+  // (all one mesh; its three pinks are three dots of a tiny picture)
+  const pinks = new THREE.DataTexture(new Uint8Array([233, 106, 147, 255, 255, 143, 176, 255, 255, 179, 200, 255]), 3, 1)
+  pinks.colorSpace = THREE.SRGBColorSpace
+  pinks.needsUpdate = true
+  const pieces = []
+  const add = (geo, pink) => {
+    const g = geo.index ? geo.toNonIndexed() : geo
+    g.attributes.uv.array.fill((pink + 0.5) / 3)
+    pieces.push(g)
+  }
+  add(new THREE.IcosahedronGeometry(R * 0.93, 3), 0)
+  const turned = new THREE.Matrix4(), way = new THREE.Euler()
+  const turns = 21
+  for (let i = 0; i < turns; i++) {
+    // (rings in three bundles, each wound its own way)
+    const set = i % 3, k = (Math.floor(i / 3) / (turns / 3 - 1)) * 2 - 1, off = k * 0.62
+    const ring = new THREE.TorusGeometry(R * 0.965 * Math.sqrt(1 - off * off), 0.03, 5, 34).translate(0, 0, off * R * 0.965)
+    add(ring.applyMatrix4(turned.makeRotationFromEuler(way.set([0.3, 1.5, 0.7][set], [0.2, 0.5, 1.7][set], 0))), i % 5 === 0 ? 2 : 1)
+  }
+  const mesh = new THREE.Mesh(mergeGeometries(pieces), plainLit({ map: pinks }))
+  const at = new THREE.Vector3(3.5, FLOOR_Y + R + 0.02, 2.7), v = new THREE.Vector3()
+  const art = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
+  const g = art.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(60, 35, 20, 0.5)')
+  grad.addColorStop(1, 'rgba(60, 35, 20, 0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(art), transparent: true, depthWrite: false }))
+  shade.rotation.x = -Math.PI / 2
+  const q = new THREE.Quaternion(), axis = new THREE.Vector3()
+  let held = false, pulled = 0, since = 9, high = 0, vy = 0
+  const settle = () => {
+    mesh.position.copy(at).setY(at.y + high)
+    shade.position.set(at.x + 0.05, FLOOR_Y + 0.045, at.z + 0.05)
+    shade.material.opacity = 1 - Math.min(0.6, high)
+  }
+  settle()
+  return {
+    mesh, shade, at,
+    get lively() { return since < 1.2 },
+    roll(x, z) {
+      v.set(x, 0, z)
+      vy = 2.4
+      since = 0
+    },
+    pull(dx) {
+      held = true
+      pulled += dx
+      since = 0
+    },
+    letGo() {
+      held = false
+    },
+    tick(dt, cat) {
+      since += dt
+      if (!dt) return
+      const was = { x: at.x, z: at.z }
+      if (held) {
+        at.x = clamp(at.x + pulled, ENDS[0], ENDS[1])
+        // (how fast it is going when it is let go: a throw)
+        v.x = lerp(v.x, clamp(pulled / dt, -11, 11), 0.35)
+        v.z = 0
+      } else {
+        at.x += v.x * dt
+        at.z += v.z * dt
+        v.multiplyScalar(Math.exp(-dt * 0.95))
+        if (v.lengthSq() < 0.004) v.set(0, 0, 0)
+        else if (v.lengthSq() > 0.3) since = 0
+      }
+      pulled = 0
+      if (cat) {
+        const dx = at.x - cat.x, dz = at.z - cat.z, d = Math.hypot(dx, dz)
+        if (d < 1.0 && d > 0.01) {
+          const push = Math.max(1.6, Math.hypot(cat.vx, cat.vz) * 1.25)
+          v.set((dx / d) * Math.min(push, 7), 0, (dz / d) * Math.min(push, 7) * 0.5)
+        }
+      }
+      for (const [k, [a, b]] of [['x', ENDS], ['z', SIDES]]) {
+        if (at[k] < a) (at[k] = a), (v[k] = Math.abs(v[k]) * 0.6)
+        else if (at[k] > b) (at[k] = b), (v[k] = -Math.abs(v[k]) * 0.6)
+      }
+      vy -= 12 * dt
+      high += vy * dt
+      if (high < 0) (high = 0), (vy = vy < -0.8 ? -vy * 0.4 : 0)
+      const mx = at.x - was.x, mz = at.z - was.z, far = Math.hypot(mx, mz)
+      if (far > 1e-5) mesh.quaternion.premultiply(q.setFromAxisAngle(axis.set(mz / far, 0, -mx / far), far / R))
+      settle()
+    },
+  }
 }
 
 // A butterfly, pink and yellow, that flutters about where it is told.
@@ -963,6 +1172,7 @@ function butterfly() {
   const self = {
     mesh, at,
     get resting() { return resting },
+    get staying() { return settle }, // (not on its way out)
     // in from the right, past her box and the books, and down onto the rug
     visit() {
       at.set(13.5, TOP + 1.2, 1.4)

@@ -49,20 +49,69 @@ export const shared = {
   uUp: { value: beams.up },
   uPane: { value: new THREE.Vector4(0, 0, 1, 0.1) }, // its middle (across, up), how big, how soft its edges
   uTime: { value: 0 },
+  uBreeze: { value: 0 }, // (the time too, but standing still for who wants no motion)
+  uNight: { value: 0 }, // 0 by day, 1 in the evening: only the lamps, and the moon in the window
+  uLeaves: { value: null }, // the tree outside it
+}
+
+// A branch across the top of the window, for its shadow: blurred, white on black.
+function branch() {
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 })
+  const g = c.getContext('2d')
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, 256, 256)
+  g.filter = 'blur(1.5px)'
+  g.strokeStyle = g.fillStyle = '#fff'
+  g.lineCap = 'round'
+  const twig = (pts, w, n, size) => {
+    const p = (t) => [0, 1].map((k) => (1 - t) ** 2 * pts[0][k] + 2 * t * (1 - t) * pts[1][k] + t * t * pts[2][k])
+    g.lineWidth = w
+    g.beginPath()
+    g.moveTo(...pts[0])
+    g.quadraticCurveTo(...pts[1], ...pts[2])
+    g.stroke()
+    for (let i = 1; i <= n; i++) {
+      const [x, y] = p(i / n), [a, b] = p(Math.max(0, i / n - 0.05))
+      g.save()
+      g.translate(x, y)
+      g.rotate(Math.atan2(y - b, x - a) + (i === n ? 0 : i % 2 ? 0.9 : -0.9))
+      g.beginPath()
+      const l = size * (0.8 + ((i * 7) % 5) * 0.1)
+      g.moveTo(0, 0)
+      g.quadraticCurveTo(l * 0.42, -l * 0.55, l, 0)
+      g.quadraticCurveTo(l * 0.42, l * 0.55, 0, 0)
+      g.fill()
+      g.restore()
+    }
+  }
+  twig([[262, 40], [210, 50], [122, 108]], 5, 9, 40)
+  twig([[262, 108], [226, 128], [178, 190]], 4, 6, 38)
+  twig([[226, -6], [176, 14], [112, 34]], 4, 6, 36)
+  const t = new THREE.CanvasTexture(c)
+  t.generateMipmaps = false
+  t.minFilter = THREE.LinearFilter
+  return t
 }
 
 export const windowLight = /* glsl */ `
 uniform vec3 uSide, uUp;
 uniform vec4 uPane;
+uniform float uBreeze;
+uniform sampler2D uLeaves;
 float bar(float x, float half_, float soft) { return smoothstep(half_ + soft, half_ - soft, abs(x)); }
 float windowLight(vec3 p) {
   vec2 q = (vec2(dot(p, uSide), dot(p, uUp)) - uPane.xy) / uPane.z;
   float soft = uPane.w;
+  // (the leaves move with the breeze, the ones further out on the branch more)
+  vec2 t = q / vec2(-5.4, 4.7) + vec2(0.45, 0.5);
+  float far = 1.0 - t.x;
+  t += vec2(sin(uBreeze * 0.9 + t.y * 5.0) * 0.012, (sin(uBreeze * 0.7) * 0.035 + sin(uBreeze * 1.9 + t.x * 9.0) * 0.014)) * (0.35 + far);
+  float leaves = texture2D(uLeaves, t).r;
   q.x = abs(q.x) - 1.72; // two of them
   float w = bar(q.x, 1.3, soft) * bar(q.y, 2.1, soft);
   w *= 1.0 - bar(q.x, 0.045, soft);
   w *= 1.0 - bar(abs(q.y) - 0.7, 0.045, soft);
-  return w;
+  return w * (1.0 - 0.88 * leaves);
 }`
 
 // Little bulbs in a row (what is made with `group: 2`): how far along x they are
@@ -77,6 +126,7 @@ float bulb(float x) {
 }`
 
 export function litMaterial(map, most = [1, 1, 1]) {
+  shared.uLeaves.value ??= branch()
   return new THREE.ShaderMaterial({
     uniforms: {
       ...shared,
@@ -89,6 +139,7 @@ export function litMaterial(map, most = [1, 1, 1]) {
       attribute vec4 tint;
       attribute vec3 glow, lit0, lit1, lit2;
       uniform vec3 uMost, uOn;
+      uniform float uNight;
       ${bulbs}
       varying vec2 vUv;
       varying vec3 vTint, vLight, vSun, vGlow, vN, vP;
@@ -100,8 +151,8 @@ export function litMaterial(map, most = [1, 1, 1]) {
         vUv = uv;
         vTint = tint.rgb * tint.rgb;
         vShine = tint.a;
-        vLight = lit0 * lit0 * (uMost.x * uOn.x) + lit1 * lit1 * (uMost.y * uOn.y);
-        vSun = lit2 * lit2 * (uMost.z * uOn.z);
+        vLight = lit0 * lit0 * (uMost.x * uOn.x) * mix(vec3(1.0), vec3(0.2, 0.23, 0.42), uNight) + lit1 * lit1 * (uMost.y * uOn.y * (1.0 + 0.45 * uNight));
+        vSun = lit2 * lit2 * (uMost.z * uOn.z) * mix(vec3(1.0), vec3(0.1, 0.15, 0.32), uNight);
         vec3 g = glow * glow * 6.0;
         float on = bulb(position.x);
         vGlow = vec3(g.x + (g.y + g.z * on) * (0.25 + 0.75 * uOn.y));
@@ -294,8 +345,9 @@ function halos(lights, { uOn, uBulbs, uTime }) {
   g.setAttribute('kind', new THREE.InstancedBufferAttribute(Float32Array.from(lights.map((l) => (l.group === 2 ? 1 : 0))), 1))
   g.instanceCount = lights.length
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uOn, uBulbs, uTime },
+    uniforms: { uOn, uBulbs, uTime, uNight: shared.uNight },
     vertexShader: /* glsl */ `
+      uniform float uNight;
       attribute vec4 spot;
       attribute vec3 hue;
       attribute float kind;
@@ -305,7 +357,7 @@ function halos(lights, { uOn, uBulbs, uTime }) {
       varying vec3 vHue;
       void main() {
         q = position.xy;
-        vHue = hue * uOn.y * (kind > 0.5 ? bulb(spot.x) : 1.0);
+        vHue = hue * uOn.y * (1.0 + 0.8 * uNight) * (kind > 0.5 ? bulb(spot.x) : 1.0);
         vec4 p = modelViewMatrix * vec4(spot.xyz, 1.0);
         float s = length(modelMatrix[0].xyz) * spot.w;
         p.xyz += normalize(-p.xyz) * s * 0.35;

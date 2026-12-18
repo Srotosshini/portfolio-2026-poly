@@ -131,12 +131,14 @@ export function cactus(m, s = 1) {
 // --------------------------------------------------------------------- books
 
 // Standing in a row, spines to the front, from x = 0 to the right. Returns how far they reach.
-export function books(m, list, { h = 0.22, d = 0.16 } = {}) {
+// (`part`: each is a part of its own, so it can move: that and its number is its name.)
+export function books(m, list, { h = 0.22, d = 0.16, part = null } = {}) {
   let x = 0
-  for (const b of list) {
+  for (const [i, b] of list.entries()) {
     const w = b.w ?? 0.032 + m.rand() * 0.016
     const bh = h * (b.h ?? 0.82 + m.rand() * 0.24)
-    m.at([x + w / 2, 0, 0], { rz: b.lean ?? 0 }, () => {
+    const put = part ? (...a) => m.part(part + i, ...a) : (...a) => m.at(...a)
+    put([x + w / 2, 0, 0], { rz: b.lean ?? 0 }, () => {
       m.box(w, bh, d, { c: b.c, r: 0.005, seg: 1, gloss: 0.2 })
       for (const y of b.bands ?? [0.16, 0.8]) m.box(w * 1.02, bh * 0.045, 0.004, { at: [0, bh * y, d / 2], r: 0.001, seg: 1, c: b.band ?? '#fff1cf' })
     })
