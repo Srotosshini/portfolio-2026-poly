@@ -3,324 +3,308 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pop Mart: an Experiential Learning Journey · Srotosshini</title>
+<title>Blind Box Economy: a learning journey for WildChina · Srotosshini</title>
 <meta name="description" content="A booklet for a WildChina Education trip: students go into Pop Mart Shanghai as researchers, not shoppers.">
-<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../notebook.css">
 <style>
-:root { --bg: #fff3f6; --bg2: #ffe3ea; --card: #ffffff; --ink: #3a2440; --soft: #7b6580; --line: #f6cfdb; --accent: #ff5d8f; --mint: #6fd3b8; --lemon: #ffd65c; --lilac: #b79cff; --sky: #7cc4ff; }
-::selection { background: #ffd0de; }
-body { background-image: radial-gradient(#ffd6e2 1.2px, transparent 1.2px); background-size: 22px 22px; }
-h1 em { color: var(--accent); }
-.card { border-radius: 24px; box-shadow: 0 10px 0 -4px var(--line); }
-.shelf { background: linear-gradient(#fff, #ffeef3); border-radius: 28px; padding: 22px; border: 2px solid var(--line); box-shadow: 0 30px 60px -34px rgba(58, 36, 64, 0.45); }
-.boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.box { position: relative; aspect-ratio: 1 / 1.1; border: 0; padding: 0; background: none; cursor: pointer; perspective: 600px; }
-.box .body { position: absolute; inset: 22% 6% 0; border-radius: 14px; background: var(--c); box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.08); display: grid; place-items: center; font: 800 34px var(--print); color: rgba(255, 255, 255, 0.95); transition: transform 0.2s; }
-.box .lid { position: absolute; left: 2%; right: 2%; top: 12%; height: 16%; border-radius: 10px; background: var(--c); filter: brightness(1.08); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08); transition: transform 0.55s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.4s; transform-origin: 10% 100%; }
-.box .fig { position: absolute; left: 50%; bottom: 18%; width: 64%; translate: -50% 0; transform: translateY(40%) scale(0.6); opacity: 0; transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s, opacity 0.3s 0.15s; pointer-events: none; }
-.box:hover .body { transform: rotate(-2deg) scale(1.03); }
+:root { --hl: #ffc2d4; --pen: #2f4bb0; --accent: #d23a6b; }
+
+/* fig. 1: six blind boxes */
+.boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+.box { position: relative; aspect-ratio: 1 / 1.25; border: 0; padding: 0; background: none; cursor: pointer; }
+.box .body { position: absolute; inset: 24% 4% 0; background: var(--c); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 3px 3px 0 var(--ink); display: grid; place-items: center; font: 600 26px var(--hand); color: var(--ink); transition: transform 0.2s; }
+.box .body::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 12%; translate: -50% 0; background: rgba(255, 255, 255, 0.55); border-left: 1.5px solid rgba(0,0,0,.25); border-right: 1.5px solid rgba(0,0,0,.25); }
+.box .lid { position: absolute; left: 0; right: 0; top: 13%; height: 13%; background: var(--c); border: 2px solid var(--ink); border-radius: 3px; transition: transform 0.55s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.4s; transform-origin: 6% 100%; z-index: 1; }
+.box .fig { position: absolute; left: 50%; bottom: 20%; width: 72%; translate: -50% 0; transform: translateY(40%) scale(0.6); opacity: 0; transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s, opacity 0.3s 0.15s; pointer-events: none; z-index: 2; }
+.box:hover .body { transform: rotate(-2deg); }
 .box.shake .body, .box.shake .lid { animation: shake 0.45s; }
-.box.open .lid { transform: rotate(-70deg) translate(-10%, -40%); opacity: 0; }
-.box.open .fig { transform: translateY(-38%) scale(1); opacity: 1; }
+.box.open .lid { transform: rotate(-75deg) translate(-8%, -40%); opacity: 0; }
+.box.open .fig { transform: translateY(-34%) scale(1); opacity: 1; }
 .box.open .body { color: transparent; }
 @keyframes shake { 20% { rotate: -6deg } 40% { rotate: 6deg } 60% { rotate: -4deg } 80% { rotate: 3deg } }
-.reveal { margin-top: 18px; min-height: 92px; background: #fff; border-radius: 18px; padding: 14px 18px; border: 2px dashed var(--line); }
-.reveal b { color: var(--accent); }
-.reveal p { margin: 4px 0 0; font-size: 15px; color: var(--soft); }
-.secret { color: #c89400 !important; }
-.numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
-.numbers .card { text-align: center; padding: 20px 14px; }
-.numbers strong { display: block; font-size: 40px; line-height: 1; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
-.numbers p { font-size: 14.5px; }
-.objectives { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
-.objectives li { background: var(--card); border-radius: 22px; padding: 20px; border: 2px solid var(--line); font-size: 15.5px; position: relative; padding-top: 52px; }
-.objectives li::before { content: attr(data-v); position: absolute; top: 16px; left: 18px; font: 700 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
-.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.page { background: #fff; border-radius: 6px 22px 22px 6px; padding: 24px 22px 22px 28px; border: 2px solid var(--line); position: relative; box-shadow: -6px 0 0 -2px var(--c) inset, 0 12px 0 -6px var(--line); }
-.page .no { font: 800 44px/1 var(--print); color: var(--c); }
-.page h3 { margin: 6px 0 8px; font-size: 21px; }
-.page p { margin: 0 0 10px; font-size: 15px; color: var(--soft); }
-.page .ask { font-family: var(--hand); font-size: 16px; color: var(--ink); background: var(--bg); border-radius: 12px; padding: 8px 12px; margin: 6px 0 0; }
-.lens { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 26px; }
-.lens span { padding: 10px 18px; border-radius: 99px; background: var(--c); font: 700 15px var(--print); color: var(--ink); }
-.observe { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: 22px; overflow: hidden; border: 2px solid var(--line); background: #fff; }
-.observe div { padding: 18px 20px; border-bottom: 2px solid var(--line); }
-.observe div:nth-child(odd) { border-right: 2px solid var(--line); }
-.observe h4 { margin: 0 0 4px; font: 700 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
-.observe p { margin: 0; font-family: var(--hand); font-size: 18px; }
-.observe .head { background: var(--bg2); }
-.profile { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: center; }
-.tcard { aspect-ratio: 5 / 7; border-radius: 22px; padding: 16px; background: linear-gradient(160deg, var(--lilac), var(--accent) 60%, var(--lemon)); box-shadow: 0 24px 40px -20px rgba(58, 36, 64, 0.6); rotate: -3deg; transition: rotate 0.3s; }
-.tcard:hover { rotate: 2deg; }
-.tcard .in { height: 100%; border-radius: 14px; background: #fff; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-.tcard .name { font: 800 20px var(--print); border-bottom: 2px dashed var(--line); padding-bottom: 6px; }
-.tcard .art { flex: 1; border-radius: 10px; background: var(--bg); display: grid; place-items: center; }
-.tcard .art svg { width: 60%; }
-.tcard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 12px; }
-.tcard dt { font: 700 10px var(--mono); text-transform: uppercase; color: var(--soft); padding-top: 2px; }
-.tcard dd { margin: 0; border-bottom: 1px solid var(--line); min-height: 1.4em; }
-.prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.prompts div { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; }
-.prompts b { display: block; font-size: 16px; }
-.prompts span { font-size: 14.5px; color: var(--soft); }
-.takeaway { text-align: center; padding: 40px 20px; border-radius: 28px; background: var(--ink); color: #fff; }
-.takeaway p { font-family: var(--hand); font-size: clamp(22px, 3vw, 32px); line-height: 1.35; margin: 0 auto; max-width: 30em; }
-.takeaway .line { display: inline-block; min-width: 8em; border-bottom: 3px solid var(--lemon); }
-@media (max-width: 900px) {
-  .numbers, .objectives { grid-template-columns: 1fr 1fr; }
-  .pages { grid-template-columns: 1fr 1fr; }
-  .profile { grid-template-columns: 1fr; } .tcard { max-width: 300px; margin: 0 auto; }
-}
+.said { margin: 18px 0 0; min-height: 54px; font-family: var(--hand); color: var(--pen); font-size: 17px; line-height: 1.4; }
+.said b { color: var(--ink); font-weight: 600; }
+.said .gold { color: #a36f00; }
+
+/* fig. 2: the six parts of the booklet, laid out on the table */
+.spread { display: flex; gap: 18px; overflow-x: auto; padding: 18px 4px 22px; scroll-snap-type: x mandatory; }
+.a6 { flex: 0 0 196px; aspect-ratio: 105 / 148; background: #fff; border: 1px solid #c9c0ad; box-shadow: 0 10px 16px -12px rgba(40, 30, 10, 0.5); padding: 14px 14px 10px; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.4; scroll-snap-align: start; position: relative; }
+.a6:nth-child(odd) { rotate: -1.2deg; } .a6:nth-child(even) { rotate: 0.9deg; translate: 0 6px; }
+.a6 .pt { font-variant: all-small-caps; letter-spacing: 0.08em; color: var(--accent); font-weight: 650; font-size: 13px; }
+.a6 h4 { margin: 2px 0 6px; font-size: 15px; line-height: 1.2; }
+.a6 p { margin: 0 0 6px; color: #4a4650; }
+.a6 .q { font-style: italic; color: var(--ink); }
+.a6 .lines { flex: 1; background: repeating-linear-gradient(transparent 0 15px, #d9d2c3 15px 16px); margin-top: 2px; }
+.a6 .pg { text-align: center; font-size: 11px; color: var(--grey); padding-top: 4px; }
+
+/* fig. 3: the observation page, with the booklet's examples written in */
+table.ws td { width: 50%; height: 80px; }
+table.ws td em { font-style: normal; font-family: var(--hand); color: var(--pen); font-size: 16.5px; }
+table.ws th { font-variant: normal; letter-spacing: 0; font-size: 15px; }
+
+/* fig. 4: the profile card */
+.card-row { display: grid; grid-template-columns: 220px 1fr; gap: 34px; align-items: center; }
+.tcard { aspect-ratio: 5 / 7; border: 2px solid var(--ink); border-radius: 12px; padding: 10px; background: var(--hl); box-shadow: 4px 5px 0 var(--ink); rotate: -2.5deg; }
+.tcard .in { height: 100%; border: 1.5px solid var(--ink); border-radius: 7px; background: #fff; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.tcard .name { font: 600 17px var(--hand); border-bottom: 1.5px dashed var(--ink); padding-bottom: 4px; }
+.tcard .art { flex: 1; display: grid; place-items: center; background: #fff5f8; border-radius: 4px; }
+.tcard .art svg { width: 58%; }
+.tcard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 11px; }
+.tcard dt { font-variant: all-small-caps; letter-spacing: 0.06em; color: var(--grey); }
+.tcard dd { margin: 0; border-bottom: 1px solid #ccc; }
+.blank { display: inline-block; min-width: 9em; border-bottom: 1.5px solid var(--ink); }
+
+/* fig. 5: revenue, drawn in ink */
+.chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; align-items: end; height: 290px; border-bottom: 1.5px solid var(--ink); padding: 0 6px; }
+.chart .col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.chart i { width: 70%; height: var(--h); background: #fff; border: 1.5px solid var(--ink); border-bottom: 0; transform-origin: bottom; }
+.chart .hot i { background: repeating-linear-gradient(-45deg, var(--hl) 0 5px, #fff 5px 8px); }
+.chart .v { font-size: 15px; font-feature-settings: 'lnum' 1, 'tnum' 1; }
+.chart .hot .v { font-weight: 650; }
+.years { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; padding: 6px 6px 0; text-align: center; font-size: 14px; color: var(--grey); font-feature-settings: 'lnum' 1; }
+.chart .note { position: absolute; }
+
+/* fig. 6: the odds */
+.odds { display: grid; grid-template-columns: 1fr 230px; gap: 34px; align-items: center; }
+.nrow { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.nrow input { flex: 1; }
+.nrow output { font: 600 30px var(--hand); min-width: 2.2em; text-align: right; }
+.pout { font-size: 21px; margin: 0 0 6px; font-feature-settings: 'lnum' 1; }
+.pout b { background: linear-gradient(100deg, transparent 1%, var(--hl) 2%, var(--hl) 97%, transparent 99%); padding: 0 4px; }
+.grid144 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.grid144 span { aspect-ratio: 1; border: 1.2px solid var(--ink); background: #fff; border-radius: 1px; transition: background 0.3s, transform 0.3s; }
+.grid144 span.open { background: #d8d2c6; border-color: #a7a093; }
+.grid144 span.gold { background: #f2b91c; border-color: var(--ink); transform: scale(1.4) rotate(10deg); }
+
+@media (max-width: 960px) { .boxes { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 560px) {
-  .pages, .observe, .prompts { grid-template-columns: 1fr; }
-  .observe div:nth-child(odd) { border-right: 0; }
+  .card-row, .odds { grid-template-columns: 1fr; }
+  .tcard { max-width: 210px; margin: 0 auto 10px; }
+  .chart { gap: 7px; height: 230px; } .years { gap: 7px; font-size: 12.5px; } .chart .v { font-size: 12.5px; }
+  .grid144 { max-width: 260px; margin: 0 auto; }
   .boxes { gap: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .box .lid, .box .fig { transition: none; } .box.shake .body, .box.shake .lid { animation: none; } .tcard, .tcard:hover { rotate: 0deg; } }
-.chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; align-items: end; height: 300px; padding: 20px 20px 0; background: #fff; border: 2px solid var(--line); border-radius: 24px; }
-.chart .col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
-.chart i { width: 100%; max-width: 74px; height: var(--h); border-radius: 12px 12px 4px 4px; background: var(--lilac); transform-origin: bottom; transform: scaleY(0); transition: transform 0.9s cubic-bezier(0.3, 1.3, 0.5, 1); }
-.chart .rise.in i, .chart.in i { transform: none; }
-.chart .hot i { background: var(--accent); }
-.chart .v { font: 700 15px var(--mono); }
-.chart .y { font: 600 13px var(--mono); color: var(--soft); padding-bottom: 12px; }
-.mini strong { display: block; font-size: 30px; line-height: 1.05; color: var(--accent); margin-bottom: 6px; }
-.odds { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; align-items: center; }
-.nrow { display: grid; grid-template-columns: 1fr 60px; gap: 12px; align-items: center; margin: 6px 0 14px; }
-.nrow input { accent-color: var(--accent); width: 100%; }
-.nrow output { font: 800 26px var(--print); text-align: right; }
-.pbar { height: 22px; border-radius: 99px; background: var(--bg2); overflow: hidden; }
-.pbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--lemon), #e8b923); border-radius: 99px; transition: width 0.25s; }
-.odds .big { font-family: var(--hand); font-size: 24px; margin: 14px 0; }
-.facts { margin: 0; padding-left: 18px; color: var(--soft); font-size: 15px; }
-.grid144 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; max-width: 380px; margin: 0 auto; }
-.grid144 span { aspect-ratio: 1; border-radius: 4px; background: #f5c7d6; transition: background 0.3s, transform 0.3s; }
-.grid144 span.open { background: #e9dff0; }
-.grid144 span.gold { background: #e8b923; transform: scale(1.35) rotate(8deg); box-shadow: 0 0 10px #ffd65c; }
-.timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.timeline li { background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 20px; position: relative; }
-.timeline .when { font: 700 13px var(--mono); color: var(--accent); }
-.timeline h3 { margin: 4px 0 6px; }
-.timeline p { margin: 0; font-size: 15px; color: var(--soft); }
-.cite { margin-top: 10px !important; font-size: 13.5px !important; }
-.srcs { padding-left: 18px; font-size: 15px; color: var(--soft); display: grid; gap: 8px; }
-@media (max-width: 900px) { .odds, .timeline { grid-template-columns: 1fr; } .chart { gap: 8px; padding: 14px 10px 0; } .chart .v { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .tcard { rotate: 0deg; } }
 </style>
 </head>
 <body>
-<nav class="top" aria-label="On this page"><div class="wrap">
-  <a class="home" href="../../poly.html#research">← Srotosshini</a>
-  <a href="#trip">The trip</a><a href="#numbers">Pop Mart</a><a href="#goals">Goals</a><a href="#journey">The booklet</a><a href="#lens">Researcher's lens</a><a href="#character">Character</a><a href="#market">The numbers</a><a href="#odds">The odds</a><a href="#rules">The rules</a><a href="#sources">Sources</a>
-</div></nav>
+<div class="doc">
+<div class="bar"><a href="../../poly.html#research">← back to the shelf</a><span>Srotosshini · research</span></div>
 
-<header class="hero"><div class="wrap">
+<header class="title row">
   <div>
-    <div class="kicker">Learning design · WildChina Education · March 2026</div>
-    <h1>Pop Mart: <em>an</em> Experiential Learning Journey</h1>
-    <p class="question">You're about to walk into the flagship. You're not a shopper, you're a researcher.</p>
-    <p>A six-part booklet for WildChina Education's Experience Studio, made with Jia Yi. Students visit Pop Mart's Shanghai flagship to study the blind box economy: how scarcity and surprise make people buy, how a collectible character is designed, and how social media turns a toy into a culture. Then they make a character of their own.</p>
-    <div class="meta"><span>Tosshi and Jia Yi</span><span>printed as an A6 booklet</span></div>
+    <p class="what">Learning design · WildChina Education, Experience Studio · March 2026</p>
+    <h1>Blind Box Economy: <i>an Experiential Learning Journey</i></h1>
+    <p class="sub">A booklet for a day at Pop Mart's Shanghai flagship, where students go in as researchers, not shoppers.</p>
+    <p class="by">Tosshi and Jia Yi · printed as an A6 booklet</p>
   </div>
-  <div class="shelf">
-    <div class="boxes" id="boxes"></div>
-    <div class="reveal" id="reveal" aria-live="polite"><b>Six blind boxes, one for each part of the booklet.</b><p>Pick one to open it. (Like the real ones, there's a rare secret figure.)</p></div>
-  </div>
-</div></header>
+  <nav class="toc side" aria-label="Contents" style="font-family:var(--print);color:var(--ink);rotate:0deg">
+    <b>Contents</b>
+    <ol>
+      <li><a href="#trip">The day</a></li>
+      <li><a href="#booklet">The booklet</a></li>
+      <li><a href="#store">In the store</a></li>
+      <li><a href="#character">A character of your own</a></li>
+      <li><a href="#market">Pop Mart in numbers</a></li>
+      <li><a href="#odds">The odds of a secret</a></li>
+      <li><a href="#rules">The rules</a></li>
+      <li><a href="#why">Why not knowing sells</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </nav>
+</header>
 
-<section id="trip"><div class="wrap">
-  <div class="num">01 · THE TRIP</div>
-  <h2>One day, five ways in.</h2>
-  <p class="lede">The booklet follows the day in order: background, then the store visit, a talk with a designer, a clay character workshop, a session with Pop Mart's social media team, and a reflection to close.</p>
-  <div class="grid g4">
-    <div class="card rise"><span class="pill" style="color:var(--accent)">before</span><h3>A warm-up</h3><p>Have you ever bought, or wanted, a mystery product? In one sentence: why do people collect things?</p></div>
-    <div class="card rise"><span class="pill" style="color:var(--mint)">in the store</span><h3>Observe</h3><p>Customers, displays, prices, the "secret" items, and the store's mood, in three words.</p></div>
-    <div class="card rise"><span class="pill" style="color:var(--lilac)">workshop</span><h3>Make</h3><p>Sketch a character, give it a backstory, then build it in clay.</p></div>
-    <div class="card rise"><span class="pill" style="color:var(--sky)">after</span><h3>Reflect</h3><p>On the business, the design, social media, and yourself.</p></div>
-  </div>
-</div></section>
+<section class="row">
+  <p class="abstract">Jia Yi and I made this booklet for WildChina Education's Experience Studio. It walks a group of students through one day: a visit to Pop Mart's flagship in Shanghai, a talk with a designer, a clay workshop and a session with Pop Mart's social media team. Along the way they work out how scarcity and surprise get people to buy, how a collectible character is designed, and how social media turns a toy into a culture. Then they make a character of their own.</p>
 
-<section id="numbers"><div class="wrap">
-  <div class="num">02 · POP MART, IN BRIEF</div>
-  <h2>From a Beijing shop to a global craze.</h2>
-  <p class="lede">The first page gives students the background. Each blind box holds one figure from a series, and you don't know which until you open it. That surprise drives repeat buying and a whole resale market.</p>
-  <div class="numbers">
-    <div class="card rise"><strong>2010</strong><p>Founded in Beijing by Wang Ning</p></div>
-    <div class="card rise"><strong>2016</strong><p>The first blind box series: Molly, by Kenny Wong</p></div>
-    <div class="card rise"><strong>2020</strong><p>Listed on the Hong Kong Stock Exchange</p></div>
-    <div class="card rise"><strong>571</strong><p>stores in 18 countries by June 2025 (the booklet said 200+)</p></div>
-    <div class="card rise"><strong>1 in 144</strong><p>boxes, or rarer, hold a "secret" figure</p></div>
-  </div>
-</div></section>
+  <figure class="wide">
+    <div class="sheet tape">
+      <div class="boxes" id="boxes"></div>
+      <p class="said" id="said" aria-live="polite">Pick a box. Each one is a part of the booklet, and like the real ones, there's a rare secret figure.</p>
+    </div>
+    <figcaption><b>Fig. 1.</b> Six blind boxes, one for each part of the booklet. A secret figure turns up about once in 144 openings.</figcaption>
+  </figure>
+</section>
 
-<section id="goals"><div class="wrap">
-  <div class="num">03 · LEARNING GOALS</div>
-  <h2>By the end of the day, students can…</h2>
-  <ul class="objectives">
-    <li class="rise" data-v="analyse" style="--c:var(--accent)">Analyse how scarcity and surprise drive what people buy</li>
-    <li class="rise" data-v="understand" style="--c:#1fa184">Understand the design thinking behind collectible characters</li>
-    <li class="rise" data-v="create" style="--c:#8a68f0">Create a character with its own identity and backstory</li>
-    <li class="rise" data-v="evaluate" style="--c:#2b8fd6">Evaluate how social media amplifies product culture</li>
-    <li class="rise" data-v="reflect" style="--c:#c89400">Reflect on what makes a brand experience, not just a product</li>
+<section id="trip" class="row">
+  <h2><span class="n">1</span>The day</h2>
+  <p>The booklet runs in the same order as the day. Before the visit there's a short warm-up: <q>Have you ever bought (or wanted to buy) a blind box / mystery product? What drew you to it?</q> and, in one sentence, why people collect things at all.</p>
+  <p>In the store, students take notes on customers, the displays, the prices, the "secret" items and the mood of the place in three words. Afterwards come the designer talk and the workshop, where they sketch a character, give it a backstory and build it in clay. The social media session follows, and a reflection on the business, the design, social media and themselves closes the day.</p>
+  <p>By the end of it, students should be able to:</p>
+  <ul>
+    <li>analyse how scarcity and surprise drive what people buy,</li>
+    <li>understand the design thinking behind collectible characters,</li>
+    <li>create a character with its own identity and backstory,</li>
+    <li>evaluate how social media amplifies product culture and community,</li>
+    <li>and reflect on what makes a brand experience, not just a product.</li>
   </ul>
-</div></section>
+  <aside class="side low"><svg class="arrow" viewBox="0 0 46 24" aria-hidden="true"><path d="M44 5 C30 1 14 6 5 18 M5 18 l1-8 M5 18 l8-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>These five are copied straight from the first page of the booklet.</aside>
+</section>
 
-<section id="journey"><div class="wrap">
-  <div class="num">04 · THE BOOKLET, PAGE BY PAGE</div>
-  <h2>Six parts, each with room to write.</h2>
-  <div class="pages">
-    <article class="page rise" style="--c:var(--accent)"><div class="no">01</div><h3>History and overview</h3><p>Pop Mart's story, how the blind box works, and the day's goals.</p><p class="ask">Have you ever bought a mystery product? What drew you to it?</p></article>
-    <article class="page rise" style="--c:var(--mint)"><div class="no">02</div><h3>Store observation</h3><p>First impressions before going in, then notes on customers, the store, prices and products.</p><p class="ask">Did you spot any "limited" or "secret" items? How were they displayed differently?</p></article>
-    <article class="page rise" style="--c:var(--lilac)"><div class="no">03</div><h3>Character creation</h3><p>Name, series, core emotion and the collector it's for, then a sketch before the clay.</p><p class="ask">What's one small, surprising detail you're adding, and what does it mean?</p></article>
-    <article class="page rise" style="--c:var(--lemon)"><div class="no">04</div><h3>Backstory</h3><p>A character with a world behind it: origin, personality, desire, flaw and a theme song.</p><p class="ask">In 4–6 sentences, what happened to make them who they are?</p></article>
-    <article class="page rise" style="--c:var(--sky)"><div class="no">05</div><h3>Social media session</h3><p>Notes from Pop Mart's social team on what makes content spread, and why.</p><p class="ask">How is Pop Mart content different on Xiaohongshu, Douyin and Instagram?</p></article>
-    <article class="page rise" style="--c:var(--accent)"><div class="no">06</div><h3>Reflection</h3><p>Zooming out: risk and desire, design, social media and culture, and yourself.</p><p class="ask">Does social media create demand for Pop Mart, or just reflect it? Defend your view.</p></article>
-  </div>
-</div></section>
+<section id="booklet" class="row">
+  <h2><span class="n">2</span>The booklet</h2>
+  <p>Each part has a short bit of reading and then room to write. The first part gives students the background: Pop Mart was founded in Beijing in 2010 by Wang Ning, launched its first blind box series in 2016 (Molly, by the Hong Kong artist Kenny Wong) and listed on the Hong Kong Stock Exchange in 2020.<sup><a href="#s1">1</a></sup> Each blind box holds one figure from a series, and you don't know which until you open it. That surprise keeps people buying, and it feeds a whole resale market.</p>
+  <aside class="side r">The booklet said "200+ global stores". By June 2025 it was 571, in 18 countries.<sup><a href="#s7">7</a></sup></aside>
 
-<section id="lens"><div class="wrap">
-  <div class="num">05 · THE RESEARCHER'S LENS</div>
-  <h2>Look at everything through four lenses.</h2>
-  <div class="lens"><span style="--c:#ffd0de">consumer behaviour</span><span style="--c:#c9f1e5">store design</span><span style="--c:#fff0b8">pricing psychology</span><span style="--c:#e4dbff">emotional experience</span></div>
-  <p class="lede">In the store, students fill in two columns side by side: what they see, and what they think is behind it. The booklet gives an example in each box to get them started.</p>
-  <div class="observe rise">
-    <div class="head"><h4>👀 What you see customers doing</h4><p>shaking boxes, lingering, taking photos…</p></div>
-    <div class="head"><h4>🤔 What's driving it</h4><p>trying to guess what's inside, FOMO, social proof…</p></div>
-    <div><h4>🏪 Visual and physical details</h4><p>lighting, layout, how high things are shown, colours…</p></div>
-    <div><h4>💡 The intended effect on shoppers</h4><p>a premium feel, discovery, impulse buying…</p></div>
-  </div>
-</div></section>
+  <figure class="wide">
+    <div class="spread" tabindex="0" aria-label="The six parts of the booklet">
+      <article class="a6"><span class="pt">Part 1</span><h4>History and overview</h4><p>Pop Mart's story, how the blind box works, and the day's goals.</p><p class="q">What drew you to a mystery product?</p><div class="lines"></div><span class="pg">1</span></article>
+      <article class="a6"><span class="pt">Part 2</span><h4>Store observation</h4><p>First impressions before going in, then customers, the store, prices and products.</p><p class="q">Were "limited" or "secret" items shown differently?</p><div class="lines"></div><span class="pg">2</span></article>
+      <article class="a6"><span class="pt">Part 3</span><h4>Character creation</h4><p>Name, series, core emotion, the collector it's for, and a sketch before the clay.</p><p class="q">What's one small, surprising detail, and what does it mean?</p><div class="lines"></div><span class="pg">3</span></article>
+      <article class="a6"><span class="pt">Part 4</span><h4>Backstory</h4><p>Origin, personality, desire, flaw and a theme song.</p><p class="q">In 4–6 sentences, what happened to make them who they are?</p><div class="lines"></div><span class="pg">4</span></article>
+      <article class="a6"><span class="pt">Part 5</span><h4>Social media session</h4><p>Notes from Pop Mart's social team on what makes content spread.</p><p class="q">How does it differ on Xiaohongshu, Douyin and Instagram?</p><div class="lines"></div><span class="pg">5</span></article>
+      <article class="a6"><span class="pt">Part 6</span><h4>Reflection</h4><p>Risk and desire, design, social media and culture, and yourself.</p><p class="q">Does social media create demand, or just reflect it?</p><div class="lines"></div><span class="pg">6</span></article>
+    </div>
+    <figcaption><b>Fig. 2.</b> The six parts, each with one of its questions. In print they're A6.</figcaption>
+  </figure>
+</section>
 
-<section id="character"><div class="wrap">
-  <div class="num">06 · MAKE YOUR OWN</div>
-  <div class="profile">
-    <div class="tcard rise" aria-label="The character profile, as a collectible card">
-      <div class="in">
-        <div class="name">Your character</div>
-        <div class="art"><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#figure"/></svg></div>
-        <dl><dt>series</dt><dd></dd><dt>emotion</dt><dd></dd><dt>origin</dt><dd></dd><dt>3 words</dt><dd></dd></dl>
+<section id="store" class="row">
+  <h2><span class="n">3</span>In the store</h2>
+  <p>Before they go in, the booklet asks students to set an observer's mindset and look at everything through four lenses: consumer behaviour, store design, pricing psychology and emotional experience.</p>
+  <p>The main page is a two-column worksheet. On the left goes what they see; on the right, what they think is behind it. The booklet gives an example in each box to get them started.</p>
+  <figure class="wide">
+    <div class="sheet scroll">
+      <table class="ruled ws">
+        <tr><th>👀 What you see customers doing</th><th>🤔 What you think is driving it</th></tr>
+        <tr><td><em>e.g. shaking boxes, lingering, taking photos…</em></td><td><em>e.g. trying to guess contents, FOMO, social proof…</em></td></tr>
+        <tr><th>🏪 Visual and physical details</th><th>💡 Intended effect on the shopper</th></tr>
+        <tr><td><em>e.g. lighting, layout, display height, colours…</em></td><td><em>e.g. premium feel, discovery, impulse buying…</em></td></tr>
+      </table>
+    </div>
+    <figcaption><b>Fig. 3.</b> The observation page from Part 2, with the examples the booklet gives.</figcaption>
+  </figure>
+  <p>The page ends with two questions on pricing, <q>Does the price feel high, low, or 'just right' for what you're getting?</q>, and one on the limited and secret items: how were they displayed differently?</p>
+</section>
+
+<section id="character" class="row">
+  <h2><span class="n">4</span>A character of your own</h2>
+  <figure class="wide">
+    <div class="card-row">
+      <div class="tcard" aria-label="The character profile, as a collectible card">
+        <div class="in">
+          <div class="name">Your character</div>
+          <div class="art"><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#figure"/></svg></div>
+          <dl><dt>series</dt><dd>&nbsp;</dd><dt>emotion</dt><dd>&nbsp;</dd><dt>origin</dt><dd>&nbsp;</dd><dt>3 words</dt><dd>&nbsp;</dd></dl>
+        </div>
+      </div>
+      <div>
+        <p>The booklet puts it plainly: <q>A great Pop Mart character isn't just cute — it has a world behind it.</q> So before anyone touches the clay, they fill in a profile:</p>
+        <ul>
+          <li><b>Origin.</b> A city, a dream, a parallel universe?</li>
+          <li><b>Personality in three words.</b> <q>Chaotic, tender, relentless — no boring answers!</q></li>
+          <li><b>Biggest desire,</b> and <b>biggest fear or flaw.</b></li>
+          <li><b>A theme song,</b> if they had a soundtrack.</li>
+          <li><b>Design decisions:</b> which colours, and what mood they make.</li>
+        </ul>
       </div>
     </div>
-    <div>
-      <h2>A great character isn't just cute.</h2>
-      <p class="lede">It has a world behind it. Before the clay comes out, the booklet asks for a full profile:</p>
-      <div class="prompts">
-        <div class="rise"><b>🌍 Origin</b><span>A city, a dream, a parallel universe?</span></div>
-        <div class="rise"><b>💼 Personality in 3 words</b><span>Chaotic, tender, relentless: no boring answers.</span></div>
-        <div class="rise"><b>🎯 Biggest desire</b><span>What do they want more than anything?</span></div>
-        <div class="rise"><b>😬 Biggest fear or flaw</b><span>Every good character has a weak spot.</span></div>
-        <div class="rise"><b>🎵 Theme song</b><span>If they had a soundtrack, what would it be?</span></div>
-        <div class="rise"><b>🎨 Design decisions</b><span>Which colours, and what mood do they make?</span></div>
+    <figcaption><b>Fig. 4.</b> The profile, drawn here as the kind of card that comes in a box.</figcaption>
+  </figure>
+  <p>The last line of the booklet is left for each student to finish:</p>
+  <p style="font-size:22px;font-style:italic;margin:4px 0 24px 1.2em">"After today, when I look at a product I want to buy, I will think about <span class="blank">&nbsp;</span>"</p>
+</section>
+
+<hr>
+
+<section id="market" class="row">
+  <h2><span class="n">5</span>Pop Mart in numbers</h2>
+  <p>This part isn't in the booklet. It comes from the company's own results, filed with the Hong Kong Stock Exchange.<sup><a href="#s2">2</a>–<a href="#s5">5</a></sup> Revenue grew almost fifteen times in five years, and most of the jump came after Pop Mart went abroad and THE MONSTERS, Labubu's series, took off.</p>
+  <figure class="wide">
+    <div class="sheet">
+      <div class="chart" role="img" aria-label="Pop Mart revenue by year in billions of yuan: 2020, 2.51; 2021, 4.49; 2022, 4.62; 2023, 6.30; 2024, 13.04; 2025, 37.12">
+        <div class="col"><span class="v">2.51</span><i style="--h:6.8%"></i></div>
+        <div class="col"><span class="v">4.49</span><i style="--h:12.1%"></i></div>
+        <div class="col"><span class="v">4.62</span><i style="--h:12.4%"></i></div>
+        <div class="col"><span class="v">6.30</span><i style="--h:17%"></i></div>
+        <div class="col"><span class="v">13.04</span><i style="--h:35.1%"></i></div>
+        <div class="col hot"><span class="v">37.12</span><i style="--h:89%"></i></div>
       </div>
+      <div class="years"><span>2020</span><span>2021</span><span>2022</span><span>2023</span><span>2024</span><span>2025</span></div>
     </div>
-  </div>
-  <div class="takeaway rise" style="margin-top:60px">
-    <p>"After today, when I look at a product I want to buy, I will think about <span class="line">&nbsp;</span>"</p>
-    <p class="note" style="color:#e8d6ec;font-size:16px;margin-top:14px">the last line of the booklet, for each student to finish</p>
-  </div>
-</div></section>
+    <figcaption><b>Fig. 5.</b> Revenue by year, in billions of yuan (RMB). From Pop Mart's annual results.</figcaption>
+  </figure>
+  <p>In 2024, THE MONSTERS grew 726.6% to RMB 3.04 billion, and sales outside mainland China reached RMB 5.07 billion, up 375.2% and about 39% of the total.<sup><a href="#s4">4</a>,<a href="#s8">8</a></sup> In 2025 that one series brought in RMB 14.16 billion, <mark>38.1% of all revenue</mark>, up from 23.3% the year before.<sup><a href="#s5">5</a></sup> The first half of 2026 alone came to RMB 17.17 billion, about 24% more than the same months of 2025.<sup><a href="#s6">6</a></sup></p>
+  <aside class="side">So much now rests on one character. Shares fell more than 20% the day the 2025 results came out, even though profit soared.<sup><a href="#s9">9</a></sup></aside>
+</section>
 
-<section id="market"><div class="wrap">
-  <div class="num">07 · BEYOND THE BOOKLET</div>
-  <h2>The numbers behind the shelf.</h2>
-  <p class="lede">Pop Mart's revenue each year, from its own results filed with the Hong Kong Stock Exchange. It grew almost fifteen times in five years, and most of the jump came after the company went abroad and THE MONSTERS (Labubu's series) took off.</p>
-  <div class="chart rise" role="img" aria-label="Pop Mart revenue by year in billions of yuan: 2020, 2.51; 2021, 4.49; 2022, 4.62; 2023, 6.30; 2024, 13.04; 2025, 37.12">
-    <div class="col"><span class="v">2.51</span><i style="--h:6.8%"></i><span class="y">2020</span></div>
-    <div class="col"><span class="v">4.49</span><i style="--h:12.1%"></i><span class="y">2021</span></div>
-    <div class="col"><span class="v">4.62</span><i style="--h:12.4%"></i><span class="y">2022</span></div>
-    <div class="col"><span class="v">6.30</span><i style="--h:17%"></i><span class="y">2023</span></div>
-    <div class="col"><span class="v">13.04</span><i style="--h:35.1%"></i><span class="y">2024</span></div>
-    <div class="col hot"><span class="v">37.12</span><i style="--h:100%"></i><span class="y">2025</span></div>
-  </div>
-  <p class="sources" style="margin-top:10px">Revenue in billions of yuan (RMB). Sources: Pop Mart annual results, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2022/0328/2022032800310.pdf">2021</a>, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2024/0320/2024032000317.pdf">2023</a>, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0326/2025032600227.pdf">2024</a>, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0325/2026032500285.pdf">2025</a>.</p>
-  <div class="grid g4" style="margin-top:26px">
-    <div class="card rise mini"><strong>+726.6%</strong><p>THE MONSTERS' growth in 2024, to RMB 3.04 billion.</p></div>
-    <div class="card rise mini"><strong>38.1%</strong><p>of all 2025 revenue came from THE MONSTERS alone (RMB 14.16 billion), up from 23.3% the year before.</p></div>
-    <div class="card rise mini"><strong>RMB 5.07B</strong><p>from outside mainland China in 2024, up 375.2%: about 39% of the total.</p></div>
-    <div class="card rise mini"><strong>RMB 17.17B</strong><p>in just the first half of 2026, about 24% more than the same months of 2025 (<a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0820/2026082000353.pdf">interim results</a>).</p></div>
-  </div>
-  <p class="note" style="margin-top:20px">One worry analysts raised after the 2025 results: so much now rests on one character. Shares fell over 20% the day the results came out, even though profit soared.</p>
-</div></section>
-
-<section id="odds"><div class="wrap">
-  <div class="num">08 · THE MATHS OF A SECRET</div>
-  <h2>How many boxes for the secret one?</h2>
-  <p class="lede">The booklet says some secret figures turn up in fewer than 1 in 144 boxes. Here's what that means for a collector, if every box is its own 1-in-144 chance.</p>
-  <div class="odds">
-    <div class="card rise">
-      <label for="nbox" class="kicker">boxes bought</label>
-      <div class="nrow"><input id="nbox" type="range" min="1" max="400" value="12"><output id="nboxv">12</output></div>
-      <div class="pbar"><i id="pfill"></i></div>
-      <p class="big" id="pout" aria-live="polite"></p>
-      <ul class="facts">
-        <li><b>1 box:</b> a 0.7% chance.</li>
-        <li><b>12 boxes</b>, a whole case: about 8%.</li>
-        <li><b>100 boxes:</b> only just better than a coin flip, 50.2%.</li>
-        <li><b>On average</b> it takes 144 boxes, and 1 collector in 10 will still have none after 330.</li>
-      </ul>
-    </div>
-    <div class="rise">
+<section id="odds" class="row">
+  <h2><span class="n">6</span>The odds of a secret</h2>
+  <p>The booklet says some secret figures appear in fewer than 1 in 144 boxes. Here is what that means for a collector, treating every box as its own 1-in-144 chance.</p>
+  <aside class="side">Real stock might be packed so a case always has a set mix, and then the odds would be different.</aside>
+  <figure class="wide">
+    <div class="sheet tape odds">
+      <div>
+        <label for="nbox" style="font-variant:all-small-caps;letter-spacing:.07em;color:var(--grey)">boxes bought</label>
+        <div class="nrow"><input id="nbox" type="range" min="1" max="400" value="12"><output id="nboxv">12</output></div>
+        <p class="pout" id="pout" aria-live="polite"></p>
+        <p style="font-size:15.5px;color:#4a4650;margin:0">One box: 0.7%. A whole case of 12: about 8%. A hundred boxes is only just better than a coin flip, at 50.2%. It takes 144 on average, and one collector in ten still has none after 330.</p>
+      </div>
       <div class="grid144" id="grid144" aria-hidden="true"></div>
-      <p class="note" style="text-align:center;margin-top:10px">1 in 144 looks like this. Opened boxes go grey, and the gold one moves each time you let go.</p>
     </div>
-  </div>
-  <p class="sources" style="margin-top:14px">Worked out as 1 − (143/144)<sup>n</sup>. This treats each box as its own chance; real stock may be packed so the odds differ.</p>
-</div></section>
+    <figcaption><b>Fig. 6.</b> 1 − (143/144)<sup>n</sup>, the chance of at least one secret figure in <i>n</i> boxes. The grid is 144 boxes: the ones you've opened go grey, and the gold one moves each time you let go.</figcaption>
+  </figure>
+</section>
 
-<section id="rules"><div class="wrap">
-  <div class="num">09 · THE RULES</div>
-  <h2>China wrote rules for the mystery.</h2>
-  <p class="lede">As blind boxes spread, regulators stepped in. This is useful background for the reflection page, where students weigh risk and desire.</p>
-  <ol class="timeline">
-    <li class="rise"><span class="when">Jan 2022</span><h3>Shanghai goes first</h3><p>The city's market regulator caps a blind box at 200 yuan and says they shouldn't be sold to children under 8.</p></li>
-    <li class="rise"><span class="when">Aug 2022</span><h3>A national draft</h3><p>The State Administration for Market Regulation (SAMR) puts rules out for public comment: buyers 8 and over need a guardian's consent, and prices should follow costs, not hype.</p></li>
-    <li class="rise"><span class="when">Jun 2023</span><h3>The trial guideline</h3><p>SAMR issues it: no sales to under-8s, consent for older minors, the odds of each prize must be disclosed, and a blind box shouldn't cost far more than the same item sold openly.</p></li>
+<section id="rules" class="row">
+  <h2><span class="n">7</span>The rules</h2>
+  <p>As blind boxes spread, regulators stepped in. It's useful background for the reflection page, where students weigh risk against desire.</p>
+  <div class="scroll">
+    <table class="ruled">
+      <tr><th style="width:92px">When</th><th>What happened</th></tr>
+      <tr><td>Jan 2022</td><td>Shanghai's market regulator caps a blind box at 200 yuan and says they shouldn't be sold to children under 8.<sup><a href="#s10">10</a>,<a href="#s11">11</a></sup></td></tr>
+      <tr><td>Aug 2022</td><td>The State Administration for Market Regulation (SAMR) puts national rules out for comment: buyers 8 and over need a guardian's consent, and prices should follow costs, not hype.<sup><a href="#s12">12</a></sup></td></tr>
+      <tr><td>Jun 2023</td><td>SAMR issues a trial guideline. No sales to under-8s, consent for older minors, the odds of each prize disclosed, and a blind box shouldn't cost far more than the same item sold openly.<sup><a href="#s13">13</a></sup></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="why" class="row">
+  <h2><span class="n">8</span>Why not knowing sells</h2>
+  <p>The store page asks what's behind the shaking and the lingering. Two studies of blind box buyers from 2022 back up the answers the booklet hints at. In one, uncertainty made people more likely to buy mainly by raising the box's emotional value, and why they were buying changed how strong that effect was.<sup><a href="#s14">14</a></sup> In the other, feeling uncertain pushed people towards impulse buying through curiosity, and buyers who thought of themselves as lucky felt the pull more strongly.<sup><a href="#s15">15</a></sup></p>
+  <p>That's the reason the worksheet has two columns: what people do, like shaking a box, and what's behind it, like curiosity, luck or social proof.</p>
+</section>
+
+<section id="sources" class="row sources">
+  <h2>Sources</h2>
+  <ol>
+    <li id="s1">The booklet itself: <i>Blind Box Economy: An Experiential Learning Journey</i>, WildChina Education Experience Studio, by Tosshi and Jia Yi (March 2026).</li>
+    <li id="s2">Pop Mart International Group, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2022/0328/2022032800310.pdf">annual results 2021</a>, HKEX.</li>
+    <li id="s3">Pop Mart International Group, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2024/0320/2024032000317.pdf">annual results 2023</a>, HKEX.</li>
+    <li id="s4">Pop Mart International Group, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0326/2025032600227.pdf">annual results 2024</a>, HKEX.</li>
+    <li id="s5">Pop Mart International Group, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0325/2026032500285.pdf">annual results 2025</a>, HKEX.</li>
+    <li id="s6">Pop Mart International Group, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0820/2026082000353.pdf">interim results 2026</a>, HKEX.</li>
+    <li id="s7">Store count, June 2025: <a href="https://technode.com/2025/08/21/pop-mart-posts-strong-h1-2025-results-focuses-on-us-market/">TechNode</a>.</li>
+    <li id="s8">Overseas sales and THE MONSTERS, 2024: <a href="https://amp.kr-asia.com/pop-marts-global-push-pays-off-as-revenue-doubles-in-2024">KrASIA</a>.</li>
+    <li id="s9">Shares after the 2025 results: <a href="https://www.scmp.com/business/article/3347851/pop-mart-shares-dive-despite-soaring-profit-investors-fear-labubu-dependence">SCMP</a>.</li>
+    <li id="s10">Shanghai's rules, 2022: <a href="https://www.sixthtone.com/news/1009464">Sixth Tone</a>.</li>
+    <li id="s11">Shanghai's rules, 2022: <a href="https://www.scmp.com/tech/policy/article/3163520/shanghai-government-caps-price-blind-boxes-prohibits-sale-children-aged">SCMP</a>.</li>
+    <li id="s12">The national draft, 2022: <a href="https://www.chinadaily.com.cn/a/202208/18/WS62fd93cca310fd2b29e72dda.html">China Daily</a>.</li>
+    <li id="s13">The trial guideline, 2023: <a href="https://english.www.gov.cn/news/202306/16/content_WS648bb0f8c6d0868f4e8dce88.html">gov.cn</a>.</li>
+    <li id="s14">Zhang, Y. and Zhang, T. (2022). The effect of blind box product uncertainty on consumers' purchase intention. <i>Frontiers in Psychology</i>. <a href="https://doi.org/10.3389/fpsyg.2022.946527">doi:10.3389/fpsyg.2022.946527</a></li>
+    <li id="s15">Zhang, Y. et al. (2022). <i>Frontiers in Behavioral Neuroscience</i>. <a href="https://doi.org/10.3389/fnbeh.2022.946337">doi:10.3389/fnbeh.2022.946337</a></li>
   </ol>
-  <p class="sources" style="margin-top:14px">Sources: <a href="https://www.sixthtone.com/news/1009464">Sixth Tone</a> and <a href="https://www.scmp.com/tech/policy/article/3163520/shanghai-government-caps-price-blind-boxes-prohibits-sale-children-aged">SCMP</a> (Shanghai, 2022); <a href="https://www.chinadaily.com.cn/a/202208/18/WS62fd93cca310fd2b29e72dda.html">China Daily</a> (the draft); <a href="https://english.www.gov.cn/news/202306/16/content_WS648bb0f8c6d0868f4e8dce88.html">gov.cn</a> (the 2023 guideline).</p>
-</div></section>
+</section>
 
-<section id="why"><div class="wrap">
-  <div class="num">10 · WHY IT WORKS</div>
-  <h2>What the research says about not knowing.</h2>
-  <p class="lede">The booklet asks students what drives the shaking and the lingering. Two 2022 studies of blind box buyers back up the answers the booklet hints at.</p>
-  <div class="grid g2">
-    <div class="card rise"><span class="pill" style="color:var(--accent)">Frontiers in Psychology</span><h3>Not knowing is the value</h3><p>Uncertainty makes people more likely to buy mainly by raising the box's emotional value. Why people buy changes how strong the effect is.</p><p class="cite">Zhang &amp; Zhang (2022). <a href="https://doi.org/10.3389/fpsyg.2022.946527">doi:10.3389/fpsyg.2022.946527</a></p></div>
-    <div class="card rise"><span class="pill" style="color:#1fa184">Frontiers in Behavioral Neuroscience</span><h3>Curiosity, then luck</h3><p>Feeling uncertain pushes impulse buying through curiosity, and buyers who think of themselves as lucky feel the pull more strongly.</p><p class="cite">Zhang et al. (2022). <a href="https://doi.org/10.3389/fnbeh.2022.946337">doi:10.3389/fnbeh.2022.946337</a></p></div>
-  </div>
-  <p class="note" style="margin-top:20px">That's why the store observation asks for two columns: what people do (shaking boxes), and what's behind it (curiosity, luck, social proof).</p>
-</div></section>
-
-<section id="sources"><div class="wrap">
-  <div class="num">SOURCES</div>
-  <h2>Where the numbers come from.</h2>
-  <ul class="srcs">
-    <li>The booklet itself: <em>Blind Box Economy: an Experiential Learning Journey</em>, WildChina Education Experience Studio, by Tosshi and Jia Yi (March 2026).</li>
-    <li>Pop Mart International Group, annual results for <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2022/0328/2022032800310.pdf">2021</a>, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2024/0320/2024032000317.pdf">2023</a>, <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0326/2025032600227.pdf">2024</a> and <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0325/2026032500285.pdf">2025</a>, and <a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0820/2026082000353.pdf">interim results for 2026</a>, HKEX.</li>
-    <li>Store count, June 2025: <a href="https://technode.com/2025/08/21/pop-mart-posts-strong-h1-2025-results-focuses-on-us-market/">TechNode</a>. Overseas and THE MONSTERS, 2024: <a href="https://amp.kr-asia.com/pop-marts-global-push-pays-off-as-revenue-doubles-in-2024">KrASIA</a>. Shares after the 2025 results: <a href="https://www.scmp.com/business/article/3347851/pop-mart-shares-dive-despite-soaring-profit-investors-fear-labubu-dependence">SCMP</a>.</li>
-    <li>Rules: <a href="https://www.sixthtone.com/news/1009464">Sixth Tone</a>, <a href="https://www.scmp.com/tech/policy/article/3163520/shanghai-government-caps-price-blind-boxes-prohibits-sale-children-aged">SCMP</a>, <a href="https://www.chinadaily.com.cn/a/202208/18/WS62fd93cca310fd2b29e72dda.html">China Daily</a>, <a href="https://english.www.gov.cn/news/202306/16/content_WS648bb0f8c6d0868f4e8dce88.html">gov.cn</a>.</li>
-    <li>Zhang, Y. &amp; Zhang, T. (2022). The effect of blind box product uncertainty on consumers' purchase intention. <em>Frontiers in Psychology</em>. <a href="https://doi.org/10.3389/fpsyg.2022.946527">doi:10.3389/fpsyg.2022.946527</a></li>
-    <li>Zhang, Y. et al. (2022). <em>Frontiers in Behavioral Neuroscience</em>. <a href="https://doi.org/10.3389/fnbeh.2022.946337">doi:10.3389/fnbeh.2022.946337</a></li>
-  </ul>
-</div></section>
-
-<footer><div class="wrap">Maliha Nahiyan Srotosshini · <a href="../../poly.html#research">back to the shelf</a></div></footer>
+<footer><span>Maliha Nahiyan Srotosshini</span><a href="../../poly.html#research">back to the shelf</a></footer>
+</div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="figure" viewBox="0 0 100 110">
     <ellipse cx="50" cy="104" rx="26" ry="5" fill="rgba(0,0,0,0.12)"/>
-    <path d="M30 70 Q50 58 70 70 L72 100 Q50 106 28 100Z" fill="var(--f, #ff8fb1)"/>
-    <circle cx="50" cy="44" r="30" fill="#ffe7d6"/>
-    <path d="M20 44 Q22 10 50 12 Q78 10 80 44 Q72 26 50 26 Q30 26 20 44Z" fill="var(--h, #ffd65c)"/>
-    <path d="M28 18 L22 4 L38 14Z M72 18 L78 4 L62 14Z" fill="var(--h, #ffd65c)"/>
-    <ellipse cx="40" cy="48" rx="4" ry="5.5" fill="#3a2440"/><ellipse cx="60" cy="48" rx="4" ry="5.5" fill="#3a2440"/>
+    <path d="M30 70 Q50 58 70 70 L72 100 Q50 106 28 100Z" fill="var(--f, #ff8fb1)" stroke="#24212a" stroke-width="2.2"/>
+    <circle cx="50" cy="44" r="30" fill="#ffe7d6" stroke="#24212a" stroke-width="2.2"/>
+    <path d="M20 44 Q22 10 50 12 Q78 10 80 44 Q72 26 50 26 Q30 26 20 44Z" fill="var(--h, #ffd65c)" stroke="#24212a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M28 18 L22 4 L38 14Z M72 18 L78 4 L62 14Z" fill="var(--h, #ffd65c)" stroke="#24212a" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="40" cy="48" rx="4" ry="5.5" fill="#24212a"/><ellipse cx="60" cy="48" rx="4" ry="5.5" fill="#24212a"/>
     <circle cx="41.5" cy="46" r="1.4" fill="#fff"/><circle cx="61.5" cy="46" r="1.4" fill="#fff"/>
     <ellipse cx="33" cy="57" rx="5" ry="3" fill="#ffb3c6"/><ellipse cx="67" cy="57" rx="5" ry="3" fill="#ffb3c6"/>
-    <path d="M45 58 Q50 62 55 58" stroke="#3a2440" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M45 58 Q50 62 55 58" stroke="#24212a" stroke-width="2" fill="none" stroke-linecap="round"/>
   </symbol>
 </svg>
 
 <script type="module">
-import { calm, rise } from '../shared.js'
-rise()
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // six blind boxes, one for each part of the booklet; once in a while, the secret one
 const PARTS = [
@@ -331,9 +315,9 @@ const PARTS = [
   ['Social media session', 'What makes Pop Mart content spread?'],
   ['Reflection', 'Risk, desire, design, and you.'],
 ]
-const COLS = ['#ff8fb1', '#6fd3b8', '#b79cff', '#ffd65c', '#7cc4ff', '#ff9e7a']
+const COLS = ['#ffb3c8', '#9fe0cb', '#c9b6ff', '#ffe07a', '#a6d6ff', '#ffbf9e']
 const HAIR = ['#ffd65c', '#3a2440', '#ff8fb1', '#6fd3b8', '#b79cff', '#ffffff']
-const holder = document.getElementById('boxes'), reveal = document.getElementById('reveal')
+const holder = document.getElementById('boxes'), said = document.getElementById('said')
 PARTS.forEach(([title, line], i) => {
   const b = document.createElement('button')
   b.type = 'button'; b.className = 'box'; b.style.setProperty('--c', COLS[i])
@@ -348,9 +332,9 @@ PARTS.forEach(([title, line], i) => {
     b.classList.add('shake')
     setTimeout(() => {
       b.classList.remove('shake'); b.classList.add('open')
-      reveal.innerHTML = secret
-        ? `<b class="secret">✨ The secret figure! (1 in 144.)</b><p>Part ${i + 1}: ${title}. ${line}</p>`
-        : `<b>Part ${i + 1} of the booklet: ${title}</b><p>${line}</p>`
+      said.innerHTML = secret
+        ? `<b class="gold">The secret figure! (1 in 144.)</b> Part ${i + 1}: ${title}. ${line}`
+        : `<b>Part ${i + 1}: ${title}.</b> ${line}`
     }, calm ? 0 : 450)
   })
   holder.append(b)
@@ -363,8 +347,7 @@ let gold = Math.floor(Math.random() * 144)
 function odds() {
   const n = +nbox.value, p = 1 - Math.pow(143 / 144, n)
   document.getElementById('nboxv').textContent = n
-  document.getElementById('pfill').style.width = (p * 100).toFixed(1) + '%'
-  document.getElementById('pout').textContent = `A ${(p * 100).toFixed(1)}% chance of at least one secret figure.`
+  document.getElementById('pout').innerHTML = `<b>${(p * 100).toFixed(1)}%</b> chance of at least one secret figure.`
   ;[...grid.children].forEach((c, i) => { c.classList.toggle('open', i < Math.min(n, 144)); c.classList.toggle('gold', i === gold) })
 }
 nbox.addEventListener('input', odds)

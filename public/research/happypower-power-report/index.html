@@ -5,296 +5,322 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blooming Navigation: the power report · Srotosshini</title>
 <meta name="description" content="Does a pedal-powered road projector take minutes to switch on? A feasibility and power-response report for HappyPower.">
-<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../notebook.css">
 <style>
-:root { --bg: #0f1420; --bg2: #18202f; --card: #151c2a; --ink: #eef2f7; --soft: #9aa6b8; --line: #263043; --accent: #3df08b; --laser: #3df08b; --warm: #ffb547; }
-::selection { background: #3df08b55; }
-body { background: radial-gradient(120% 60% at 70% 0%, #17223a, var(--bg) 60%) fixed; }
-.road { position: relative; border-radius: 22px; overflow: hidden; background: #0a0e17; box-shadow: 0 30px 70px -30px #000, 0 0 0 1px var(--line); }
-.road canvas { display: block; width: 100%; aspect-ratio: 4 / 3.3; }
-.dash { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 16px; background: #0d1320; border-top: 1px solid var(--line); }
-.dash div { font: 12px/1.4 var(--mono); color: var(--soft); }
-.dash b { display: block; font: 700 20px var(--mono); color: var(--ink); margin-top: 2px; }
-.dash b.ok { color: var(--laser); }
-.speed { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 0 16px 16px; background: #0d1320; font: 13px var(--mono); color: var(--soft); }
-input[type=range] { width: 100%; accent-color: var(--laser); }
-.callout { border-left: 4px solid var(--laser); padding: 6px 0 6px 18px; margin: 0 0 30px; }
-.answers { counter-reset: a; }
-.answers .card { position: relative; padding-left: 64px; }
-.answers .card::before { counter-increment: a; content: '0' counter(a); position: absolute; left: 20px; top: 22px; font: 700 18px var(--mono); color: var(--laser); }
-.chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: stretch; }
-.chain .card { padding: 18px; text-align: center; position: relative; }
-.chain .card:not(:last-child)::after { content: '→'; position: absolute; right: -12px; top: 50%; translate: 0 -50%; color: var(--laser); font-weight: 700; z-index: 1; }
-.chain .ic { font-size: 28px; }
-.chain h3 { font-size: 17px; margin: 6px 0 4px; }
-.chain p { font-size: 13.5px; }
-.bars { display: grid; gap: 10px; }
-.brow { display: grid; grid-template-columns: 190px 1fr 90px; gap: 12px; align-items: center; font-size: 14.5px; }
-.track { position: relative; height: 18px; background: var(--bg2); border-radius: 99px; }
-.track i { position: absolute; top: 0; bottom: 0; border-radius: 99px; transform-origin: left; transform: scaleX(0); transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.track .need { position: absolute; top: -6px; bottom: -6px; border-left: 2px dashed var(--warm); border-right: 2px dashed var(--warm); background: #ffb5471a; }
-.brow em { font: 600 13px var(--mono); font-style: normal; text-align: right; color: var(--ink); }
-.legend { display: flex; gap: 18px; flex-wrap: wrap; font: 12px var(--mono); color: var(--soft); margin-top: 14px; }
-.legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; background: var(--c); }
-.scen .card { display: flex; flex-direction: column; gap: 10px; }
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 15px; color: var(--soft); }
-.steps li::before { content: attr(data-n); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--bg2); color: var(--laser); font: 700 12px var(--mono); }
-.result { margin-top: auto; font-weight: 700; color: var(--laser); }
-.safety .card .pill { color: var(--laser); }
-.yes { color: var(--laser); font-weight: 700; }
-.no { color: #ff7b72; }
-tr.ours td { background: #3df08b14; }
-.bom .brow { grid-template-columns: 220px 1fr 70px; }
-.money { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 26px; }
-.money .stat strong { color: var(--laser); }
-.road-map { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
-.road-map::before { content: ''; position: absolute; left: 0; right: 0; top: 17px; height: 2px; background: linear-gradient(90deg, var(--laser), #3df08b22); }
-.phase { position: relative; padding-top: 40px; }
-.phase::before { content: attr(data-n); position: absolute; top: 0; left: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--bg); border: 2px solid var(--laser); display: grid; place-items: center; font: 700 13px var(--mono); color: var(--laser); }
-.phase h3 { font-size: 17px; margin: 0 0 2px; }
-.phase .when { font: 12px var(--mono); color: var(--warm); }
-.phase p { font-size: 14px; color: var(--soft); margin: 6px 0 0; }
-@media (max-width: 900px) {
-  .chain { grid-template-columns: 1fr 1fr; } .chain .card::after { display: none; }
-  .money { grid-template-columns: 1fr 1fr; }
-  .road-map { grid-template-columns: 1fr 1fr; } .road-map::before { display: none; }
-  .brow, .bom .brow { grid-template-columns: 120px 1fr 70px; }
+:root { --hl: #b8f0c9; --pen: #2f4bb0; --accent: #1f8a4c; --laser: #3df08b; }
+
+/* night pictures: dark plates on the page */
+.plate { background: #0d1220; border: 1.5px solid var(--ink); }
+.plate canvas { display: block; width: 100%; }
+#road { aspect-ratio: 640 / 528; }
+#mems { aspect-ratio: 900 / 380; }
+.hero-fig { display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; align-items: start; }
+.readout { width: 100%; border-collapse: collapse; font-size: 16px; font-feature-settings: 'lnum' 1, 'tnum' 1; margin: 10px 0 0; }
+.readout td { padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.readout td:last-child { text-align: right; font: 600 19px var(--hand); }
+.readout .ok { color: var(--accent); }
+.slider { margin-top: 18px; }
+.slider label { font-variant: all-small-caps; letter-spacing: 0.07em; color: var(--grey); }
+.slider div { display: flex; gap: 12px; align-items: center; }
+.slider input { flex: 1; }
+.slider output { font: 600 20px var(--hand); min-width: 4.6em; text-align: right; }
+
+.quote { font-size: clamp(24px, 3vw, 31px); line-height: 1.3; font-style: italic; margin: 6px 0 20px; padding-left: 20px; border-left: 3px solid var(--ink); }
+.quote cite { display: block; font-size: 15px; font-style: normal; color: var(--grey); margin-top: 6px; }
+ol.answers li { margin-bottom: 12px; }
+
+/* fig. 2: the chain, in ink */
+.chain { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; font-size: 14.5px; line-height: 1.4; }
+.chain > div { flex: 1 1 0; min-width: 120px; border: 1.5px solid var(--ink); background: #fff; padding: 12px 12px; border-radius: 4px; }
+.chain > i { flex: 0 0 26px; display: grid; place-items: center; font-style: normal; font: 600 20px var(--hand); }
+.chain h4 { margin: 0 0 4px; font-size: 15.5px; }
+
+/* the mirror figure's controls */
+.mbar { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-top: 14px; }
+.mbar span { font-size: 15px; color: #4a4650; }
+.btn[aria-pressed='true'] { background: var(--hl); }
+
+/* ink bar charts */
+.ibars { display: grid; gap: 8px; font-size: 15px; }
+.ibar { display: grid; grid-template-columns: 170px 1fr 84px; gap: 12px; align-items: center; }
+.ibar .t { position: relative; height: 16px; border-bottom: 1px solid var(--rule); }
+.ibar .t i { position: absolute; top: 0; bottom: 0; background: #fff; border: 1.3px solid var(--ink); }
+.ibar .t i.hot { background: repeating-linear-gradient(-45deg, var(--hl) 0 4px, #fff 4px 7px); }
+.ibar .t .need { position: absolute; top: -5px; bottom: -5px; border-left: 1.5px dashed var(--accent); border-right: 1.5px dashed var(--accent); background: rgba(61, 240, 139, 0.12); }
+.ibar em { font-style: normal; text-align: right; font-feature-settings: 'lnum' 1; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.charts h4 { margin: 0 0 2px; font-size: 16px; }
+.charts p { font-size: 14px; color: var(--grey); margin: 0 0 12px; }
+
+.yes { color: var(--accent); font-weight: 600; }
+.no { color: #b23b3b; }
+tr.ours td { background: color-mix(in srgb, var(--hl) 45%, transparent); }
+.small { font-size: 13px; color: var(--grey); }
+#patents td:first-child a { white-space: nowrap; }
+dl.safe dt { font-weight: 650; margin-top: 10px; }
+dl.safe dd { margin: 0 0 4px; }
+
+@media (max-width: 960px) { .hero-fig { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .charts { grid-template-columns: 1fr; }
+  .ibar { grid-template-columns: 118px 1fr 70px; font-size: 14px; }
+  .chain { flex-direction: column; } .chain > i { flex-basis: 24px; rotate: 90deg; }
+  .mbar { flex-direction: column; align-items: flex-start; }
 }
-.mirror { margin-top: 24px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #0a0e17; }
-.mirror canvas { display: block; width: 100%; aspect-ratio: 900 / 380; }
-.mbar { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 12px 16px; background: #0d1320; border-top: 1px solid var(--line); font-size: 14.5px; color: var(--soft); }
-.mbar button { flex: none; padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--laser); background: none; color: var(--laser); font-weight: 700; cursor: pointer; }
-.mbar button[aria-pressed='true'] { background: var(--laser); color: #0a0e17; }
-.small { font-size: 12.5px; color: var(--soft); }
-td a { color: var(--laser); }
-.srcs { padding-left: 18px; font-size: 15px; color: var(--soft); display: grid; gap: 8px; }
-.srcs a { color: var(--laser); }
-@media (max-width: 560px) { .mbar { flex-direction: column; align-items: flex-start; } }
 </style>
 </head>
 <body>
-<nav class="top" aria-label="On this page"><div class="wrap">
-  <a class="home" href="../../poly.html#research">← Srotosshini</a>
-  <a href="#question">The question</a><a href="#how">How it works</a><a href="#power">Power</a><a href="#startup">Startup</a><a href="#safety">Safety</a><a href="#market">Market</a><a href="#cost">Cost</a><a href="#roadmap">Roadmap</a><a href="#patents">Patents</a><a href="#sources">Sources</a>
-</div></nav>
+<div class="doc">
+<div class="bar"><a href="../../poly.html#research">← back to the shelf</a><span>Srotosshini · research</span></div>
 
-<header class="hero"><div class="wrap">
+<header class="title row">
   <div>
-    <div class="kicker">Research · Design Thinking · for HappyPower · spring 2026</div>
-    <h1>Blooming <em>Navigation</em></h1>
-    <p class="question">A small box on your handlebar draws the next turn on the road in green light, powered only by your pedalling. Does the laser take minutes to wake up?</p>
-    <p>HappyPower's owners worried it would. I answered with real parts, spec sheets and patents, and the answer is no. A supercapacitor between the dynamo and the laser gets the first arrow onto the road in 2 to 5 seconds, even from completely flat. This feasibility and power-response report covers the power, the safety, the bill of materials, the competition and a route to market.</p>
-    <div class="meta"><span>Maliha Nahiyan Srotosshini</span><span>individual research</span><span>dynamo · supercapacitor · MEMS laser</span></div>
+    <p class="what">Feasibility and power report · for HappyPower · spring 2026</p>
+    <h1>Blooming Navigation</h1>
+    <p class="sub">A small box on your handlebar draws the next turn on the road in green light, powered only by your pedalling. Does the laser take minutes to wake up?</p>
+    <p class="by">Maliha Nahiyan Srotosshini · individual research · dynamo, supercapacitor, MEMS laser</p>
   </div>
-  <div class="road">
-    <canvas id="road" width="640" height="528" role="img" aria-label="A night road seen from the handlebars, with a green arrow projected on it"></canvas>
-    <div class="dash" aria-live="polite">
-      <div>dynamo makes<b id="made">3.5 W</b></div>
-      <div>laser needs<b>0.8–1.5 W</b></div>
-      <div>first arrow in<b class="ok" id="first">1–2 s</b></div>
-    </div>
-    <div class="speed"><label for="kmh">riding speed</label><input id="kmh" type="range" min="0" max="25" step="1" value="15"><span id="kmhv">15 km/h</span></div>
-  </div>
-</div></header>
+  <nav class="toc side" aria-label="Contents" style="font-family:var(--print);color:var(--ink);rotate:0deg">
+    <b>Contents</b>
+    <ol>
+      <li><a href="#question">The owners' question</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#power">The power budget</a></li>
+      <li><a href="#startup">Three mornings</a></li>
+      <li><a href="#safety">Eye safety</a></li>
+      <li><a href="#market">The market</a></li>
+      <li><a href="#cost">What it costs</a></li>
+      <li><a href="#roadmap">The roadmap</a></li>
+      <li><a href="#patents">The patents, checked</a></li>
+      <li><a href="#open">Still open</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ol>
+  </nav>
+</header>
 
-<section id="question"><div class="wrap">
-  <div class="num">01 · THE OWNERS' QUESTION</div>
-  <blockquote class="big callout">"We think it'll take a long time pedaling to generate the laser."</blockquote>
-  <p class="lede">That worry assumes the laser runs straight off the dynamo, moment by moment. It doesn't. Five answers, each backed by a real part or a measurement:</p>
-  <div class="grid g2 answers">
-    <div class="card rise"><h3>The laser doesn't draw from the dynamo directly</h3><p>It draws from a supercapacitor, a fast-charging store, and the dynamo refills that in the background.</p></div>
-    <div class="card rise"><h3>It needs less than a headlight</h3><p>The whole system draws 0.8–1.5 W. At walking pace (5 km/h) the dynamo already makes about 1.5 W, so supply meets demand from the first pedal stroke.</p></div>
-    <div class="card rise"><h3>2 to 5 seconds, worst case</h3><p>Even with everything flat, a 50F supercapacitor reaches firing voltage in under 10 pedal turns. By the time you've balanced on the bike, the arrow is on the road.</p></div>
-    <div class="card rise"><h3>It stays on at red lights</h3><p>The supercapacitor holds the laser for 10–30 seconds, and a small Li-Po battery for 4–6 hours after that.</p></div>
-    <div class="card rise" style="grid-column:1/-1"><h3>It feels like a battery product, with one difference</h3><p>Switch on and the laser is there. But unlike battery-only lights, it never runs out as long as you ride: no wall charger, no dead battery halfway home.</p></div>
-  </div>
-</div></section>
+<section class="row">
+  <p class="abstract">HappyPower's owners worried the laser would take minutes to switch on. I answered with real parts, spec sheets and patents, and the answer is no. A supercapacitor between the dynamo and the laser gets the first arrow onto the road in 2 to 5 seconds, even from completely flat. This feasibility and power-response report covers the power, the safety, the bill of materials, the competition and a route to market.</p>
 
-<section id="how"><div class="wrap">
-  <div class="num">02 · HOW IT WORKS</div>
-  <h2>Pedal, power, project.</h2>
-  <p class="lede">HappyPower's original Biking and Blooming device casts flower patterns through cut-outs, lit by pedalling. This turns it into a digital one: the same pedal power, drawing navigation onto the road.</p>
-  <div class="chain">
-    <div class="card rise"><div class="ic">🚲</div><h3>You pedal</h3><p>Normal city speed is all it takes.</p></div>
-    <div class="card rise"><div class="ic">⚡</div><h3>The hub dynamo</h3><p>A 6 V / 3 W hub dynamo makes about 3 W at normal city speed.</p></div>
-    <div class="card rise"><div class="ic">🔋</div><h3>Stored fast</h3><p>Two 50F supercapacitors fill in seconds; a Li-Po keeps hours in reserve.</p></div>
-    <div class="card rise"><div class="ic">🟢</div><h3>Laser and mirror</h3><p>A 1–2 mm MEMS mirror sweeps a green laser 20,000 times a second, so the eye sees a steady arrow.</p></div>
-    <div class="card rise"><div class="ic">📱</div><h3>Your phone</h3><p>The map app sends "draw a left arrow now" over Bluetooth. No looking down.</p></div>
-  </div>
-
-  <div class="mirror rise">
-    <canvas id="mems" width="900" height="380" role="img" aria-label="A laser beam bounces off a tiny tilting mirror and traces the outline of an arrow on the road"></canvas>
-    <div class="mbar">
-      <span>How a 1–2 mm mirror draws the arrow: it tilts on two axes and the beam traces the outline, over and over.</span>
-      <button type="button" id="memsSpeed" aria-pressed="false">Real speed</button>
-    </div>
-  </div>
-  <p class="sources" style="margin-top:10px">Slowed down about 20,000 times. At the real 20,000 sweeps a second, the eye blends the trace into one steady arrow.</p>
-  <p class="note" style="margin-top:22px">Why green? The eye is 4–5 times more sensitive to green than to red or blue, so it looks brighter at the same power.</p>
-</div></section>
-
-<section id="power"><div class="wrap">
-  <div class="num">03 · THE POWER BUDGET</div>
-  <h2>Supply beats demand at every speed.</h2>
-  <p class="lede">What each part draws, against what a Shimano DH-3N72 hub dynamo makes.</p>
-  <div class="grid g2">
-    <div class="card rise">
-      <h3>What it needs</h3><p>Each bar shows a range, on a 0–1.5 W scale.</p>
-      <div class="bars" style="margin-top:14px">
-        <div class="brow"><span>Green laser diode</span><span class="track"><i style="left:20%;width:20%;background:var(--laser)" data-grow="1"></i></span><em>0.3–0.6 W</em></div>
-        <div class="brow"><span>MEMS mirror + driver</span><span class="track"><i style="left:6.7%;width:13.3%;background:var(--laser)" data-grow="1"></i></span><em>0.1–0.3 W</em></div>
-        <div class="brow"><span>Bluetooth chip (ESP32)</span><span class="track"><i style="left:20%;width:13.3%;background:var(--laser)" data-grow="1"></i></span><em>0.3–0.5 W</em></div>
-        <div class="brow"><b>All of it</b><span class="track"><i style="left:53.3%;width:46.7%;background:var(--warm)" data-grow="1"></i></span><em>0.8–1.5 W</em></div>
+  <figure class="wide">
+    <div class="sheet tape hero-fig">
+      <div class="plate"><canvas id="road" width="640" height="528" role="img" aria-label="A night road seen from the handlebars, with a green arrow projected on it"></canvas></div>
+      <div>
+        <p style="margin:0;font-size:16px">Change the riding speed and see what the dynamo makes, and how soon the first arrow appears.</p>
+        <div class="slider"><label for="kmh">riding speed</label><div><input id="kmh" type="range" min="0" max="25" step="1" value="15"><output id="kmhv">15 km/h</output></div></div>
+        <table class="readout" aria-live="polite">
+          <tr><td>The dynamo makes</td><td id="made">3.5 W</td></tr>
+          <tr><td>The laser needs</td><td>0.8–1.5 W</td></tr>
+          <tr><td>First arrow on the road in</td><td class="ok" id="first">1–2 s</td></tr>
+        </table>
       </div>
     </div>
-    <div class="card rise">
-      <h3>What the dynamo makes</h3><p>On a 0–7 W scale. The dashed band is what the system needs.</p>
-      <div class="bars" style="margin-top:14px">
-        <div class="brow"><span>5–6 km/h, walking</span><span class="track"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:21.4%;background:var(--laser)" data-grow="1"></i></span><em>~1.5 W</em></div>
-        <div class="brow"><span>10 km/h, cruising</span><span class="track"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:35.7%;background:var(--laser)" data-grow="1"></i></span><em>~2.5 W</em></div>
-        <div class="brow"><span>15 km/h, city ride</span><span class="track"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:50%;background:var(--laser)" data-grow="1"></i></span><em>~3.5 W</em></div>
-        <div class="brow"><span>20+ km/h</span><span class="track"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:100%;background:var(--laser)" data-grow="1"></i></span><em>up to 7 W</em></div>
+    <figcaption><b>Fig. 1.</b> A night road from the handlebars. The numbers come from the charge table in section 3.</figcaption>
+  </figure>
+</section>
+
+<section id="question" class="row">
+  <h2><span class="n">1</span>The owners' question</h2>
+  <p class="quote">"We think it'll take a long time pedaling to generate the laser."<cite>HappyPower's owners</cite></p>
+  <p>That worry assumes the laser runs straight off the dynamo, moment by moment. It doesn't. Here are five answers, each backed by a real part or a measurement.</p>
+  <ol class="answers">
+    <li><b>The laser doesn't draw from the dynamo directly.</b> It draws from a supercapacitor, a fast-charging store, and the dynamo refills that in the background.</li>
+    <li><b>It needs less than a headlight.</b> The whole system draws 0.8–1.5 W. At walking pace (5 km/h) the dynamo already makes about 1.5 W, so supply meets demand from the first pedal stroke.</li>
+    <li><b>2 to 5 seconds, worst case.</b> Even with everything flat, a 50F supercapacitor reaches firing voltage in under 10 pedal turns. By the time you've balanced on the bike, the arrow is on the road.</li>
+    <li><b>It stays on at red lights.</b> The supercapacitor holds the laser for 10–30 seconds, and a small Li-Po battery for 4–6 hours after that.</li>
+    <li><b>It feels like a battery product, with one difference.</b> Switch on and the laser is there. But unlike battery-only lights, it never runs out as long as you ride: no wall charger, no dead battery halfway home.</li>
+  </ol>
+</section>
+
+<section id="how" class="row">
+  <h2><span class="n">2</span>How it works</h2>
+  <p>HappyPower's original Biking and Blooming device casts flower patterns through cut-outs, lit by pedalling. This turns it into a digital one: the same pedal power, drawing navigation onto the road.</p>
+  <aside class="side">Why green? The eye is 4–5 times more sensitive to green than to red or blue, so it looks brighter at the same power.<sup><a href="#s3">3</a></sup></aside>
+  <figure class="wide">
+    <div class="sheet chain">
+      <div><h4>You pedal</h4>Normal city speed is all it takes.</div><i>→</i>
+      <div><h4>Hub dynamo</h4>A 6 V / 3 W hub dynamo makes about 3 W at city speed.<sup><a href="#s1">1</a></sup></div><i>→</i>
+      <div><h4>Stored fast</h4>Two 50F supercapacitors fill in seconds; a Li-Po keeps hours in reserve.</div><i>→</i>
+      <div><h4>Laser and mirror</h4>A 1–2 mm MEMS mirror sweeps a green laser 20,000 times a second.</div><i>←</i>
+      <div><h4>Your phone</h4>The map app sends "draw a left arrow now" over Bluetooth.</div>
+    </div>
+    <figcaption><b>Fig. 2.</b> From the pedals to the road. The phone only sends instructions; it doesn't power anything.</figcaption>
+  </figure>
+  <figure class="wide">
+    <div class="sheet">
+      <div class="plate"><canvas id="mems" width="900" height="380" role="img" aria-label="A laser beam bounces off a tiny tilting mirror and traces the outline of an arrow on the road"></canvas></div>
+      <div class="mbar"><span>The mirror tilts on two axes, and the beam traces the arrow's outline over and over.</span><button class="btn" type="button" id="memsSpeed" aria-pressed="false">Real speed</button></div>
+    </div>
+    <figcaption><b>Fig. 3.</b> How a 1–2 mm mirror draws the arrow, slowed down about 20,000 times. At the real 20,000 sweeps a second, the eye blends the trace into one steady arrow.</figcaption>
+  </figure>
+</section>
+
+<section id="power" class="row">
+  <h2><span class="n">3</span>The power budget</h2>
+  <p>What each part draws, against what a Shimano DH-3N72 hub dynamo makes.<sup><a href="#s1">1</a>,<a href="#s4">4</a></sup> <mark>Supply beats demand at every speed</mark>, even at walking pace.</p>
+  <figure class="wide">
+    <div class="sheet charts">
+      <div>
+        <h4>What it needs</h4><p>Each bar is a range, on a 0–1.5 W scale.</p>
+        <div class="ibars">
+          <div class="ibar"><span>Green laser diode</span><span class="t"><i style="left:20%;width:20%"></i></span><em>0.3–0.6 W</em></div>
+          <div class="ibar"><span>MEMS mirror + driver</span><span class="t"><i style="left:6.7%;width:13.3%"></i></span><em>0.1–0.3 W</em></div>
+          <div class="ibar"><span>Bluetooth chip (ESP32)</span><span class="t"><i style="left:20%;width:13.3%"></i></span><em>0.3–0.5 W</em></div>
+          <div class="ibar"><b>All of it</b><span class="t"><i class="hot" style="left:53.3%;width:46.7%"></i></span><em>0.8–1.5 W</em></div>
+        </div>
+      </div>
+      <div>
+        <h4>What the dynamo makes</h4><p>On a 0–7 W scale. The dashed band is what the system needs.</p>
+        <div class="ibars">
+          <div class="ibar"><span>5–6 km/h, walking</span><span class="t"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:21.4%"></i></span><em>~1.5 W</em></div>
+          <div class="ibar"><span>10 km/h, cruising</span><span class="t"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:35.7%"></i></span><em>~2.5 W</em></div>
+          <div class="ibar"><span>15 km/h, city ride</span><span class="t"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:50%"></i></span><em>~3.5 W</em></div>
+          <div class="ibar"><span>20+ km/h</span><span class="t"><span class="need" style="left:11.4%;width:10%"></span><i style="left:0;width:100%"></i></span><em>up to 7 W</em></div>
+        </div>
       </div>
     </div>
+    <figcaption><b>Fig. 4.</b> Demand and supply. Note the two scales: everything the system needs would fit inside the dynamo's walking-pace bar.</figcaption>
+  </figure>
+  <h3>How fast the first arrow appears</h3>
+  <div class="scroll">
+    <table class="ruled">
+      <tr><th>Speed</th><th class="num">Dynamo power</th><th class="num">To fill the buffer</th><th class="num">First arrow</th></tr>
+      <tr><td>5–6 km/h (walking)</td><td class="num">~1.5 W</td><td class="num">~20–25 s</td><td class="num">~3 s, with some charge left</td></tr>
+      <tr><td>10 km/h (cruising)</td><td class="num">~2.5 W</td><td class="num">~10 s</td><td class="num">2–3 s</td></tr>
+      <tr><td>15 km/h (city ride)</td><td class="num">~3.5 W</td><td class="num">~5 s</td><td class="num">1–2 s</td></tr>
+      <tr><td>20+ km/h</td><td class="num">up to 7 W</td><td class="num">~2 s</td><td class="num">under 1 s</td></tr>
+    </table>
   </div>
-  <h3 style="margin:40px 0 14px;font-size:22px">How fast the first arrow appears</h3>
-  <div class="scroll rise"><table class="data">
-    <tr><th>Speed</th><th>Dynamo power</th><th>To fill the buffer</th><th>First arrow on the road</th></tr>
-    <tr><td>5–6 km/h (walking)</td><td>~1.5 W</td><td>~20–25 s</td><td>~3 s (with some charge left)</td></tr>
-    <tr><td>10 km/h (cruising)</td><td>~2.5 W</td><td>~10 s</td><td>2–3 s</td></tr>
-    <tr><td>15 km/h (city ride)</td><td>~3.5 W</td><td>~5 s</td><td>1–2 s</td></tr>
-    <tr><td>20+ km/h</td><td>up to 7 W</td><td>~2 s</td><td>under 1 s</td></tr>
-  </table></div>
-  <p class="sources" style="margin-top:12px">Based on a 6 V / 3 W bicycle dynamo with a supercapacitor buffer. Sources: the Beryl Laserlight (SMIDSY) patent US 2017/0080991 A1, Shimano DH-3N72 specs, Cycling UK measurements, bike-dynamo USB charger tests.</p>
-</div></section>
+  <p class="small" style="margin-top:8px">Based on a 6 V / 3 W bicycle dynamo with a supercapacitor buffer, using the Beryl Laserlight (Smidsy) patent US 2017/0080991 A1, Shimano DH-3N72 specs, Cycling UK measurements and bike-dynamo USB charger tests.<sup><a href="#s1">1</a>,<a href="#s6">6</a></sup></p>
+</section>
 
-<section id="startup"><div class="wrap">
-  <div class="num">04 · STARTUP, IN REAL LIFE</div>
-  <h2>Three mornings.</h2>
-  <div class="grid g3 scen">
-    <div class="card rise"><span class="pill" style="color:var(--laser)">A · a normal morning</span><p>Some charge left, or topped up over USB-C.</p><ol class="steps"><li data-n="1">Switch it on</li><li data-n="2">The laser is on straight away</li><li data-n="3">Ride; the dynamo tops up the store</li></ol><p class="result">No wait at all.</p></div>
-    <div class="card rise"><span class="pill" style="color:var(--warm)">B · completely flat</span><p>Never charged, store drained: the worst case.</p><ol class="steps"><li data-n="1">Push off</li><li data-n="2">The dynamo starts at ~5 km/h</li><li data-n="3">The supercapacitor fires in under 10 pedal turns</li><li data-n="4">The arrow appears</li></ol><p class="result">2–5 seconds.</p></div>
-    <div class="card rise"><span class="pill" style="color:#8ab4ff">C · a red light</span><p>Stopped, so no power coming in.</p><ol class="steps"><li data-n="1">You stop</li><li data-n="2">The supercapacitor holds the laser 10–30 s</li><li data-n="3">The Li-Po holds it 4–6 hours</li><li data-n="4">Green light: the store refills in seconds</li></ol><p class="result">The laser never goes out.</p></div>
+<section id="startup" class="row">
+  <h2><span class="n">4</span>Three mornings</h2>
+  <p>What startup looks like in real life, from the best case to the worst.</p>
+  <div class="scroll">
+    <table class="ruled">
+      <tr><th style="width:24%">Morning</th><th>What happens</th><th class="num" style="width:18%">The wait</th></tr>
+      <tr><td><b>A normal one.</b> Some charge left, or topped up over USB-C.</td><td>Switch it on and the laser is on straight away. As you ride, the dynamo tops up the store.</td><td class="num">none</td></tr>
+      <tr><td><b>Completely flat.</b> Never charged, store drained.</td><td>Push off. The dynamo starts at about 5 km/h, the supercapacitor fires in under 10 pedal turns, and the arrow appears.</td><td class="num">2–5 s</td></tr>
+      <tr><td><b>A red light.</b> Stopped, so no power coming in.</td><td>The supercapacitor holds the laser for 10–30 s, then the Li-Po holds it for 4–6 hours. At the green light the store refills in seconds.</td><td class="num">it never goes out</td></tr>
+    </table>
   </div>
-</div></section>
+</section>
 
-<section id="safety"><div class="wrap">
-  <div class="num">05 · EYE SAFETY</div>
-  <h2>What about shining it in someone's eyes?</h2>
-  <p class="lede">Four safeguards, each already working in a product you can buy.</p>
-  <div class="grid g4 safety">
-    <div class="card rise"><span class="pill">tilt cut-off</span><h3>It knows its angle</h3><p>An accelerometer (TDK ICM-42688-P) cuts the laser if the beam tips past ~15°, as the Polaris projector does.</p></div>
-    <div class="card rise"><span class="pill">mount lock</span><h3>Only when docked</h3><p>A magnetic interlock means it can't fire off the handlebar, as on the Beryl Laserlight.</p></div>
-    <div class="card rise"><span class="pill">spread beam</span><h3>Diffractive optics</h3><p>A diffractive element spreads the beam into a large, harmless image on the road.</p></div>
-    <div class="card rise"><span class="pill">class 2</span><h3>Certified safe</h3><p>Designed for CE and IEC 60825-1 Class 2, the same as Beryl. No direct beam reaches eye level.</p></div>
+<section id="safety" class="row">
+  <h2><span class="n">5</span>Eye safety</h2>
+  <p>What about shining it in someone's eyes? There are four safeguards, and each one already works in a product you can buy.</p>
+  <dl class="safe">
+    <dt>A tilt cut-off</dt><dd>An accelerometer (TDK ICM-42688-P) cuts the laser if the beam tips past about 15°, as the Polaris projector does.</dd>
+    <dt>A mount lock</dt><dd>A magnetic interlock means it can't fire off the handlebar, as on the Beryl Laserlight.<sup><a href="#s5">5</a></sup></dd>
+    <dt>A spread beam</dt><dd>A diffractive element spreads the beam into a large, harmless image on the road.</dd>
+    <dt>Class 2</dt><dd>Designed for CE and IEC 60825-1 Class 2, the same as Beryl. No direct beam reaches eye level.</dd>
+  </dl>
+</section>
+
+<section id="market" class="row">
+  <h2><span class="n">6</span>The market</h2>
+  <p>People already pay over $100 for a laser that can't navigate. Beryl sold more than 50,000 Laserlights in a single year at £125, and those only project a fixed symbol. Over 30,000 more are built into London's hire bikes.<sup><a href="#s8">8</a></sup> Polaris, the first projector with moving arrows, costs about $99 but runs on its battery alone.<sup><a href="#s9">9</a></sup></p>
+  <aside class="side">Fraunhofer's car ground projector reaches 10,000 lux, enough to see on a sunny day. That tech could shrink to bikes.<sup><a href="#s10">10</a></sup></aside>
+  <p>The technology is proven. What's missing is a dynamic, pedal-powered projector that navigates, at the same price or less.</p>
+  <div class="scroll wide">
+    <table class="ruled">
+      <tr><th>Product</th><th>Power</th><th>At startup</th><th>Navigates</th><th>Charges itself</th><th>When stopped</th></tr>
+      <tr><td>Beryl Laserlight</td><td>Li-ion, USB only</td><td class="yes">instant</td><td class="no">no, fixed symbol</td><td class="no">no</td><td class="yes">stays on</td></tr>
+      <tr><td>Polaris (Varup)</td><td>2000 mAh, USB only</td><td class="yes">instant</td><td class="yes">yes</td><td class="no">no</td><td class="yes">stays on</td></tr>
+      <tr><td>Dynamo lights</td><td>dynamo, no buffer</td><td>1–2 s, flickers when slow</td><td class="no">no</td><td class="yes">yes</td><td class="no">goes off</td></tr>
+      <tr class="ours"><td><b>Blooming Navigation</b></td><td>dynamo + supercap + Li-Po</td><td class="yes">instant, or 2–5 s</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">stays on, 4–6 h</td></tr>
+    </table>
   </div>
-</div></section>
+</section>
 
-<section id="market"><div class="wrap">
-  <div class="num">06 · THE MARKET</div>
-  <h2>People already pay $100+ for a laser that can't navigate.</h2>
-  <p class="lede">The technology is proven. What's missing is a dynamic, pedal-powered, navigating projector at the same price or less.</p>
-  <div class="grid g4" style="margin-bottom:26px">
-    <div class="card rise stat"><strong>50,000+</strong><p>Beryl Laserlights sold in a single year (£125, a fixed symbol only).</p></div>
-    <div class="card rise stat"><strong>30,000+</strong><p>of them built into London's hire bikes.</p></div>
-    <div class="card rise stat"><strong>~$99</strong><p>for Polaris, the first projector with moving arrows, but battery only.</p></div>
-    <div class="card rise stat"><strong>10,000 lux</strong><p>Fraunhofer's car ground projector, visible on a sunny day: tech that could shrink to bikes.</p></div>
+<section id="cost" class="row">
+  <h2><span class="n">7</span>What it costs</h2>
+  <p>The core parts, priced at 10,000 units, all come from suppliers with reference designs, most of them in China.<sup><a href="#s4">4</a></sup> The hub dynamo is often already on the bike, so it isn't counted.</p>
+  <div class="scroll">
+    <table class="ruled">
+      <tr><th>Part</th><th style="width:40%"></th><th class="num">RMB per unit</th></tr>
+      <tr><td>MEMS mirror module</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:100%"></i></span></div></td><td class="num">&lt;150</td></tr>
+      <tr><td>Green laser diodes</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:20%"></i></span></div></td><td class="num">5–30</td></tr>
+      <tr><td>Li-Po battery</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:16.7%"></i></span></div></td><td class="num">&lt;25</td></tr>
+      <tr><td>Supercapacitors (2 × 50F)</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:13.3%"></i></span></div></td><td class="num">&lt;20</td></tr>
+      <tr><td>Weatherproof case (IP66)</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:13.3%"></i></span></div></td><td class="num">&lt;20</td></tr>
+      <tr><td>Tilt sensor (IMU)</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:10%"></i></span></div></td><td class="num">~15</td></tr>
+      <tr><td>Charge controller</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:10%"></i></span></div></td><td class="num">~15</td></tr>
+      <tr><td>ESP32-S3 chip</td><td><div class="ibar" style="display:block"><span class="t" style="display:block"><i style="left:0;width:6.7%"></i></span></div></td><td class="num">~10</td></tr>
+    </table>
   </div>
-  <div class="scroll rise"><table class="data">
-    <tr><th>Product</th><th>Power</th><th>On at startup</th><th>Navigates</th><th>Charges itself</th><th>On when stopped</th></tr>
-    <tr><td>Beryl Laserlight</td><td>Li-ion, USB only</td><td class="yes">instant</td><td class="no">no, fixed symbol</td><td class="no">no</td><td class="yes">yes</td></tr>
-    <tr><td>Polaris (Varup)</td><td>2000 mAh, USB only</td><td class="yes">instant</td><td class="yes">yes</td><td class="no">no</td><td class="yes">yes</td></tr>
-    <tr><td>Dynamo lights</td><td>dynamo, no buffer</td><td>1–2 s, flickers when slow</td><td class="no">no</td><td class="yes">yes</td><td class="no">no, goes off</td></tr>
-    <tr class="ours"><td><b>Blooming Navigation</b></td><td>dynamo + supercap + Li-Po</td><td class="yes">instant, or 2–5 s</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes, 4–6 h</td></tr>
-  </table></div>
-</div></section>
+  <p style="margin-top:18px">That comes to <mark>250 RMB or less</mark> landed, per unit at 10,000. It would sell for 300–700 RMB (about $40–95), the same range as HappyPower's own products. Crowdfunding pre-orders could bring back 30–50% of development costs.</p>
+  <aside class="side">Beryl raised $139K on Kickstarter. The market is there.<sup><a href="#s8">8</a></sup></aside>
+</section>
 
-<section id="cost"><div class="wrap">
-  <div class="num">07 · WHAT IT COSTS</div>
-  <h2>Under 250 RMB to make, 300–700 to sell.</h2>
-  <p class="lede">The core parts at 10,000 units, all from suppliers with reference designs (most in China). The hub dynamo is often already on the bike.</p>
-  <div class="card rise bom">
-    <div class="bars">
-      <div class="brow"><span>MEMS mirror module</span><span class="track"><i style="left:0;width:100%;background:var(--laser)" data-grow="1"></i></span><em>&lt;150</em></div>
-      <div class="brow"><span>Green laser diodes</span><span class="track"><i style="left:0;width:20%;background:var(--laser)" data-grow="1"></i></span><em>5–30</em></div>
-      <div class="brow"><span>Li-Po battery</span><span class="track"><i style="left:0;width:16.7%;background:var(--laser)" data-grow="1"></i></span><em>&lt;25</em></div>
-      <div class="brow"><span>Supercapacitors (2 × 50F)</span><span class="track"><i style="left:0;width:13.3%;background:var(--laser)" data-grow="1"></i></span><em>&lt;20</em></div>
-      <div class="brow"><span>Weatherproof case (IP66)</span><span class="track"><i style="left:0;width:13.3%;background:var(--laser)" data-grow="1"></i></span><em>&lt;20</em></div>
-      <div class="brow"><span>Tilt sensor (IMU)</span><span class="track"><i style="left:0;width:10%;background:var(--laser)" data-grow="1"></i></span><em>~15</em></div>
-      <div class="brow"><span>Charge controller</span><span class="track"><i style="left:0;width:10%;background:var(--laser)" data-grow="1"></i></span><em>~15</em></div>
-      <div class="brow"><span>ESP32-S3 chip</span><span class="track"><i style="left:0;width:6.7%;background:var(--laser)" data-grow="1"></i></span><em>~10</em></div>
-    </div>
-    <p class="sources" style="margin-top:12px">RMB per unit at 10,000 units.</p>
+<section id="roadmap" class="row">
+  <h2><span class="n">8</span>The roadmap</h2>
+  <p>From a breadboard to 5,000 units in six phases, for about 300,000–500,000 RMB before any revenue.</p>
+  <div class="scroll wide">
+    <table class="ruled">
+      <tr><th>Phase</th><th>Time</th><th>Budget (RMB)</th><th>What happens</th></tr>
+      <tr><td>1. Proof of concept</td><td>1–2 months</td><td>&lt;5,000</td><td>ESP32, mirror and laser on a breadboard; the arrow changes on a phone command.</td></tr>
+      <tr><td>2. Engineering prototype</td><td>3–4 months</td><td>30–50K</td><td>Dynamo, supercapacitor and charging in a 3D-printed case, tested on a real road.</td></tr>
+      <tr><td>3. Design for manufacture</td><td>4–6 months</td><td>150–200K</td><td>A Shenzhen manufacturing partner, moulds, and CE, IP65 and Class 2 certification.</td></tr>
+      <tr><td>4. Pilot run</td><td>2 months</td><td>50K</td><td>200 units for beta riders, then fixes from real use.</td></tr>
+      <tr><td>5. Crowdfunding</td><td>1 month</td><td>30–80K</td><td>Launch at 300–700 RMB and recover 30–50% of development costs.</td></tr>
+      <tr><td>6. Mass production</td><td>3–4 months</td><td></td><td>2,000–5,000 units, with parts at 120–180 RMB each.</td></tr>
+    </table>
   </div>
-  <div class="money">
-    <div class="card rise stat"><strong>300–700</strong><p>RMB retail (about $40–95), the same range as HappyPower's own.</p></div>
-    <div class="card rise stat"><strong>≤250</strong><p>RMB landed cost per unit at 10,000.</p></div>
-    <div class="card rise stat"><strong>30–50%</strong><p>of development costs back through crowdfunding pre-orders.</p></div>
-    <div class="card rise stat"><strong>$139K</strong><p>raised by Beryl on Kickstarter: proof the market is there.</p></div>
+  <p style="margin-top:16px">This research fed into <a href="../bloompath/index.html">BloomPath</a>, the team project that designed the ride around it.</p>
+</section>
+
+<section id="patents" class="row">
+  <h2><span class="n">9</span>The patents, checked</h2>
+  <p>Who got there first? I checked each filing on Google Patents: what it really covers, and whether it's still alive.</p>
+  <div class="scroll wide">
+    <table class="ruled">
+      <tr><th>Filing</th><th>Who</th><th>What it covers</th><th>Status</th></tr>
+      <tr><td><a href="https://patents.google.com/patent/US20150274231A1/en">US 2015/0274231 A1</a><br><span class="small">from 2012</span></td><td>Smidsy Ltd (Beryl's original company)</td><td>A bike light pairing an LED with a laser that projects an image on the road through diffractive optics. A magnet and switch in the mount mean the laser only fires when docked.<sup><a href="#s5">5</a></sup></td><td class="no">abandoned</td></tr>
+      <tr><td><a href="https://patents.google.com/patent/US20170080991A1/en">US 2017/0080991 A1</a><br><span class="small">from 2015</span></td><td>Smidsy Ltd</td><td>A laser, a mirror and diffractive optics project a bike image ahead. It also describes a dynamo charging a battery and a supercapacitor.<sup><a href="#s6">6</a></sup></td><td class="no">abandoned</td></tr>
+      <tr><td><a href="https://patents.google.com/patent/US9527432B2/en">US 9,527,432 B2</a><br><span class="small">from 2011</span></td><td>ZKW Group (car lighting)</td><td>Shuts a car's laser headlights down when something is unsafe, like a crash or a broken cover. Earlier work on the same idea as the tilt cut-off.<sup><a href="#s7">7</a></sup></td><td>granted 2016</td></tr>
+    </table>
   </div>
-</div></section>
+  <h3>Free to use, but not new</h3>
+  <p>Both Smidsy applications are abandoned in the US, so they don't block anyone there. But they were published, so pairing a dynamo, a supercapacitor and a bike laser is already public knowledge and can't be patented again as new.</p>
+  <h3>What's left to protect</h3>
+  <p>None of these covers a MEMS mirror drawing live, turn-by-turn arrows from the phone, on that self-charging power system. That's the part worth protecting. Filing status in China and the UK should be checked separately, ideally with a patent attorney.</p>
+</section>
 
-<section id="roadmap"><div class="wrap">
-  <div class="num">08 · THE ROADMAP</div>
-  <h2>From breadboard to 5,000 units.</h2>
-  <p class="lede">Six phases, about 300,000–500,000 RMB before any revenue.</p>
-  <div class="road-map">
-    <div class="phase rise" data-n="1"><h3>Proof of concept</h3><div class="when">1–2 months · &lt;5,000 RMB</div><p>ESP32, mirror and laser on a breadboard; the arrow changes on a phone command.</p></div>
-    <div class="phase rise" data-n="2"><h3>Engineering prototype</h3><div class="when">3–4 months · 30–50K RMB</div><p>Dynamo, supercapacitor and charging in a 3D-printed case, tested on a real road.</p></div>
-    <div class="phase rise" data-n="3"><h3>Design for manufacture</h3><div class="when">4–6 months · 150–200K RMB</div><p>A Shenzhen manufacturing partner, moulds, CE, IP65 and Class 2 certification.</p></div>
-    <div class="phase rise" data-n="4"><h3>Pilot run</h3><div class="when">2 months · 50K RMB</div><p>200 units for beta riders, then fixes from real use.</p></div>
-    <div class="phase rise" data-n="5"><h3>Crowdfunding</h3><div class="when">1 month · 30–80K RMB</div><p>Launch at 300–700 RMB and recover 30–50% of development costs.</p></div>
-    <div class="phase rise" data-n="6"><h3>Mass production</h3><div class="when">3–4 months</div><p>2,000–5,000 units, with parts at 120–180 RMB each.</p></div>
-  </div>
-  <p class="note" style="margin-top:30px">This research fed into <a href="../bloompath/index.html">BloomPath</a>, the team project that designed the ride around it.</p>
-</div></section>
+<section id="open" class="row">
+  <h2><span class="n">10</span>Still open</h2>
+  <p>Three things this report can't answer yet.</p>
+  <h3>Daylight</h3>
+  <p>Fraunhofer's car projector needs 10,000 lux to be seen on a sunny day.<sup><a href="#s10">10</a></sup> A 30–50 mW bike laser is a dusk-and-night tool until it's tested outside in the day.</p>
+  <h3>Who the projection is for</h3>
+  <p>In the Gesture Bike study, riders preferred a head-up display for navigating, while people in traffic found a road projection easier to read.<sup><a href="#s12">12</a></sup> The arrow may help others more than the rider.</p>
+  <h3>Noticed, or just visible?</h3>
+  <p>Laserlight tests show a bike becomes far more visible, from 72% to 96% from a bus at night.<sup><a href="#s11">11</a></sup> But visibility isn't proof that drivers react. That needs road trials.</p>
+</section>
 
-<section id="patents"><div class="wrap">
-  <div class="num">09 · THE PATENTS, CHECKED</div>
-  <h2>Who got there first.</h2>
-  <p class="lede">Each filing below was checked on Google Patents: what it really covers, and whether it is still alive.</p>
-  <div class="scroll rise"><table class="data">
-    <tr><th>Filing</th><th>Who</th><th>What it covers</th><th>Status</th></tr>
-    <tr><td><a href="https://patents.google.com/patent/US20150274231A1/en">US 2015/0274231 A1</a><br><span class="small">from 2012</span></td><td>Smidsy Ltd (Beryl's original company)</td><td>A bike light pairing an LED with a laser that projects an image on the road through diffractive optics. A magnet and switch in the mount mean the laser only fires when docked.</td><td class="no">abandoned</td></tr>
-    <tr><td><a href="https://patents.google.com/patent/US20170080991A1/en">US 2017/0080991 A1</a><br><span class="small">from 2015</span></td><td>Smidsy Ltd</td><td>A laser, a mirror and diffractive optics project a bike image ahead. It also describes <b>a dynamo charging a battery and a supercapacitor</b>.</td><td class="no">abandoned</td></tr>
-    <tr><td><a href="https://patents.google.com/patent/US9527432B2/en">US 9,527,432 B2</a><br><span class="small">from 2011</span></td><td>ZKW Group (car lighting)</td><td>Shuts a car's laser headlights down when something is unsafe, like a crash or a broken cover. Earlier work on the same idea as the tilt cut-off.</td><td>granted 2016</td></tr>
-  </table></div>
-  <div class="grid g2" style="margin-top:20px">
-    <div class="card rise"><span class="pill">what it means</span><h3>Free to use, but not new</h3><p>Both Smidsy applications are abandoned in the US, so they don't block anyone there. But they were published, so pairing a dynamo, a supercapacitor and a bike laser is already public knowledge and can't be patented again as new.</p></div>
-    <div class="card rise"><span class="pill">what's left to protect</span><h3>Moving navigation</h3><p>The part none of these covers is a MEMS mirror drawing live, turn-by-turn arrows from the phone, on that self-charging power system. Filing status in China and the UK should be checked separately, ideally with a patent attorney.</p></div>
-  </div>
-</div></section>
+<section id="sources" class="row sources">
+  <h2>Sources</h2>
+  <ol>
+    <li id="s1">Hub dynamo: <a href="https://bike.shimano.com/en-EU/product/component/deorelx-t670/DH-3N72.html">Shimano DH-3N72</a>, rated 6 V / 3 W. Output by speed from Cycling UK measurements and bike-dynamo USB charger test reports.</li>
+    <li id="s2">Laser: the Blaze Laserlight's 520 nm, 30 mW green diode, in <a href="https://www.laserfocusworld.com/lasers-sources/article/16547099/structured-light-projector-for-bicyclists-has-green-diode-laser">Laser Focus World</a>.</li>
+    <li id="s3">Eye sensitivity: the CIE 1924 luminosity function.</li>
+    <li id="s4">Parts: the Mirrorcle low-power MEMS spec, the TDK ICM-42688-P motion sensor, the TI BQ25895 charge controller, the Eaton supercapacitor datasheet, the ESP32-S3.</li>
+    <li id="s5">Smidsy Ltd, <a href="https://patents.google.com/patent/US20150274231A1/en">US 2015/0274231 A1</a>.</li>
+    <li id="s6">Smidsy Ltd, <a href="https://patents.google.com/patent/US20170080991A1/en">US 2017/0080991 A1</a>.</li>
+    <li id="s7">ZKW Group, <a href="https://patents.google.com/patent/US9527432B2/en">US 9,527,432 B2</a>.</li>
+    <li id="s8">Beryl's Kickstarter (2018) and sales figures (XJD.com, 2024).</li>
+    <li id="s9">Polaris on Indiegogo (2023).</li>
+    <li id="s10">Fraunhofer IOF (2023).</li>
+    <li id="s11">The Transport Research Laboratory's Laserlight test, reported by <a href="https://road.cc/content/news/164405-santander-cycles-trial-lasers-reduce-blind-spot-danger">road.cc</a>.</li>
+    <li id="s12">Dancu, A. et al. (2015). Gesture Bike: Examining Projection Surfaces and Turn Signal Systems for Urban Cycling. <i>ITS '15</i>. <a href="https://doi.org/10.1145/2817721.2817748">doi:10.1145/2817721.2817748</a></li>
+  </ol>
+</section>
 
-<section id="open"><div class="wrap">
-  <div class="num">10 · STILL OPEN</div>
-  <h2>What this report can't answer yet.</h2>
-  <div class="grid g3">
-    <div class="card rise"><h3>Daylight</h3><p>Fraunhofer's car projector needs 10,000 lux to be seen on a sunny day. A 30–50 mW bike laser is a dusk-and-night tool until it's tested outside in the day.</p></div>
-    <div class="card rise"><h3>Who the projection is for</h3><p>In the Gesture Bike study, riders preferred a head-up display for navigating, while people in traffic found a road projection easier to read. The arrow may help others more than the rider.</p></div>
-    <div class="card rise"><h3>Noticed, or just visible?</h3><p>Laserlight tests show a bike becomes far more visible (72% to 96% from a bus at night), but visibility isn't proof that drivers react. That needs road trials.</p></div>
-  </div>
-</div></section>
-
-<section id="sources"><div class="wrap">
-  <div class="num">SOURCES</div>
-  <h2>Where the numbers come from.</h2>
-  <ul class="srcs">
-    <li>Hub dynamo: <a href="https://bike.shimano.com/en-EU/product/component/deorelx-t670/DH-3N72.html">Shimano DH-3N72</a>, rated 6 V / 3 W. Output by speed from Cycling UK measurements and bike-dynamo USB charger test reports.</li>
-    <li>Laser: the Blaze Laserlight's 520 nm, 30 mW green diode, in <a href="https://www.laserfocusworld.com/lasers-sources/article/16547099/structured-light-projector-for-bicyclists-has-green-diode-laser">Laser Focus World</a>. Eye sensitivity: the CIE 1924 luminosity function.</li>
-    <li>Parts: the Mirrorcle low-power MEMS spec, the TDK ICM-42688-P motion sensor, the TI BQ25895 charge controller, the Eaton supercapacitor datasheet, the ESP32-S3.</li>
-    <li>Patents: <a href="https://patents.google.com/patent/US20150274231A1/en">US 2015/0274231 A1</a>, <a href="https://patents.google.com/patent/US20170080991A1/en">US 2017/0080991 A1</a>, <a href="https://patents.google.com/patent/US9527432B2/en">US 9,527,432 B2</a>.</li>
-    <li>Market: Beryl's Kickstarter (2018) and sales figures (XJD.com, 2024); Polaris on Indiegogo (2023); Fraunhofer IOF (2023).</li>
-    <li>Visibility: the Transport Research Laboratory's Laserlight test, reported by <a href="https://road.cc/content/news/164405-santander-cycles-trial-lasers-reduce-blind-spot-danger">road.cc</a>.</li>
-    <li>Dancu, A. et al. (2015). Gesture Bike: Examining Projection Surfaces and Turn Signal Systems for Urban Cycling. <em>ITS '15</em>. <a href="https://doi.org/10.1145/2817721.2817748">doi:10.1145/2817721.2817748</a></li>
-  </ul>
-</div></section>
-
-<footer><div class="wrap">Maliha Nahiyan Srotosshini · <a href="../../poly.html#research">back to the shelf</a></div></footer>
+<footer><span>Maliha Nahiyan Srotosshini</span><a href="../../poly.html#research">back to the shelf</a></footer>
+</div>
 
 <script type="module">
-import { calm, rise } from '../shared.js'
-rise()
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // the road: speed sets what the dynamo makes and how fast the arrow appears
 const ROWS = [[0, 0, 'from the battery'], [5, 1.5, '~3 s'], [10, 2.5, '2–3 s'], [15, 3.5, '1–2 s'], [20, 7, 'under 1 s'], [25, 7, 'under 1 s']]
@@ -306,8 +332,8 @@ function readout() {
   const [a, b] = [ROWS[Math.max(0, i - 1)], ROWS[i]]
   const watts = speed === 0 ? 0 : a[1] + ((b[1] - a[1]) * (speed - a[0])) / (b[0] - a[0] || 1)
   out.v.textContent = speed + ' km/h'
-  out.made.textContent = speed === 0 ? 'stopped' : '~' + watts.toFixed(1) + ' W'
-  out.first.textContent = speed === 0 ? 'held 4–6 h' : speed < 5 ? '~3–5 s' : b[2]
+  out.made.textContent = speed === 0 ? 'nothing, stopped' : '~' + watts.toFixed(1) + ' W'
+  out.first.textContent = speed === 0 ? 'held for 4–6 h' : speed < 5 ? '~3–5 s' : b[2]
 }
 kmh.addEventListener('input', readout)
 readout()
@@ -363,8 +389,8 @@ function frame(now) {
   g.fillRect(W * 0.1, H - 34, W * 0.8, 14)
   g.fillStyle = '#2a3447'; g.fillRect(W / 2 - 34, H - 54, 68, 30)
   g.fillStyle = '#3df08b'; g.fillRect(W / 2 - 6, H - 32, 12, 4)
-  g.font = '600 15px ui-monospace, monospace'; g.fillStyle = '#9aa6b8'
-  g.fillText(Math.abs(turn) > 0.5 ? (turn > 0 ? 'turn right in 100 m' : 'turn left in 100 m') : 'straight on', 18, HOR + 28)
+  g.font = '500 19px "Shelf Hand", cursive'; g.fillStyle = '#c9d2e0'
+  g.fillText(Math.abs(turn) > 0.5 ? (turn > 0 ? 'turn right in 100 m' : 'turn left in 100 m') : 'straight on', 18, HOR + 30)
   if (!calm) requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
@@ -385,7 +411,7 @@ const toRoad = ([x, y]) => [ROAD.x + x * ROAD.s * 0.9, ROAD.y + y * ROAD.s * 0.6
 function mems(now) {
   const dt = Math.min(0.05, (now - mThen) / 1000); mThen = now
   if (!calm) u += dt * 0.22
-  mg.fillStyle = '#0a0e17'; mg.fillRect(0, 0, MW, MH)
+  mg.fillStyle = '#0d1220'; mg.fillRect(0, 0, MW, MH)
   // the road patch, seen from above at an angle
   mg.fillStyle = '#151b26'; mg.beginPath(); mg.moveTo(470, 40); mg.lineTo(760, 40); mg.lineTo(860, 345); mg.lineTo(370, 345); mg.fill()
   // the laser diode and the mirror
@@ -404,8 +430,8 @@ function mems(now) {
   if (fast) { mg.beginPath(); ARROW.forEach((q, i) => (i ? mg.lineTo(...toRoad(q)) : mg.moveTo(...toRoad(q)))); mg.stroke() }
   else for (let k = 0; k < 40; k++) { const a = pointAt(u - k * 0.006), b = pointAt(u - (k + 1) * 0.006); mg.globalAlpha = 1 - k / 40; mg.beginPath(); mg.moveTo(...toRoad(a)); mg.lineTo(...toRoad(b)); mg.stroke() }
   mg.globalAlpha = 1; mg.shadowBlur = 0
-  mg.font = '600 15px ui-monospace, monospace'; mg.fillStyle = '#9aa6b8'
-  mg.fillText('laser diode', LASER[0] - 34, LASER[1] + 40); mg.fillText('MEMS mirror, 1–2 mm', MIR[0] - 80, MIR[1] + 56)
+  mg.font = '500 19px "Shelf Hand", cursive'; mg.fillStyle = '#c9d2e0'
+  mg.fillText('laser diode', LASER[0] - 34, LASER[1] + 42); mg.fillText('MEMS mirror, 1–2 mm', MIR[0] - 90, MIR[1] + 58)
   mg.fillText(fast ? 'real speed: one steady arrow' : 'slowed right down', 560, 372)
   if (!calm) requestAnimationFrame(mems)
 }
