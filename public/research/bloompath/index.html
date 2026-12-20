@@ -59,12 +59,16 @@
   .feel { grid-column: auto; grid-template-columns: 1fr; }
   .phone, .load { height: 700px; }
 }
+.prior { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.prior .so { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: var(--bg2); color: var(--ink); font-size: 15px; }
+.srcs { padding-left: 18px; font-size: 15px; color: var(--soft); display: grid; gap: 8px; }
+@media (max-width: 560px) { .prior { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <nav class="top" aria-label="On this page"><div class="wrap">
   <a class="home" href="../../poly.html#research">← Srotosshini</a>
-  <a href="#riders">The riders</a><a href="#problem">The problem</a><a href="#direction">Direction</a><a href="#concept">BloomPath</a><a href="#prototype">Prototype</a><a href="#next">What's next</a>
+  <a href="#context">Context</a><a href="#riders">The riders</a><a href="#problem">The problem</a><a href="#direction">Direction</a><a href="#concept">BloomPath</a><a href="#prototype">Prototype</a><a href="#next">What's next</a><a href="#others">Others' work</a><a href="#sources">Sources</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -86,8 +90,21 @@
   </div>
 </div></header>
 
+<section id="context"><div class="wrap">
+  <div class="num">01 · THE BIGGER PICTURE</div>
+  <h2>Short rides are a huge part of city life.</h2>
+  <p class="lede">Shared bikes aren't a niche in Chinese cities. In some, they now carry almost as many trips as the metro. That's a lot of everyday rides that could feel less tense.</p>
+  <div class="grid g4">
+    <div class="card rise stat"><strong>~24M</strong><p>shared-bike rides a day across China, on more than 12 million bikes.</p></div>
+    <div class="card rise stat"><strong>4.53M</strong><p>shared-bike trips a day in Shenzhen in 2024, just behind the metro's 4.74 million.</p></div>
+    <div class="card rise stat"><strong>1.14B</strong><p>shared-bike rides in Beijing in 2024, up 5.12% on the year before.</p></div>
+    <div class="card rise stat"><strong>+7%</strong><p>is how much each extra turn on a route "costs" cyclists, measured as added distance, in a GPS study of 164 riders.</p></div>
+  </div>
+  <p class="sources" style="margin-top:12px">Sources: <a href="https://en.people.cn/n3/2025/0925/c90000-20370779.html">People's Daily</a> (2025), <a href="https://www.sz.gov.cn/en_szgov/news/latest/content/post_11565925.html">Shenzhen Government</a> and <a href="https://www.shine.cn/news/nation/1709193926/shine.shtml">Shine</a>, <a href="https://www.chinadaily.com.cn/a/202506/04/WS683f9a2ca310a04af22c3040.html">China Daily</a> (2025), <a href="https://ppms.trec.pdx.edu/media/project_files/Bike%20model%20brief.pdf">Portland State University</a> on Broach, Dill &amp; Gliebe (2012).</p>
+</div></section>
+
 <section id="riders"><div class="wrap">
-  <div class="num">01 · WHO WE TALKED TO</div>
+  <div class="num">02 · WHO WE TALKED TO</div>
   <h2>Young city riders, not cycling fans.</h2>
   <p class="lede">Students and early-career commuters on shared or their own bikes, for 10–20 minute trips: to class, to work, to meet friends. Biking is part of how they get around, not a hobby. Success, for them, is arriving somewhere feeling lighter, not drained.</p>
   <div class="quotes">
@@ -112,7 +129,7 @@
 </div></section>
 
 <section id="problem"><div class="wrap">
-  <div class="num">02 · THE PROBLEM</div>
+  <div class="num">03 · THE PROBLEM</div>
   <h2>Short rides are efficient, but not worth choosing.</h2>
   <p class="lede">Riders don't want biking to be more functional. They want it to be less mentally tiring, easier to read in public space, and quietly rewarding.</p>
   <div class="pov">
@@ -122,7 +139,7 @@
 </div></section>
 
 <section id="direction"><div class="wrap">
-  <div class="num">03 · FROM RESEARCH TO DIRECTION</div>
+  <div class="num">04 · FROM RESEARCH TO DIRECTION</div>
   <h2>Fewer features, a clearer idea.</h2>
   <p class="lede">Riders wanted calm, understandable rides, not tracking or competition. Subtle, immediate feedback meant more to them than points or heavy data.</p>
   <div class="funnel">
@@ -134,7 +151,7 @@
 </div></section>
 
 <section id="concept"><div class="wrap">
-  <div class="num">04 · BLOOMPATH</div>
+  <div class="num">05 · BLOOMPATH</div>
   <h2>The road shows you the way.</h2>
   <p class="lede">BloomPath projects navigation and gentle feedback onto the street. It guides riders along calmer, nicer short routes, and makes their intentions readable to the people around them. Try the three modes on the map at the top.</p>
   <div class="grid g3 three">
@@ -158,7 +175,7 @@
 </div></section>
 
 <section id="prototype"><div class="wrap">
-  <div class="num">05 · THE PROTOTYPE</div>
+  <div class="num">06 · THE PROTOTYPE</div>
   <div class="proto">
     <div>
       <h2>The app that sends the road its directions.</h2>
@@ -169,7 +186,7 @@
 </div></section>
 
 <section id="next"><div class="wrap">
-  <div class="num">06 · WHAT WE LEARNED</div>
+  <div class="num">07 · WHAT WE LEARNED</div>
   <h2>Emotional value needs a real core.</h2>
   <div class="grid g3">
     <div class="card rise"><span class="pill" style="color:var(--leaf)">learned</span><ul><li>Emotional value needs a realistic core function</li><li>Fewer features made a stronger concept</li><li>Navigation gave the project a clear direction</li></ul></div>
@@ -178,6 +195,32 @@
   </div>
   <h3 style="margin:40px 0 12px;font-size:20px">The team</h3>
   <div class="team"><span>Ellis</span><span>Kevin</span><span>Amelie</span><span>Tosshi</span></div>
+</div></section>
+
+
+<section id="others"><div class="wrap">
+  <div class="num">08 · WHAT OTHERS FOUND</div>
+  <h2>Projecting onto the road has been tried. Here's what we took from it.</h2>
+  <p class="lede">BloomPath isn't the first bike to light up the road. Four earlier studies, and what each means for our design.</p>
+  <div class="prior">
+    <article class="card rise"><span class="pill" style="color:var(--accent)">CHI 2014</span><h3>Smart Flashlight</h3><p>Dancu, Franjcic and Fjeld put a projector on a handlebar and compared it with a phone for map navigation at night.</p><p class="so"><b>For us:</b> navigation on the road at night is a tested idea, so BloomPath's new part is <em>which</em> route it suggests and how it feels.</p></article>
+    <article class="card rise"><span class="pill" style="color:var(--accent)">ITS 2015</span><h3>Gesture Bike</h3><p>Riders found a head-up display safer and easier to navigate with than a projection on the road. But people watching from traffic found the projection easier to understand, and better for predicting where the cyclist would go.</p><p class="so"><b>For us:</b> this is the case for Readable intention mode. The projection helps others most, so what the rider follows has to stay very simple.</p></article>
+    <article class="card rise"><span class="pill" style="color:var(--leaf)">TRL</span><h3>The Laserlight test</h3><p>When the Transport Research Laboratory tested the Blaze (now Beryl) Laserlight, a bike's visibility from a bus driver's seat at night rose from 72% to 96%. The best spot for the image was 7 m ahead of the bike.</p><p class="so"><b>For us:</b> a starting distance for our projection. The test measured visibility, though, not whether drivers actually noticed.</p></article>
+    <article class="card rise"><span class="pill" style="color:var(--sky)">Transportation Research A, 2012</span><h3>Where cyclists ride</h3><p>Broach, Dill and Gliebe tracked 164 Portland cyclists by GPS. Riders avoided turns: each one weighed like adding 7% to the trip's length.</p><p class="so"><b>For us:</b> a "calmer" route that zigzags isn't calmer. Normal ride mode should balance quiet streets against turns.</p></article>
+  </div>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <div class="num">SOURCES</div>
+  <h2>Where it comes from.</h2>
+  <ul class="srcs">
+    <li>Our own work for HappyPower: the BloomPath presentation and the Biking and Blooming empathy map (April 2026), TAKE x HappyPower.</li>
+    <li>Dancu, A., Franjcic, Z. &amp; Fjeld, M. (2014). Smart Flashlight: Map Navigation Using a Bike-mounted Projector. <em>CHI '14</em>. <a href="https://doi.org/10.1145/2556288.2557289">doi:10.1145/2556288.2557289</a></li>
+    <li>Dancu, A. et al. (2015). Gesture Bike: Examining Projection Surfaces and Turn Signal Systems for Urban Cycling. <em>ITS '15</em>, 151–159. <a href="https://doi.org/10.1145/2817721.2817748">doi:10.1145/2817721.2817748</a></li>
+    <li>Broach, J., Dill, J. &amp; Gliebe, J. (2012). Where do cyclists ride? A route choice model developed with revealed preference GPS data. <em>Transportation Research Part A</em> 46(10), 1730–1740. <a href="https://ideas.repec.org/a/eee/transa/v46y2012i10p1730-1740.html">RePEc</a></li>
+    <li>The Laserlight visibility test (Transport Research Laboratory): <a href="https://road.cc/content/news/164405-santander-cycles-trial-lasers-reduce-blind-spot-danger">road.cc</a>.</li>
+    <li>Ride numbers: <a href="https://en.people.cn/n3/2025/0925/c90000-20370779.html">People's Daily</a>, <a href="https://www.sz.gov.cn/en_szgov/news/latest/content/post_11565925.html">Shenzhen Government</a>, <a href="https://www.chinadaily.com.cn/a/202506/04/WS683f9a2ca310a04af22c3040.html">China Daily</a>.</li>
+  </ul>
 </div></section>
 
 <footer><div class="wrap">Maliha Nahiyan Srotosshini · <a href="../../poly.html#research">back to the shelf</a></div></footer>

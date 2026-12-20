@@ -61,12 +61,22 @@ tr.ours td { background: #3df08b14; }
   .road-map { grid-template-columns: 1fr 1fr; } .road-map::before { display: none; }
   .brow, .bom .brow { grid-template-columns: 120px 1fr 70px; }
 }
+.mirror { margin-top: 24px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #0a0e17; }
+.mirror canvas { display: block; width: 100%; aspect-ratio: 900 / 380; }
+.mbar { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 12px 16px; background: #0d1320; border-top: 1px solid var(--line); font-size: 14.5px; color: var(--soft); }
+.mbar button { flex: none; padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--laser); background: none; color: var(--laser); font-weight: 700; cursor: pointer; }
+.mbar button[aria-pressed='true'] { background: var(--laser); color: #0a0e17; }
+.small { font-size: 12.5px; color: var(--soft); }
+td a { color: var(--laser); }
+.srcs { padding-left: 18px; font-size: 15px; color: var(--soft); display: grid; gap: 8px; }
+.srcs a { color: var(--laser); }
+@media (max-width: 560px) { .mbar { flex-direction: column; align-items: flex-start; } }
 </style>
 </head>
 <body>
 <nav class="top" aria-label="On this page"><div class="wrap">
   <a class="home" href="../../poly.html#research">← Srotosshini</a>
-  <a href="#question">The question</a><a href="#how">How it works</a><a href="#power">Power</a><a href="#startup">Startup</a><a href="#safety">Safety</a><a href="#market">Market</a><a href="#cost">Cost</a><a href="#roadmap">Roadmap</a>
+  <a href="#question">The question</a><a href="#how">How it works</a><a href="#power">Power</a><a href="#startup">Startup</a><a href="#safety">Safety</a><a href="#market">Market</a><a href="#cost">Cost</a><a href="#roadmap">Roadmap</a><a href="#patents">Patents</a><a href="#sources">Sources</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -112,6 +122,15 @@ tr.ours td { background: #3df08b14; }
     <div class="card rise"><div class="ic">🟢</div><h3>Laser and mirror</h3><p>A 1–2 mm MEMS mirror sweeps a green laser 20,000 times a second, so the eye sees a steady arrow.</p></div>
     <div class="card rise"><div class="ic">📱</div><h3>Your phone</h3><p>The map app sends "draw a left arrow now" over Bluetooth. No looking down.</p></div>
   </div>
+
+  <div class="mirror rise">
+    <canvas id="mems" width="900" height="380" role="img" aria-label="A laser beam bounces off a tiny tilting mirror and traces the outline of an arrow on the road"></canvas>
+    <div class="mbar">
+      <span>How a 1–2 mm mirror draws the arrow: it tilts on two axes and the beam traces the outline, over and over.</span>
+      <button type="button" id="memsSpeed" aria-pressed="false">Real speed</button>
+    </div>
+  </div>
+  <p class="sources" style="margin-top:10px">Slowed down about 20,000 times. At the real 20,000 sweeps a second, the eye blends the trace into one steady arrow.</p>
   <p class="note" style="margin-top:22px">Why green? The eye is 4–5 times more sensitive to green than to red or blue, so it looks brighter at the same power.</p>
 </div></section>
 
@@ -228,8 +247,47 @@ tr.ours td { background: #3df08b14; }
     <div class="phase rise" data-n="5"><h3>Crowdfunding</h3><div class="when">1 month · 30–80K RMB</div><p>Launch at 300–700 RMB and recover 30–50% of development costs.</p></div>
     <div class="phase rise" data-n="6"><h3>Mass production</h3><div class="when">3–4 months</div><p>2,000–5,000 units, with parts at 120–180 RMB each.</p></div>
   </div>
-  <p class="lede" style="margin-top:40px">Beryl's patents cover fixed-symbol projection. The new part here is the combination of a dynamo, a supercapacitor buffer and moving MEMS navigation, which no patent I found claims.</p>
-  <p class="note">This research fed into <a href="../bloompath/index.html">BloomPath</a>, the team project that designed the ride around it.</p>
+  <p class="note" style="margin-top:30px">This research fed into <a href="../bloompath/index.html">BloomPath</a>, the team project that designed the ride around it.</p>
+</div></section>
+
+<section id="patents"><div class="wrap">
+  <div class="num">09 · THE PATENTS, CHECKED</div>
+  <h2>Who got there first.</h2>
+  <p class="lede">Each filing below was checked on Google Patents: what it really covers, and whether it is still alive.</p>
+  <div class="scroll rise"><table class="data">
+    <tr><th>Filing</th><th>Who</th><th>What it covers</th><th>Status</th></tr>
+    <tr><td><a href="https://patents.google.com/patent/US20150274231A1/en">US 2015/0274231 A1</a><br><span class="small">from 2012</span></td><td>Smidsy Ltd (Beryl's original company)</td><td>A bike light pairing an LED with a laser that projects an image on the road through diffractive optics. A magnet and switch in the mount mean the laser only fires when docked.</td><td class="no">abandoned</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US20170080991A1/en">US 2017/0080991 A1</a><br><span class="small">from 2015</span></td><td>Smidsy Ltd</td><td>A laser, a mirror and diffractive optics project a bike image ahead. It also describes <b>a dynamo charging a battery and a supercapacitor</b>.</td><td class="no">abandoned</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US9527432B2/en">US 9,527,432 B2</a><br><span class="small">from 2011</span></td><td>ZKW Group (car lighting)</td><td>Shuts a car's laser headlights down when something is unsafe, like a crash or a broken cover. Earlier work on the same idea as the tilt cut-off.</td><td>granted 2016</td></tr>
+  </table></div>
+  <div class="grid g2" style="margin-top:20px">
+    <div class="card rise"><span class="pill">what it means</span><h3>Free to use, but not new</h3><p>Both Smidsy applications are abandoned in the US, so they don't block anyone there. But they were published, so pairing a dynamo, a supercapacitor and a bike laser is already public knowledge and can't be patented again as new.</p></div>
+    <div class="card rise"><span class="pill">what's left to protect</span><h3>Moving navigation</h3><p>The part none of these covers is a MEMS mirror drawing live, turn-by-turn arrows from the phone, on that self-charging power system. Filing status in China and the UK should be checked separately, ideally with a patent attorney.</p></div>
+  </div>
+</div></section>
+
+<section id="open"><div class="wrap">
+  <div class="num">10 · STILL OPEN</div>
+  <h2>What this report can't answer yet.</h2>
+  <div class="grid g3">
+    <div class="card rise"><h3>Daylight</h3><p>Fraunhofer's car projector needs 10,000 lux to be seen on a sunny day. A 30–50 mW bike laser is a dusk-and-night tool until it's tested outside in the day.</p></div>
+    <div class="card rise"><h3>Who the projection is for</h3><p>In the Gesture Bike study, riders preferred a head-up display for navigating, while people in traffic found a road projection easier to read. The arrow may help others more than the rider.</p></div>
+    <div class="card rise"><h3>Noticed, or just visible?</h3><p>Laserlight tests show a bike becomes far more visible (72% to 96% from a bus at night), but visibility isn't proof that drivers react. That needs road trials.</p></div>
+  </div>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <div class="num">SOURCES</div>
+  <h2>Where the numbers come from.</h2>
+  <ul class="srcs">
+    <li>Hub dynamo: <a href="https://bike.shimano.com/en-EU/product/component/deorelx-t670/DH-3N72.html">Shimano DH-3N72</a>, rated 6 V / 3 W. Output by speed from Cycling UK measurements and bike-dynamo USB charger test reports.</li>
+    <li>Laser: the Blaze Laserlight's 520 nm, 30 mW green diode, in <a href="https://www.laserfocusworld.com/lasers-sources/article/16547099/structured-light-projector-for-bicyclists-has-green-diode-laser">Laser Focus World</a>. Eye sensitivity: the CIE 1924 luminosity function.</li>
+    <li>Parts: the Mirrorcle low-power MEMS spec, the TDK ICM-42688-P motion sensor, the TI BQ25895 charge controller, the Eaton supercapacitor datasheet, the ESP32-S3.</li>
+    <li>Patents: <a href="https://patents.google.com/patent/US20150274231A1/en">US 2015/0274231 A1</a>, <a href="https://patents.google.com/patent/US20170080991A1/en">US 2017/0080991 A1</a>, <a href="https://patents.google.com/patent/US9527432B2/en">US 9,527,432 B2</a>.</li>
+    <li>Market: Beryl's Kickstarter (2018) and sales figures (XJD.com, 2024); Polaris on Indiegogo (2023); Fraunhofer IOF (2023).</li>
+    <li>Visibility: the Transport Research Laboratory's Laserlight test, reported by <a href="https://road.cc/content/news/164405-santander-cycles-trial-lasers-reduce-blind-spot-danger">road.cc</a>.</li>
+    <li>Dancu, A. et al. (2015). Gesture Bike: Examining Projection Surfaces and Turn Signal Systems for Urban Cycling. <em>ITS '15</em>. <a href="https://doi.org/10.1145/2817721.2817748">doi:10.1145/2817721.2817748</a></li>
+  </ul>
 </div></section>
 
 <footer><div class="wrap">Maliha Nahiyan Srotosshini · <a href="../../poly.html#research">back to the shelf</a></div></footer>
@@ -311,6 +369,47 @@ function frame(now) {
 }
 requestAnimationFrame(frame)
 if (calm) kmh.addEventListener('input', () => requestAnimationFrame(frame))
+
+// the mirror: a beam off a tiny two-axis mirror traces the arrow outline; slow, or all at once
+const mc = document.getElementById('mems'), mg = mc.getContext('2d'), MW = mc.width, MH = mc.height
+const ARROW = [[-0.18, 0.5], [-0.18, -0.05], [-0.42, -0.05], [0, -0.55], [0.42, -0.05], [0.18, -0.05], [0.18, 0.5], [-0.18, 0.5]]
+const seg = []; let total = 0
+for (let i = 1; i < ARROW.length; i++) { const d = Math.hypot(ARROW[i][0] - ARROW[i - 1][0], ARROW[i][1] - ARROW[i - 1][1]); seg.push([total, d, ARROW[i - 1], ARROW[i]]); total += d }
+const pointAt = (u) => { u = ((u % 1) + 1) % 1; const L = u * total; const [l0, d, a, b] = seg.find(([l0, d]) => L <= l0 + d) ?? seg[seg.length - 1]; const k = (L - l0) / d; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] }
+let fast = false, u = 0, mThen = performance.now()
+const speedBtn = document.getElementById('memsSpeed')
+speedBtn.addEventListener('click', () => { fast = !fast; speedBtn.setAttribute('aria-pressed', String(fast)); speedBtn.textContent = fast ? 'Slow it down' : 'Real speed'; if (calm) requestAnimationFrame(mems) })
+const ROAD = { x: 610, y: 190, s: 260 } // where the arrow lands
+const MIR = [300, 190], LASER = [90, 300]
+const toRoad = ([x, y]) => [ROAD.x + x * ROAD.s * 0.9, ROAD.y + y * ROAD.s * 0.62]
+function mems(now) {
+  const dt = Math.min(0.05, (now - mThen) / 1000); mThen = now
+  if (!calm) u += dt * 0.22
+  mg.fillStyle = '#0a0e17'; mg.fillRect(0, 0, MW, MH)
+  // the road patch, seen from above at an angle
+  mg.fillStyle = '#151b26'; mg.beginPath(); mg.moveTo(470, 40); mg.lineTo(760, 40); mg.lineTo(860, 345); mg.lineTo(370, 345); mg.fill()
+  // the laser diode and the mirror
+  mg.fillStyle = '#2a3447'; mg.fillRect(LASER[0] - 34, LASER[1] - 14, 52, 28)
+  mg.fillStyle = '#3df08b'; mg.fillRect(LASER[0] + 18, LASER[1] - 4, 6, 8)
+  const p = pointAt(u), [tx, ty] = toRoad(p)
+  const tiltX = p[0] * 0.5, tiltY = p[1] * 0.35
+  mg.save(); mg.translate(...MIR); mg.rotate(-0.6 + tiltY * 0.6)
+  mg.fillStyle = '#9aa6b8'; mg.fillRect(-26, -4 - tiltX * 6, 52, 8 + tiltX * 12)
+  mg.restore()
+  mg.strokeStyle = '#3df08b'; mg.lineWidth = 2; mg.shadowColor = '#3df08b'; mg.shadowBlur = 10
+  mg.beginPath(); mg.moveTo(LASER[0] + 24, LASER[1]); mg.lineTo(...MIR); mg.lineTo(tx, ty); mg.stroke()
+  // the trace on the road: a short fading tail when slow, the whole steady arrow at real speed
+  mg.lineWidth = 6; mg.lineCap = mg.lineJoin = 'round'
+  if (!fast) { mg.save(); mg.shadowBlur = 0; mg.globalAlpha = 0.12; mg.lineWidth = 4; mg.beginPath(); ARROW.forEach((q, i) => (i ? mg.lineTo(...toRoad(q)) : mg.moveTo(...toRoad(q)))); mg.stroke(); mg.restore() }
+  if (fast) { mg.beginPath(); ARROW.forEach((q, i) => (i ? mg.lineTo(...toRoad(q)) : mg.moveTo(...toRoad(q)))); mg.stroke() }
+  else for (let k = 0; k < 40; k++) { const a = pointAt(u - k * 0.006), b = pointAt(u - (k + 1) * 0.006); mg.globalAlpha = 1 - k / 40; mg.beginPath(); mg.moveTo(...toRoad(a)); mg.lineTo(...toRoad(b)); mg.stroke() }
+  mg.globalAlpha = 1; mg.shadowBlur = 0
+  mg.font = '600 15px ui-monospace, monospace'; mg.fillStyle = '#9aa6b8'
+  mg.fillText('laser diode', LASER[0] - 34, LASER[1] + 40); mg.fillText('MEMS mirror, 1–2 mm', MIR[0] - 80, MIR[1] + 56)
+  mg.fillText(fast ? 'real speed: one steady arrow' : 'slowed right down', 560, 372)
+  if (!calm) requestAnimationFrame(mems)
+}
+requestAnimationFrame(mems)
 </script>
 </body>
 </html>
