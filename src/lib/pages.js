@@ -54,14 +54,16 @@ export function renderProject(p, { files = [], base = '', level = 2, media = tru
   if (p.build) out.push(`<p><a class="button hand" href="${esc(p.build)}">${esc(L.play)}</a></p>`)
   else if (p.play) out.push(`<p class="play"><a class="button hand" href="${esc(p.play)}" target="_blank" rel="noopener">${esc(L.play)}</a>${text(p.playNote) ? ` <span class="note">${text(p.playNote)}</span>` : ''}</p>`)
 
+  // (with a line under each, when they have one: then they are shown whole, not cropped)
+  const noted = (p.process || []).some((s) => text(s.caption))
   const shots = (p.process || [])
     .map((s) =>
       has(s.src)
-        ? `<li><a href="${base}${esc(s.src)}"><img src="${base}${esc(s.src)}" alt="${plain(s.alt)}" loading="lazy" decoding="async"></a></li>`
+        ? `<li><a href="${base}${esc(s.src)}"><img src="${base}${esc(s.src)}" alt="${plain(s.alt)}" loading="lazy" decoding="async"></a>${text(s.caption) ? `<p>${text(s.caption)}</p>` : ''}</li>`
         : slot('', s.src, 'li'),
     )
     .filter(Boolean)
-  if (shots.length) out.push(`<${sub} class="hand">${esc(L.process)}</${sub}><ul class="process">${shots.join('')}</ul>`)
+  if (shots.length) out.push(`<${sub} class="hand">${esc(L.process)}</${sub}><ul class="process${noted ? ' noted' : ''}">${shots.join('')}</ul>`)
 
   const learned = text(p.learned)
   if (learned) out.push(`<${sub} class="hand">${esc(L.learned)}</${sub}><p>${learned}</p>`)
