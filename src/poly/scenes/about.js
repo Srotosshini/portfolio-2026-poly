@@ -44,6 +44,7 @@ const DESK = { x: 0.96, z: BACK + 0.3, w: 1.2, d: 0.48, y: 0.6 }
 const DOT = [0.15, 0.024, -0.37]
 const LAMP = [DESK.x - 0.44, DESK.y + 0.335, DESK.z + 0.04]
 const LANTERN = [-0.16, 2.02, -0.66]
+const KEYS = { x: -0.43, z: BACK + 0.22, ry: 0.04, n: 17, w: 0.58 } // her keyboard, on a stand under the pinboard
 
 // Something that moves, made where it stands: it turns about `at`.
 const held = (m, name, at, fn, o = {}) => m.part(name, at, o, () => m.at(at.map((v) => -v), {}, fn))
@@ -59,8 +60,9 @@ export function build(m) {
   m.at([DESK.x + 0.06, 0, DESK.z + 0.5], { ry: -0.42 }, () => m.part('chair', [0, 0, 0], {}, () => chair(m)))
   m.at([-0.02, 0, -0.56], {}, () => rug(m))
   m.at([0.0, 0.016, -0.84], { ry: -0.16 }, () => m.part('girl', [0, 0, 0], {}, () => girl(m, { waves: true })))
-  m.at([-0.68, 0, -0.84], { ry: 1.08 }, () => camera(m))
+  m.at([-0.92, 0, -0.8], { ry: 1.16 }, () => camera(m))
   m.at([-1.24, 0, -0.5], { ry: 0.72, rx: -0.14 }, () => violin(m))
+  m.at([KEYS.x, 0, KEYS.z], { ry: KEYS.ry }, () => keyboard(m))
   m.at([1.25, 0, -0.3], { ry: -0.36, s: 0.86 }, () => m.part('suitcase', [0, 0, 0], {}, () => suitcase(m)))
   m.at([0.46, 0.018, -0.42], { ry: -0.66, s: 0.86 }, () => m.part('cat', [0, 0, 0], { cast: false }, () => cat(m, { look: -0.12 })))
   m.at([-1.34, 0, -1.34], { ry: 0.4 }, () => {
@@ -81,7 +83,95 @@ export { ready } // (pictures to have before the board is painted)
 export const play = (built) => {
   const moves = live(built, { PIN, WIN, DESK, LAMP, LANTERN, DOT, BACK, W, H, D, postcard, write })
   const sky = outside(built)
-  return { ...moves, tick: (t) => (moves.tick(t), sky(t)) }
+  const piano = keys(built)
+  return { ...moves, tick: (t) => (moves.tick(t), sky(t), piano.tick(t)), spots: [...moves.spots, piano.spot] }
+}
+
+// Her keyboard: pressed, it plays a little tune, a key going down for each
+// note, and music notes float up off it.
+const TUNES = [
+  [[2, 0.22], [4, 0.22], [5, 0.22], [7, 0.44], [5, 0.22], [4, 0.22], [2, 0.5]],
+  [[0, 0.2], [4, 0.2], [7, 0.2], [4, 0.2], [5, 0.2], [2, 0.2], [4, 0.5]],
+  [[7, 0.2], [6, 0.2], [4, 0.2], [5, 0.4], [3, 0.2], [2, 0.2], [0, 0.55]],
+]
+function keys(built) {
+  const { parts, group } = built
+  const pressed = Array.from({ length: 8 }, (_, i) => ({ mesh: parts['key-' + i], down: 0 }))
+  const kw = KEYS.w / KEYS.n
+  const keyAt = (i) => new THREE.Vector3(-KEYS.w / 2 + kw * (i + 7.5), 0.6, 0.06).applyAxisAngle(new THREE.Vector3(0, 1, 0), KEYS.ry).add(new THREE.Vector3(KEYS.x, 0, KEYS.z))
+  // the notes that float up: a little drawing of one, in a few colours
+  const art = (c, two) => {
+    const g = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
+    const x = g.getContext('2d')
+    x.fillStyle = c
+    x.strokeStyle = c
+    x.lineWidth = 5
+    x.beginPath()
+    x.ellipse(20, 48, 11, 8, -0.4, 0, Math.PI * 2)
+    x.fill()
+    x.beginPath()
+    x.moveTo(29, 46)
+    x.lineTo(29, 10)
+    if (two) {
+      x.ellipse(48, 42, 11, 8, -0.4, 0, Math.PI * 2)
+      x.fill()
+      x.moveTo(57, 40)
+      x.lineTo(57, 6)
+      x.moveTo(29, 12)
+      x.lineTo(57, 6)
+      x.lineWidth = 8
+    } else x.quadraticCurveTo(46, 18, 44, 30)
+    x.stroke()
+    return new THREE.CanvasTexture(g)
+  }
+  const maps = [art('#ff7fa5'), art('#4a78e6', true), art('#ffb020'), art('#7b5cff', true)]
+  const notes = Array.from({ length: 10 }, (_, i) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: maps[i % maps.length], transparent: true, depthWrite: false, toneMapped: false }))
+    s.visible = false
+    group.add(s)
+    return { s, born: -99, from: new THREE.Vector3(), sway: 0 }
+  })
+  let next = 0, song = null, turn = 0, now = 0
+  function play() {
+    if (song && now - song.from < song.long) return
+    const tune = TUNES[turn++ % TUNES.length]
+    let at = 0
+    song = { from: now, notes: tune.map(([k, d]) => ((at += d), { k, at: at - d, hit: false })), long: at }
+  }
+  return {
+    spot: { label: 'keyboard: play a little tune', corners: [-1, 1].flatMap((sx) => [0.42, 0.66].flatMap((y) => [-0.1, 0.18].map((z) => [KEYS.x + sx * (KEYS.w / 2 + 0.05), y, KEYS.z + z]))), press: play },
+    tick(t) {
+      const dt = Math.min(0.1, Math.max(0, t - now))
+      now = t
+      if (song) {
+        for (const n of song.notes) {
+          if (n.hit || now - song.from < n.at) continue
+          n.hit = true
+          pressed[n.k].down = 1
+          built.sfx?.piano?.(n.k)
+          const h = notes[next++ % notes.length]
+          h.born = now
+          h.from.copy(keyAt(n.k))
+          h.sway = Math.random() * 6
+        }
+      }
+      for (const p of pressed) {
+        if (!p.mesh) continue
+        p.down = Math.max(0, p.down - dt * 5)
+        p.mesh.rotation.x = 0.07 * Math.min(1, p.down * 1.6)
+      }
+      for (const h of notes) {
+        const age = now - h.born
+        h.s.visible = age > 0 && age < 1.8
+        if (!h.s.visible) continue
+        h.s.position.copy(h.from)
+        h.s.position.x += Math.sin(age * 3 + h.sway) * 0.04
+        h.s.position.y += age * 0.22
+        h.s.scale.setScalar(0.07 * Math.min(1, age * 5))
+        h.s.material.opacity = 1 - smooth(1.1, 1.8, age)
+      }
+    },
+  }
 }
 
 // Out of the window, now and then: a plane going over with its lights blinking,
@@ -830,6 +920,39 @@ export function violin(m) {
     m.tube([[-0.013, 0.02, 0.01], [-0.01, 0.57, 0.01]], 0.0028, { c: '#fff6e0', sides: 4, n: 2 })
     m.box(0.022, 0.045, 0.014, { at: [-0.006, 0.0, 0.01], c: '#2c2330', r: 0.004, seg: 1 })
   })
+}
+
+// A keyboard on an X stand: 17 white keys, the black ones between, a little
+// glowing screen and knobs, and a sheet of music. The middle eight white keys
+// are each a part of their own, so they can go down as a tune is played.
+export function keyboard(m) {
+  const { n, w } = KEYS, kw = w / n, top = 0.56, ink = '#262a40'
+  // the stand
+  for (const x of [-w / 2 + 0.07, w / 2 - 0.07]) {
+    m.tube([[x, 0, -0.13], [x, top - 0.05, 0.09]], 0.011, { c: '#3b3f58', sides: 6, n: 2 })
+    m.tube([[x, 0, 0.11], [x, top - 0.05, -0.11]], 0.011, { c: '#3b3f58', sides: 6, n: 2 })
+    m.box(0.03, 0.012, 0.26, { at: [x, 0, 0], c: '#3b3f58', r: 0.005, seg: 1 })
+  }
+  // the body, and the panel along the back
+  m.box(w + 0.08, 0.06, 0.25, { at: [0, top - 0.06, 0], c: ink, r: 0.02, seg: 2, gloss: 0.4 })
+  m.box(w + 0.06, 0.022, 0.08, { at: [0, top, -0.08], c: '#353a57', r: 0.008, seg: 1, gloss: 0.35 })
+  m.box(0.1, 0.006, 0.04, { at: [0.06, top + 0.022, -0.08], c: '#8fe9ff', glow: 1.6, r: 0.002, seg: 1 })
+  for (const [i, c] of [[0, '#ff7fa5'], [1, '#ffd766'], [2, '#9edc9a']]) m.cyl(0.012, 0.012, 0.014, { at: [-w / 2 + 0.04 + i * 0.04, top + 0.022, -0.08], c, sides: 8, r: 0.003 })
+  for (let i = 0; i < 6; i++) m.box(0.022, 0.006, 0.014, { at: [w / 2 - 0.1 + (i % 3) * 0.03, top + 0.022, -0.095 + Math.floor(i / 3) * 0.028], c: i % 2 ? '#c9cff0' : '#fffaf3', r: 0.002, seg: 1 })
+  // a sheet of music, leaning on the back
+  m.at([-0.1, top + 0.02, -0.115], { rx: -0.32 }, () => {
+    m.box(0.2, 0.15, 0.005, { c: '#fffaf3', r: 0.002, seg: 1 })
+    for (let r = 0; r < 3; r++) for (let l = 0; l < 5; l++) m.box(0.17, 0.0016, 0.001, { at: [0, 0.03 + r * 0.04 + l * 0.0055, 0.003], c: '#8b90b5', r: 0, seg: 1 })
+  })
+  // the keys: white, then black between them
+  const key = (i) => m.box(kw - 0.003, 0.02, 0.13, { at: [0, -0.02, 0.065], c: '#fffaf3', r: 0.003, seg: 1, gloss: 0.3 })
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + kw * (i + 0.5)
+    const at = [x, top, -0.035]
+    if (i >= 7 && i < 15) m.part('key-' + (i - 7), at, {}, () => key(i))
+    else m.at(at, {}, () => key(i))
+    if ([0, 1, 3, 4, 5].includes(i % 7) && i < n - 1) m.box(kw * 0.56, 0.02, 0.08, { at: [x + kw / 2, top, 0.006], c: '#1d1b26', r: 0.003, seg: 1, gloss: 0.6 })
+  }
 }
 
 export function suitcase(m) {

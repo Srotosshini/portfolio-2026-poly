@@ -107,10 +107,17 @@ function placeTag() {
   if (tag.hidden === !!tagged) tag.hidden = !tagged
   if (!tagged) return
   const text = tagged.getAttribute('aria-label')
-  if (tag.textContent !== text) tag.textContent = text
+  if (tag.dataset.text !== text) {
+    // (its name, and after a colon what pressing it does, on a line of its own)
+    tag.dataset.text = text
+    const cut = text.lastIndexOf(': ')
+    const what = Object.assign(document.createElement('span'), { className: 'what', textContent: cut > 0 ? text.slice(0, cut) : text })
+    const how = Object.assign(document.createElement('span'), { className: 'how', textContent: cut > 0 ? text.slice(cut + 2) : '' })
+    tag.replaceChildren(what, how)
+  }
   const r = tagged.getBoundingClientRect(), w = tag.offsetWidth, h = tag.offsetHeight
   const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
-  const y = Math.max(8, Math.min(innerHeight - h - 8, r.top - h - 8))
+  const y = Math.max(8, Math.min(innerHeight - h - 8, r.top - h - 12))
   tag.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`
 }
 const v3 = (p) => new THREE.Vector3(...p)

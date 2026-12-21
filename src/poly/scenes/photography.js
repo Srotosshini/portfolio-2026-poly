@@ -842,7 +842,8 @@ export function play(built) {
   let glance = now + 3
   function pet(cat) {
     touch()
-    lookCat(cat, cat.dir * 2.6, -0.14, 2.8, cat.dir * 0.24)
+    // (a look back over the shoulder at you: far enough round to see a face, not so far it looks wrong)
+    lookCat(cat, cat.dir * 1.55, -0.08, 2.4, cat.dir * 0.16)
     puff([cat.x - cat.dir * 0.03, HEAD + 0.1, cat.z + 0.03], 3, 0.4)
   }
   // little hearts that float up
@@ -1097,12 +1098,14 @@ export function play(built) {
       if (cat && now > cat.until && !projected) lookCat(cat, (rand() - 0.5) * 1.1, (rand() - 0.4) * 0.3, 1.2 + rand(), (rand() - 0.5) * 0.5)
     }
     for (const cat of cats) {
-      const rest = [0, projected ? -0.14 : 0, cat.hover ? cat.dir * 0.34 : 0]
+      const rest = [0, projected ? -0.14 : 0, cat.hover ? cat.dir * 0.22 : 0]
       const want = now < cat.until ? cat.want : rest
-      for (let k = 0; k < 3; k++) {
-        cat.v[k] += ((want[k] - cat.at[k]) * 75 - cat.v[k] * 11) * dt
-        cat.at[k] += cat.v[k] * dt
-      }
+      // (a spring that just doesn't overshoot, stepped finely so a slow frame can't shake it)
+      for (let n = Math.ceil(dt / 0.008), h = dt / Math.max(1, n), j = 0; j < n; j++)
+        for (let k = 0; k < 3; k++) {
+          cat.v[k] += ((want[k] - cat.at[k]) * 60 - cat.v[k] * 15) * h
+          cat.at[k] += cat.v[k] * h
+        }
       cat.head.quaternion.copy(cat.q)
       cat.head.rotateY(cat.at[0])
       cat.head.rotateX(cat.at[1])
@@ -1207,7 +1210,7 @@ export function play(built) {
       press: curtainShow,
     })),
     ...cats.map((cat) => ({
-      label: cat.name === 'pieni' ? 'Pieni, watching the pictures' : 'The ginger cat, watching the pictures',
+      label: cat.name === 'pieni' ? 'Pieni, watching the pictures' : 'Tigger, watching the pictures',
       corners: box8([cat.x, HEAD + 0.02, cat.z], [0.2, 0.2, 0.2]),
       hover(on) {
         cat.hover = on

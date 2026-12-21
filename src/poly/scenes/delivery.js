@@ -1036,7 +1036,7 @@ export function play(built) {
       },
     },
     {
-      label: 'the ginger cat: pet it',
+      label: 'Tigger: pet it',
       corners: cornersOf(gHead, [-0.5, -0.4, -0.4], [0.5, 0.6, 0.5]),
       visible: () => state.phase !== 'gone',
       press: () => ((poked = now), pet()),

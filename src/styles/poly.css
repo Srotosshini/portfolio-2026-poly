@@ -76,22 +76,52 @@ body.shelf-page .index-card {
   translate: -3px 0;
 }
 
-/* ---- what the thing under the pointer is */
+/* ---- what the thing under the pointer is: a little sticker label over it,
+   its name, and what pressing it does underneath, with a point down to it */
 #tag {
   position: fixed;
   z-index: 7;
   left: 0;
   top: 0;
-  max-width: min(20rem, 90vw);
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  max-width: min(17rem, 86vw);
   margin: 0;
-  padding: 0.35rem 0.9rem 0.42rem;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 1rem;
+  padding: 0.38rem 0.85rem 0.44rem;
+  border-radius: 0.9rem;
+  background: var(--sticker);
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.15;
   pointer-events: none;
-  box-shadow: 0 5px 14px rgb(29 42 91 / 0.3);
+  box-shadow: 0 3px 0 var(--edge), 0 8px 18px rgb(29 42 91 / 0.22);
   animation: pop 0.22s var(--spring);
+}
+#tag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--sticker);
+  border-radius: 0 0 3px 0;
+  rotate: 45deg;
+  box-shadow: 3px 3px 0 var(--edge);
+}
+#tag .what {
+  font-size: 1rem;
+  font-weight: 700;
+}
+#tag .how {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #d14d7e;
+}
+#tag .how:empty {
+  display: none;
 }
 @keyframes pop {
   from {
@@ -548,10 +578,12 @@ body.shelf-page #card.is-album .card-paper {
 /* a little note that comes and goes */
 body.shelf-page .about-toast {
   bottom: 5.4rem;
-  border-radius: 999px;
-  padding: 0.55rem 1.3rem 0.62rem;
-  background: var(--ink);
-  color: #fff;
+  border-radius: 0.9rem;
+  padding: 0.5rem 1.2rem 0.56rem;
+  background: var(--sticker);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--edge), 0 8px 18px rgb(29 42 91 / 0.22);
   transform: translateX(-50%);
   animation: pop 0.25s var(--spring);
 }

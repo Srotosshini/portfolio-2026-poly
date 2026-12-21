@@ -287,6 +287,16 @@ Object.assign(sfx, {
   },
 })
 
+// a key on her keyboard: C to C, a soft electric piano
+const KEY_HZ = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3]
+sfx.piano = (k) => {
+  if (!live()) return
+  const f = KEY_HZ[k] ?? 440
+  tone({ type: 'triangle', from: f, dur: 0.9, gain: 0.1, wet: 0.5, attack: 0.006 })
+  tone({ from: f * 2, dur: 0.4, gain: 0.03, wet: 0.5 })
+  tone({ from: f * 3.01, dur: 0.15, gain: 0.012, wet: 0.3 })
+}
+
 // What a thing in a room sounds like, going by what it is called
 const BY_NAME = [
   [/camera|shutter/i, 'click'],
