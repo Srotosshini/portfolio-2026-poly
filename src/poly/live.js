@@ -10,6 +10,7 @@ import { icons } from './icons.js'
 import { FLOOR, VIEW, SUN } from './scenes/delivery.js'
 import { site, boxes } from '../data/projects.js'
 import { sfx, isMuted, setMuted, soundOf, play } from './sound.js'
+import { motes } from './motes.js'
 
 const q = new URLSearchParams(location.search)
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
@@ -57,7 +58,11 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   built.evening = () => (setEvening(!evening), sfx.chime(evening))
   built.sfx = sfx // (so a box can make its own sounds)
   made[name] = built
+  built.viewH = viewH // (how tall the picture is, in pixels: for things drawn as dots)
   const moves = module.play?.(built)
+  // (and specks of light drifting in its air)
+  const air = AIR[name], inside = cell(name)
+  if (air && inside) players.push(motes(built, { w: inside.w, h: inside.h, d: inside.d, ...air[1] }, air[0]))
   if (typeof moves === 'function') players.push((built.tick = moves))
   else if (moves) {
     players.push((built.tick = moves.tick))
@@ -65,6 +70,15 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   }
   return { module, built }
 }
+
+// what drifts in the air of each room
+const AIR = {
+  'creative-coding': ['glitter', {}],
+  games: ['neon', {}],
+  about: ['cozy', {}],
+  research: ['dust', { n: 45 }],
+}
+const viewH = { value: innerHeight }
 
 // ---- things you can point at and press: a real button laid over each, so the
 // mouse, touch, the keyboard and screen readers all work the same.
@@ -496,7 +510,16 @@ if (noMouse) {
   else listen()
 }
 function drift(t) {
-  if (!noMouse || t - pointed < 2.5) return
+  // (in an open box, with the mouse still, the view sways slowly by itself, like a camera on a long take)
+  if (!noMouse) {
+    const idle = t - pointed
+    if (still || !(close.box || room) || card.isOpen() || idle < 3) return
+    const k = Math.min(1, (idle - 3) / 4) * 0.012
+    tx += (Math.sin(t * 0.21) * 0.4 - tx) * k
+    ty += (Math.sin(t * 0.15 + 1) * 0.2 - ty) * k
+    return
+  }
+  if (t - pointed < 2.5) return
   tx += (Math.sin(t * 0.42) * 0.7 - tx) * 0.02
   ty += (Math.sin(t * 0.31) * 0.35 - ty) * 0.02
 }
@@ -505,6 +528,7 @@ function resize() {
   const [w, h] = [innerWidth, innerHeight]
   renderer.setPixelRatio(Math.min(2, devicePixelRatio))
   renderer.setSize(w, h, false)
+  viewH.value = h * renderer.getPixelRatio()
   camera.aspect = w / h
   camera.updateProjectionMatrix()
 }

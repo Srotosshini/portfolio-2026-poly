@@ -3,6 +3,7 @@
 // (lamp, laptop, notebook, envelope, cards, CV), the violin, the suitcase, the
 // window with a city outside, and her cat on the rug. What each of them does when
 // it is pressed is in ../room.js.
+import * as THREE from 'three'
 import { circle, rect, star, heart, soften, curve, clamp, lerp, smooth } from '../kit.js'
 import { girl, cat, leaf, pot, bigPlant, cactus, books, fairyLights, HAND } from '../props.js'
 import { land, onMap } from '../land.js'
@@ -77,7 +78,73 @@ export function build(m) {
 }
 
 export { ready } // (pictures to have before the board is painted)
-export const play = (built) => live(built, { PIN, WIN, DESK, LAMP, LANTERN, DOT, BACK, W, H, D, postcard, write })
+export const play = (built) => {
+  const moves = live(built, { PIN, WIN, DESK, LAMP, LANTERN, DOT, BACK, W, H, D, postcard, write })
+  const sky = outside(built)
+  return { ...moves, tick: (t) => (moves.tick(t), sky(t)) }
+}
+
+// Out of the window, now and then: a plane going over with its lights blinking,
+// and a shooting star.
+function outside(built) {
+  const { x, y, w, h } = WIN
+  const z = BACK - 0.08 // (just behind the wall, so only the window shows them)
+  const dot = (c, size) => {
+    const g = Object.assign(document.createElement('canvas'), { width: 32, height: 32 })
+    const cx = g.getContext('2d'), r = cx.createRadialGradient(16, 16, 0, 16, 16, 16)
+    r.addColorStop(0, 'rgba(255,255,255,1)')
+    r.addColorStop(0.3, 'rgba(255,255,255,0.6)')
+    r.addColorStop(1, 'rgba(255,255,255,0)')
+    cx.fillStyle = r
+    cx.fillRect(0, 0, 32, 32)
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(g), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))
+    sp.scale.setScalar(size)
+    return sp
+  }
+  // the plane: a dark little shape, a red light and a white one that blink in turn
+  const plane = new THREE.Group()
+  const ink = new THREE.MeshBasicMaterial({ color: '#2a2350' })
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), ink)
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.06), ink)
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.004), ink)
+  tail.position.set(-0.03, 0.01, 0)
+  const red = dot('#ff5a6e', 0.05), white = dot('#ffffff', 0.04)
+  red.position.set(0, 0, 0.02)
+  white.position.set(-0.035, 0.012, 0)
+  plane.add(body, wing, tail, red, white)
+  plane.visible = false
+  const star = dot('#fff6d8', 0.05)
+  const trail = Array.from({ length: 6 }, (_, i) => dot('#ffe9b0', 0.04 - i * 0.005))
+  for (const s of [star, ...trail]) (s.visible = false), built.group.add(s)
+  built.group.add(plane)
+  const [x0, x1] = [x - w / 2 - 0.1, x + w / 2 + 0.1]
+  let flight = { from: 3, dir: 1, y: y + h * 0.28 }, fall = { from: 9 }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  return (t) => {
+    if (still) return
+    // a plane every 18 seconds or so, one way or the other, a little higher or lower
+    const f = (t - flight.from) / 11
+    if (f > 1.6) flight = { from: t, dir: Math.random() < 0.5 ? 1 : -1, y: y + h * (0.2 + Math.random() * 0.18) }
+    plane.visible = f >= 0 && f <= 1
+    if (plane.visible) {
+      plane.position.set(flight.dir > 0 ? lerp(x0, x1, f) : lerp(x1, x0, f), flight.y + f * 0.02, z)
+      plane.scale.set(1.5 * flight.dir, 1.5, 1.5)
+      red.material.opacity = (t * 1.3) % 1 < 0.12 ? 1 : 0.15
+      white.material.opacity = (t * 1.3 + 0.5) % 1 < 0.08 ? 1 : 0
+    }
+    // a shooting star now and then, down across the sky
+    const k = (t - fall.from) / 0.7
+    if (k > 20 + Math.random() * 10) fall = { from: t, x: x - w * 0.3 + Math.random() * w * 0.5, y: y + h * 0.42 }
+    const on = k >= 0 && k <= 1 && fall.x !== undefined
+    star.visible = on
+    trail.forEach((s, i) => {
+      const kk = k - (i + 1) * 0.05
+      s.visible = on && kk > 0
+      if (s.visible) s.position.set(fall.x + kk * 0.32, fall.y - kk * 0.2, z), (s.material.opacity = (1 - kk) * 0.7)
+    })
+    if (on) star.position.set(fall.x + k * 0.32, fall.y - k * 0.2, z), (star.material.opacity = Math.sin(k * Math.PI))
+  }
+}
 
 // Only for working out the light: no daylight gets in behind the window.
 export function around(m) {

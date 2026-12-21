@@ -1,6 +1,7 @@
 // Creative coding, low-poly: a little collector's cabinet. Five podiums rise from
 // her first semester to the newest. Each has a booster pack under a square glass
 // cover, lit from inside, with some of its cards fanned out behind it.
+import * as THREE from 'three'
 import { circle, lerp, rect, shade, smooth } from '../kit.js'
 import { niche, rim, tape } from '../box.js'
 import { cell } from '../layout.js'
@@ -289,6 +290,34 @@ export function play(built) {
       return clip
     }).filter(Boolean)
   })
+  // a shine of light sweeps across each case's glass in turn, like a shop window's
+  const shine = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: 'attribute float aI; varying vec2 vUv; varying float vI; void main() { vUv = uv; vI = aI; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vI;
+      void main() {
+        float k = fract((uTime - vI * 0.55) / 7.0) * 7.0 / 1.1; // (once every 7 seconds, one case after another)
+        float at = mix(-0.6, 1.9, k);
+        float d = vUv.x + vUv.y * 0.55 - at;
+        float a = exp(-d * d / 0.004) * 0.75 + exp(-pow(d + 0.09, 2.0) / 0.0008) * 0.4;
+        a *= step(k, 1.0) * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.88) * a, a);
+      }`,
+  })
+  cases.forEach((c, i) => {
+    const g = new THREE.PlaneGeometry(CASE.w, caseH(i))
+    g.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(4).fill(i), 1))
+    const pane = new THREE.Mesh(g, shine)
+    pane.position.set(0, caseH(i) / 2, CASE.d / 2 + 0.004)
+    pane.renderOrder = 6
+    c.glass.add(pane)
+  })
   // the sign on its chains, the folded card and the binder: each can be poked
   const free = spots[0].visible // (not while a pack is open)
   const sign = toy(parts.sign, { stiff: 34, damp: 0.9 }), tent = toy(parts.tent, { stiff: 150, damp: 5 }), binder = toy(parts.binder, { stiff: 150, damp: 6 })
@@ -299,6 +328,7 @@ export function play(built) {
       const dt = then ? Math.min(0.1, Math.max(0, time - then)) : 0
       then = time
       tick(time)
+      shine.uniforms.uTime.value = time
       for (const c of clips) c.live()
       sign.lean(Math.sin(time * 0.9) * 0.012)
       for (const it of [sign, tent, binder]) it.tick(dt)

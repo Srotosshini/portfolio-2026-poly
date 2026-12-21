@@ -171,8 +171,10 @@ function night(g, a, b) {
 
 // A little town asleep behind the market: snowy hills, then rooftops, a church
 // spire and a clock tower, with a window lit here and there.
+const CHIMNEYS = [] // (where each chimney's top is: its smoke comes out there)
 function town(m) {
   const z = -D + 0.03
+  CHIMNEYS.length = 0
   // hills
   const hill = [[W / 2, 0]]
   for (let i = 0; i <= 40; i++) {
@@ -208,7 +210,10 @@ function town(m) {
       for (let wx = x0 + 0.04; wx < x0 + w - 0.03; wx += 0.055)
         if (rand() < 0.42) m.cut(rect(0.022, 0.032, 0.004, 1), { at: [wx, wy, z + 0.017], c: rand() < 0.7 ? '#ffcf6e' : '#ffe9b0', glow: 1.3 })
     // a chimney now and then
-    if (!flat && rand() < 0.5) m.box(0.025, 0.06, 0.016, { at: [x0 + w * 0.72, h + w * 0.12, z + 0.003], c: C.town, glow: 0.12, r: 0 })
+    if (!flat && rand() < 0.5) {
+      m.box(0.025, 0.06, 0.016, { at: [x0 + w * 0.72, h + w * 0.12, z + 0.003], c: C.town, glow: 0.12, r: 0 })
+      CHIMNEYS.push([x0 + w * 0.72, h + w * 0.12 + 0.065, z + 0.01])
+    }
   }
   spire(-0.95, 1.42, 0.12, 1.08)
   spire(1.84, 1.3, 0.15, 1.12)
@@ -1143,7 +1148,21 @@ export function play(built) {
     ...lids.map((l, k) => ({ label: 'A present: open it', corners: box8([PRESENTS[k][0], 0.06, PRESENTS[k][1]], [0.14, 0.13, 0.12]), press: () => unwrap(l) })),
     ...bells.map((b) => ({ label: 'A bell: ring it', corners: () => { const p = new THREE.Vector3(0, -0.06, 0); b.mesh.localToWorld(p); group.worldToLocal(p); return box8([p.x, p.y, p.z], [0.1, 0.12, 0.08]) }, press: () => ring(b) })),
   ]
-  return { tick, spots }
+  // smoke out of the chimneys of the town behind, curling up into the night
+  const puffs = CHIMNEYS.flatMap(([x, y, z], c) => Array.from({ length: 4 }, (_, k) => {
+    const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: '#d9d6f2', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }))
+    group.add(p)
+    return { p, x, y, z, phase: (k / 4) + c * 0.37, speed: 0.16 + (c % 3) * 0.03 }
+  }))
+  const smoke = (t) => {
+    for (const s of puffs) {
+      const k = (t * s.speed + s.phase) % 1
+      s.p.position.set(s.x + k * k * 0.16 + Math.sin(t * 1.3 + s.phase * 9) * 0.006, s.y + k * 0.2, s.z)
+      s.p.scale.setScalar(0.06 + k * 0.17)
+      s.p.material.opacity = Math.sin(k * Math.PI) * 0.5
+    }
+  }
+  return { tick: (t) => (tick(t), smoke(t)), spots }
 }
 
 // ------------------------------------------------------------------- drawn here
