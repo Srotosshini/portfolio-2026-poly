@@ -9,7 +9,7 @@ import { planks } from '../parts.js'
 import { fit, letter } from '../type.js'
 import { CARD, PICTURE, cardsOf, chaseOf, pack, slab } from '../cards.js'
 import { packs } from '../packs.js'
-import { around8, toy } from '../fun.js'
+import { around8, calm, floaters, toy } from '../fun.js'
 import { boxes } from '../../data/projects.js'
 import { sets as SETS } from '../../data/sets.js'
 import { sketches, words } from '../../data/sketches.js'
@@ -43,6 +43,13 @@ const LEAN = -0.1
 const PLAQUE = [0.46, 0.1]
 const ENGRAVED = { caps: true, track: 0.12, weight: 700 }
 const capital = (t) => t[0].toUpperCase() + t.slice(1)
+// Cyan, lying on the floor in front of the newer packs, and a card that got away
+const CYAN = { x: 0.8, z: -0.22, ry: -0.85, s: 1.25 }
+const STRAY = { x: 0.47, z: -0.09, turn: 0.5, s: 0.62 }
+const strayCard = (() => {
+  const set = [...sets].reverse().find((t) => cardsOf(t).length > 2) ?? sets.at(-1)
+  return { set, s: cardsOf(set)[2] ?? null }
+})()
 
 export function build(m) {
   frame(m)
@@ -57,6 +64,8 @@ export function build(m) {
   sign(m)
   tent(m)
   m.part('binder', [1.47, 0, -0.27], { rx: -0.2, ry: -0.08 }, () => binder(m))
+  m.at([CYAN.x, 0, CYAN.z], { ry: CYAN.ry, s: CYAN.s }, () => cyan(m))
+  m.part('stray', [STRAY.x, 0.004, STRAY.z], { ry: STRAY.turn, cast: false }, () => m.at([0, 0, (CARD.h * STRAY.s) / 2], { rx: -Math.PI / 2, s: STRAY.s }, () => slab(m, strayCard.set, strayCard.s)))
   // the room's own light, from the front
   m.light({ at: [0, H - 0.04, -0.08], dir: [0, -0.5, -0.86], w: W - 0.4, h: 0.06, c: '#e3e6ff', power: 1.1, rays: 40 })
   tape(m, boxes.find((b) => b.id === 'creative-coding').label, W, { long: 1.62, turn: 0.016, off: 0.3 })
@@ -255,6 +264,77 @@ function binder(m) {
   m.extrude(rect(0.05, 0.05, 0.01, 2), 0.008, { at: [0.015, h * 0.42, 0.001], rz: 0.785, c: '#ffe04f', r: 0.003, seg: 1 })
 }
 
+// --------------------------------------------------------------------------- Cyan
+// Calico: a black head with a white muzzle that sweeps up one cheek and a thin
+// white stripe up beside the nose, white underneath, orange and black patches
+// on top, a ringed tail, and a hot pink collar. Lying down, facing +z, about
+// 0.5 long. The head, its eyelids, the tail and the front paw nearest the card
+// are parts of their own, so they can move.
+const CAT = { white: '#f4f0e8', orange: '#dd8740', black: '#2c2a31', brown: '#7c4a2a', eye: '#b8a64a', pink: '#ff2f9c' }
+const HEAD_AT = [0, 0.24, 0.032]
+const EYE = [0.047, 0.004, 0.0815]
+// (a colour function is handed points from the middle of its own ball)
+function patches(x, y, z) {
+  const n = Math.sin(x * 21 + 1.1) + Math.sin(z * 17 - 0.7) + 0.8 * Math.sin(y * 27 + x * 11 + z * 6)
+  return n > 0.55 ? CAT.orange : n < -0.45 ? CAT.black : n < -0.25 ? CAT.brown : CAT.white
+}
+// white underneath and on the chest, patches on top
+const coat = (x, y, z) => (y < -0.02 || (z > 0.12 && y < 0.07) ? CAT.white : patches(x, y, z))
+const face = (x, y, z) => {
+  if (y < -0.07) return CAT.white // the throat
+  if (z > 0.03 && y < -0.012 + Math.max(0, x) * 0.5 && x > -0.035 && x < 0.1) return CAT.white // muzzle, up one cheek
+  if (z > 0.07 && y < 0.07 && x > -0.004 && x < 0.024 - y * 0.2) return CAT.white // the stripe beside the nose
+  return CAT.black
+}
+function cyan(m) {
+  const f = { flat: true, chip: 0.035 }
+  m.part('cyan', [0, 0, 0], { cast: false }, () => {
+    m.ball([0.125, 0.112, 0.19], { ...f, c: coat, at: [0, 0.1, -0.12], detail: 2, warp: (x, y, z) => [x, Math.max(y, -0.098), z] })
+    m.twice(() => {
+      m.ball([0.062, 0.082, 0.092], { ...f, c: coat, at: [0.088, 0.078, -0.2], detail: 1 })
+      m.ball([0.036, 0.026, 0.056], { ...f, c: CAT.white, at: [0.1, 0.026, -0.118], detail: 1 })
+    })
+    // the front paw on the far side (the near one moves)
+    m.ball([0.034, 0.03, 0.072], { ...f, c: CAT.white, at: [0.052, 0.03, 0.06], detail: 1 })
+    m.ball([0.092, 0.1, 0.082], { ...f, c: CAT.white, at: [0, 0.115, 0.0], detail: 2 })
+    // the collar, with a bell
+    m.at([0, 0.172, 0.018], { rx: 0.35 }, () => {
+      m.tube([[0.076, 0, 0], [0, 0, 0.07], [-0.076, 0, 0], [0, 0, -0.07]], 0.0125, { closed: true, n: 20, sides: 6, c: CAT.pink, gloss: 0.4 })
+      m.ball(0.0185, { at: [0, -0.018, 0.076], c: '#ffc94f', gloss: 0.8, detail: 1 })
+    })
+  })
+  m.part('cyan-paw', [-0.052, 0.05, 0.0], { cast: false }, () => {
+    m.ball([0.034, 0.03, 0.072], { ...f, c: CAT.white, at: [0, -0.02, 0.06], detail: 1 })
+    for (const x of [-0.011, 0.011]) m.box(0.0045, 0.016, 0.006, { at: [x, -0.028, 0.125], r: 0.002, c: '#e9b9ad' })
+  })
+  m.part('cyan-tail', [0.02, 0.05, -0.27], { cast: false }, () =>
+    m.tube([[0, 0, -0.01], [0.11, -0.016, -0.04], [0.18, -0.018, 0.07], [0.176, -0.016, 0.19]], (t) => lerp(0.03, 0.022, t), { ...f, sides: 7, n: 12, c: (x, y, z) => (Math.sin(Math.atan2(z - 0.06, x - 0.05) * 9) > 0 ? CAT.orange : CAT.black) }),
+  )
+  m.part('cyan-head', HEAD_AT, { cast: false }, () => {
+    m.ball([0.116, 0.098, 0.096], { ...f, chip: 0.03, detail: 2, c: face })
+    m.twice((side) => {
+      m.at([0.066, 0.06, 0.0], { rz: -0.42, rx: 0.06, ry: 0.2 }, () => {
+        m.cyl(0.045, 0, 0.082, { sides: 4, r: 0, flat: true, c: CAT.black, s: [1, 1, 0.62] })
+        m.cyl(0.026, 0, 0.056, { sides: 4, r: 0, flat: true, c: '#f6a6a6', s: [1, 1, 0.62], at: [0, 0.008, 0.0125] })
+      })
+      // round green-gold eyes, with tall pupils and a catchlight
+      m.at(EYE, { ry: 0.42 }, () => {
+        m.ball([0.019, 0.023, 0.009], { c: CAT.eye, gloss: 0.6, detail: 2 })
+        m.ball([0.0085, 0.019, 0.004], { at: [0, 0, 0.007], c: '#15100e', gloss: 0.9, detail: 1 })
+        m.ball([0.0058, 0.0066, 0.004], { at: [-0.006, 0.009, 0.0095], c: '#ffffff', glow: 0.15, detail: 1 })
+      })
+      m.ball([0.026, 0.019, 0.017], { at: [0.0185, -0.032, 0.085], c: CAT.white, detail: 1 })
+      m.ball([0.016, 0.0095, 0.005], { at: [0.074, -0.026, 0.0725], ry: 0.75, c: '#ffc2ba', detail: 1 })
+      for (const [y, lift] of [[-0.03, 0.03], [-0.04, -0.01]]) m.tube([[0.04, y, 0.092], [0.1, y + lift * 0.7, 0.085], [0.16, y + lift, 0.06]], (t) => lerp(0.0028, 0.0012, t), { c: '#ffffff', sides: 3, n: 4 })
+    })
+    m.ball([0.0115, 0.0085, 0.008], { at: [0, -0.0185, 0.1005], c: '#f08a8c', detail: 1, gloss: 0.4 })
+  })
+  // eyelids, to blink with: hidden while the eyes are open
+  m.part('cyan-lids', [HEAD_AT[0], HEAD_AT[1] + EYE[1], HEAD_AT[2] + EYE[2]], { cast: false }, () =>
+    m.twice(() => m.at([EYE[0], 0, 0.001], { ry: 0.42 }, () => m.ball([0.0215, 0.025, 0.011], { c: CAT.black, detail: 2 }))),
+  )
+}
+
 // ------------------------------------------------------------------------ it moves
 // One after another, from the first semester up: its glass comes up, the pack
 // hops and turns right round, and the glass comes down again. Press one and it
@@ -318,6 +398,137 @@ export function play(built) {
     pane.renderOrder = 6
     c.glass.add(pane)
   })
+  // a soft beam of light from each spot in the ceiling down onto its case,
+  // brighter while the pack is pointed at or hopping
+  const beams = cases.map((c, i) => {
+    const from = new THREE.Vector3(podX(i), H - 0.03, -0.36), to = new THREE.Vector3(podX(i), podTop(i) + 0.02, POD.z + 0.02)
+    const L = from.distanceTo(to)
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uK: { value: 0 }, uTime: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; varying float vF; void main() { vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
+      fragmentShader: `
+        uniform float uK; uniform float uTime;
+        varying vec2 vUv; varying float vF;
+        void main() {
+          float along = pow(sin(3.14159 * clamp(vUv.y, 0.0, 1.0)), 0.7) * (0.45 + 0.55 * vUv.y);
+          float drift = 0.85 + 0.15 * sin(vUv.x * 25.0 + uTime * 0.7) * sin(vUv.y * 9.0 - uTime * 0.5);
+          float a = along * pow(vF, 1.4) * drift * (0.13 + 0.3 * uK);
+          gl_FragColor = vec4(vec3(1.0, 0.9, 0.72) * a, 1.0); // (added on: so its strength counts once)
+        }`,
+    })
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.27, L, 28, 1, true), mat)
+    cone.position.copy(from).add(to).multiplyScalar(0.5)
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize())
+    cone.renderOrder = 7
+    built.group.add(cone)
+    return { mat, k: 0, want: 0 }
+  })
+  sets.forEach((set, i) => {
+    const s = spots.find((x) => x.label.startsWith(set.name + ',') || x.label.startsWith(set.name + ':'))
+    if (!s) return
+    const was = s.hover
+    s.hover = (on) => ((beams[i].want = on ? 1 : 0), was?.(on))
+  })
+
+  // ---- Cyan: watches each pack as it hops, looks at you when you point at
+  // Cyan (with a slow blink), and when pressed, bats the card on the floor away
+  const puffs = floaters(built.group)
+  const cat = parts.cyan, head = parts['cyan-head'], lids = parts['cyan-lids'], tail = parts['cyan-tail'], paw = parts['cyan-paw']
+  const headAt = head.position.clone()
+  cat.attach(head), cat.attach(tail), cat.attach(paw), head.attach(lids)
+  const rest = (o) => o.quaternion.clone()
+  const q = { head: rest(head), tail: rest(tail), paw: rest(paw) }
+  const e = new THREE.Euler(0, 0, 0, 'YXZ'), dq = new THREE.Quaternion()
+  const turned = (o, rest, x, y, z) => o.quaternion.copy(rest).multiply(dq.setFromEuler(e.set(x, y, z, 'YXZ')))
+  const look = { yaw: 0, pitch: 0 }
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3()
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  let pointed = false, blinkAt = 2, shutFrom = -9, slowAt = -9, swatAt = -9, wagAt = -9, flung = true
+  // the card: where it rests, and how it slides when batted
+  const card = parts.stray, home = card.position.clone(), homeQ = rest(card)
+  const slide = { x: 0, z: 0, vx: 0, vz: 0, a: 0, w: 0, back: 0 }
+  const swat = () => {
+    if (now - swatAt < 1.2) return
+    swatAt = now
+    wagAt = now
+    flung = false
+  }
+  let now = 0
+  function moveCat(time, dt) {
+    now = time
+    const still = calm()
+    // what to look at: you, the card once it is moving, or whichever pack is hopping
+    let target = null
+    const s = t - FIRST, hopping = Math.floor(s / NEXT)
+    if (pointed || now - slowAt < 1.4) target = built.group.worldToLocal(built.camera.getWorldPosition(aim))
+    else if (now - swatAt < 3.2) target = aim.set(card.position.x, 0.02, card.position.z)
+    else if (hopping >= 0 && hopping < n && s - hopping * NEXT < 1.6 && free()) target = aim.set(podX(hopping), podTop(hopping) + packH(hopping) * 0.7, PACK_Z)
+    else target = built.group.worldToLocal(built.camera.getWorldPosition(aim))
+    eye.copy(headAt)
+    const dx = target.x - eye.x, dz = target.z - eye.z
+    const yaw = Math.max(-1.35, Math.min(1.35, wrap(Math.atan2(dx, dz) - CYAN.ry)))
+    const pitch = Math.max(-0.45, Math.min(0.6, Math.atan2(target.y - eye.y, Math.hypot(dx, dz))))
+    const k = 1 - Math.exp(-dt * (still ? 3 : 6))
+    look.yaw += (yaw - look.yaw) * k
+    look.pitch += (pitch - look.pitch) * k
+    turned(head, q.head, -look.pitch, look.yaw, Math.sin(time * 0.7) * 0.05 + (pointed ? 0.12 : 0))
+    // breathing
+    cat.scale.y = 1 + (still ? 0 : 0.018 * Math.sin(time * 2.1))
+    // the tail: a slow sway, quicker after a swat
+    const wag = Math.max(0, 1 - (now - wagAt) / 2.5)
+    turned(tail, q.tail, 0, Math.sin(time * (1.1 + wag * 5)) * (0.18 + wag * 0.3), 0)
+    // blinking: now and then, and slowly (a cat's hello) when you point at Cyan
+    if (now > blinkAt) (shutFrom = now), (blinkAt = now + 2.5 + Math.random() * 4)
+    const v = now - shutFrom, quick = v < 0.16 ? Math.sin((Math.PI * v) / 0.16) : 0
+    const u = now - slowAt
+    const slow = u < 0 ? 0 : u < 0.35 ? smooth(0, 0.35, u) : u < 0.75 ? 1 : 1 - smooth(0.75, 1.25, u)
+    const lid = Math.max(slow, quick)
+    lids.visible = lid > 0.03
+    lids.scale.set(1, Math.max(0.03, lid), 1)
+    // the paw: up, and a quick swipe out
+    const p = now - swatAt
+    const up = p < 0.5 ? Math.sin((Math.PI * p) / 0.5) : 0
+    turned(paw, q.paw, -1.1 * up, -0.5 * up * smooth(0.1, 0.3, p), 0)
+    if (p > 0.2 && !flung) {
+      flung = true
+      // it goes off away from Cyan, to the left, spinning
+      const dir = CYAN.ry - 0.55 + (Math.random() - 0.5) * 0.3, speed = 1.15 + Math.random() * 0.3
+      slide.vx = Math.sin(dir) * speed
+      slide.vz = Math.cos(dir) * speed
+      slide.w = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 3)
+      slide.back = 0
+      puffs.send('star', [card.position.x, 0.06, card.position.z], 4, { size: 0.04, up: 0.3, wide: 0.15 })
+    }
+  }
+  function moveCard(dt) {
+    slide.x += slide.vx * dt
+    slide.z += slide.vz * dt
+    slide.a += slide.w * dt
+    const drag = Math.exp(-dt * 3.4)
+    slide.vx *= drag
+    slide.vz *= drag
+    slide.w *= Math.exp(-dt * 3)
+    // it stays on the floor, in front of the podiums
+    const [x0, x1] = [-W / 2 + 0.2 - home.x, W / 2 - 0.25 - home.x], [z0, z1] = [-0.42 - home.z, -0.05 - home.z]
+    if (slide.x < x0 || slide.x > x1) (slide.x = Math.max(x0, Math.min(x1, slide.x))), (slide.vx *= -0.4)
+    if (slide.z < z0 || slide.z > z1) (slide.z = Math.max(z0, Math.min(z1, slide.z))), (slide.vz *= -0.4)
+    // and once it has stopped, Cyan hooks it back
+    const moving = Math.hypot(slide.vx, slide.vz) > 0.03
+    if (!moving && now - swatAt > 2.2 && (Math.abs(slide.x) > 0.002 || Math.abs(slide.z) > 0.002)) {
+      slide.back = Math.min(1, slide.back + dt * 0.9)
+      const k = 1 - Math.exp(-dt * 2.4)
+      slide.x -= slide.x * k
+      slide.z -= slide.z * k
+      slide.a -= slide.a * k
+    }
+    card.position.set(home.x + slide.x, home.y, home.z + slide.z)
+    card.quaternion.copy(homeQ).multiply(dq.setFromEuler(e.set(0, slide.a, 0, 'YXZ')))
+  }
+
   // the sign on its chains, the folded card and the binder: each can be poked
   const free = spots[0].visible // (not while a pack is open)
   const sign = toy(parts.sign, { stiff: 34, damp: 0.9 }), tent = toy(parts.tent, { stiff: 150, damp: 5 }), binder = toy(parts.binder, { stiff: 150, damp: 6 })
@@ -329,6 +540,15 @@ export function play(built) {
       then = time
       tick(time)
       shine.uniforms.uTime.value = time
+      beams.forEach((b, i) => {
+        const hop = idle(i).up / LIFT
+        b.k += (Math.max(b.want, hop * 0.5) - b.k) * (1 - Math.exp(-dt * 5))
+        b.mat.uniforms.uK.value = b.k
+        b.mat.uniforms.uTime.value = time
+      })
+      moveCat(time, dt)
+      moveCard(dt)
+      puffs.tick(dt)
       for (const c of clips) c.live()
       sign.lean(Math.sin(time * 0.9) * 0.012)
       for (const it of [sign, tent, binder]) it.tick(dt)
@@ -337,6 +557,16 @@ export function play(built) {
       ...spots,
       { label: 'the sign: give it a swing', corners: around8([-1.08, H - 0.35, -1.2], [0.94, 0.32, 0.06]), visible: free, hover: (on) => on && sign.push(0.25, 0, 0.2), press: () => sign.push(1.6, 0, 1.5) },
       { label: 'a little card: boop', corners: around8([0.04, 0.1, -0.2], [0.48, 0.22, 0.12]), visible: free, press: () => (tent.hop(1.5), tent.spin(1, 0.75)) },
+      {
+        label: 'Cyan: play with the card',
+        corners: around8([CYAN.x - 0.03, 0.2, CYAN.z + 0.02], [0.5, 0.42, 0.5]),
+        visible: free,
+        hover: (on) => {
+          pointed = on
+          if (on && now - slowAt > 2) slowAt = now + 0.35
+        },
+        press: () => (swat(), puffs.send('heart', [CYAN.x, 0.5, CYAN.z + 0.05], 2, { size: 0.05, up: 0.3, wide: 0.12 })),
+      },
       { label: 'my binder: give it a nudge', corners: around8([1.47, 0.2, -0.3], [0.34, 0.42, 0.1]), visible: free, hover: (on) => on && binder.push(0, 0, 0.4), press: () => (binder.hop(1.5), binder.push(0, 0, 1.8)) },
     ],
   }
