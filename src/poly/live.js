@@ -27,7 +27,11 @@ if (q.has('debug')) window.__scene = scene
 if (q.has('wall')) globalThis.__wall = '#' + q.get('wall')
 scene.background = new THREE.Color(q.has('bg') ? '#' + q.get('bg') : room ? '#a9b7f3' : innerWidth <= innerHeight ? '#e5d7d5' : '#f2e9da')
 
-await Promise.all([document.fonts.load('600 40px "Shelf Hand"'), document.fonts.load('700 40px "Shelf Print"')]).catch(() => {})
+// (the lettering drawn into the rooms needs her two fonts; a slow one only holds
+// the page up a moment, and the rooms, made while the delivery box drops in, wait a little longer for it)
+const fonts = Promise.all([document.fonts.load('600 40px "Shelf Hand"'), document.fonts.load('700 40px "Shelf Print"')]).catch(() => {})
+const fontsWithin = (ms) => Promise.race([fonts, new Promise((r) => setTimeout(r, ms))])
+await fontsWithin(2000)
 
 // ---- the models, and the light on them
 const scenes = import.meta.glob('./scenes/*.js')
@@ -36,6 +40,7 @@ const made = {} // what show() has built, by name
 const players = [] // what moves in each box: called with the time, in seconds
 async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   const module = await scenes[`./scenes/${name}.js`]()
+  if (name !== 'delivery') await fontsWithin(8000)
   await module.ready?.()
   const t = performance.now()
   const model = new Model({ seed: module.seed ?? 11, atlas: new Atlas(module.atlas ?? 2048) })
