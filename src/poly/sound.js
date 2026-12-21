@@ -223,6 +223,11 @@ Object.assign(sfx, {
     noise({ filter: 'lowpass', from: 300, to: 160, q: 2, dur: 0.7, gain: 0.12, peak: 0.3, wet: 0.2 })
     for (let i = 0; i < 6; i++) tone({ from: 90 + i * 4, dur: 0.06, gain: 0.04, at: i * 0.1, wet: 0 })
   },
+  // a mantel clock: four soft notes, down and up again
+  clock() {
+    if (!live()) return
+    ;[4, 2, 3, 0].forEach((n, i) => bell(note(n), { at: i * 0.34, gain: 0.06, dur: 1.5 }))
+  },
   // a bell rung by hand: two notes, the second a little after
   ring() {
     if (!live()) return
@@ -302,7 +307,7 @@ const BY_NAME = [
   [/camera|shutter/i, 'click'],
   [/fairy|christmas tree/i, 'twinkle'],
   [/violin/i, 'violin'],
-  [/cat|pieni|tigger|kitten/i, 'mew'],
+  [/cat|pieni|tigger|piku|killua|fizzy|miwa|cyan|kitten/i, 'mew'],
   [/bell/i, 'ring'],
   [/claw|cabinet|coin/i, 'coin'],
   [/high score|present/i, 'win'],

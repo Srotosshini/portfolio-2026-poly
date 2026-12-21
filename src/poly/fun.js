@@ -112,6 +112,13 @@ const drawings = {
     g.bezierCurveTo(62, 18, 54, 46, 32, 60)
     g.fill()
   }),
+  zzz: () => art(64, 64, (g) => {
+    g.fillStyle = '#e4e8ff'
+    g.font = '700 54px "Shelf Hand", sans-serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText('z', 32, 34)
+  }),
   star: () => art(64, 64, (g) => {
     g.fillStyle = '#ffd766'
     g.beginPath()

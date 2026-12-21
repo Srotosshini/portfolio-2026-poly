@@ -52,6 +52,16 @@ export function build(m) {
   m.at([0.02, 0, -0.56], {}, () => bench(m))
   m.part('plant', [-1.5, 0, -0.2], { ry: 1.2, s: 0.68 }, () => plant(m))
   m.part('stack', [0.62, 0, -0.32], { ry: -0.3 }, () => floorBooks(m))
+  // two schoolhouse lamps hanging from the ceiling, a globe on a stand, a clock
+  // on the bookcase, and Killua asleep on the bench
+  PENDANTS.forEach(([x, z], k) => {
+    m.part('pendant-' + k, [x, H, z], { cast: false }, () => pendant(m, k))
+    m.light({ at: [x, H - PENDANT.drop - 0.06, z], dir: [0, -1, 0], w: 0.2, h: 0.2, c: '#ffd9a6', power: 0.16, rays: 20 })
+  })
+  m.at([GLOBE.x, 0, GLOBE.z], {}, () => globeStand(m))
+  m.part('globe', [GLOBE.x, GLOBE.y, GLOBE.z], { rz: GLOBE.tilt }, () => globe(m))
+  m.at([CLOCK.x, CASE.h + 0.04, CLOCK.z], { s: CLOCK.s }, () => mantelClock(m))
+  sleepingCat(m)
   // the room's own light, from the front, and a warm one from the ceiling
   m.light({ at: [0, H - 0.04, -0.08], dir: [0, -0.5, -0.86], w: W - 0.4, h: 0.06, c: '#ffe6c4', power: 0.62, rays: 40 })
   m.light({ at: [0, H - 0.05, -0.65], dir: [0, -1, 0], w: 0.8, h: 0.5, c: '#ffd9a6', power: 0.35, rays: 30 })
@@ -64,9 +74,11 @@ export const around = (m) => niche(m, 'research')
 
 function room(m) {
   // green walls, a little uneven, and a cream ceiling
-  const green = (x, y) => mix(C.wall, C.wallHigh, 0.5 + 0.15 * Math.sin(x * 2.1 + y * 0.6))
-  m.plane(W, H, { at: [0, 0, BACK], c: green, grid: 0.12 })
-  m.twice(() => m.plane(D, H, { at: [-W / 2, 0, -D / 2], ry: Math.PI / 2, c: (x, y) => shade(green(x, y), 1.06), grid: 0.12 }))
+  // (papered: a damask of brass leaves on deep green stripes)
+  const paper = m.drawing(W, H, 170, (g, a, b) => wallpaper(g, a, b), C.wall)
+  m.plane(W, H, { at: [0, 0, BACK], c: '#ffffff', uv: paper, grid: 0.12 })
+  const sides = m.drawing(D, H, 170, (g, a, b) => wallpaper(g, a, b, 1.06), C.wall)
+  m.twice(() => m.plane(D, H, { at: [-W / 2, 0, -D / 2], ry: Math.PI / 2, c: '#ffffff', uv: sides, grid: 0.12 }))
   m.floor(W, D, { at: [0, H, -D / 2], rx: Math.PI / 2, c: '#f3e6cc', grid: 0.2 })
   // a cornice and a picture rail
   const trim = { c: C.cream, r: 0.008, seg: 1, hide: 'back', grid: 0.2 }
@@ -105,6 +117,46 @@ function room(m) {
       letter(g, words.quiet, a / 2, b / 2, b * 0.48, C.brass, { caps: true, track: 0.2, weight: 700, max: a * 0.84 })
     }, { at: [0, 0, 0.0065], c: C.ink })
   })
+}
+
+function wallpaper(g, a, b, light = 1) {
+  const u = a / (a > b * 1.2 ? W : D) // pixels to a room unit
+  g.fillStyle = shade(C.wall, light)
+  g.fillRect(0, 0, a, b)
+  // wide stripes, a shade apart, with a thin line of brass between
+  const band = 0.2 * u
+  for (let x = 0, i = 0; x < a; x += band, i++) {
+    if (i % 2) {
+      g.fillStyle = shade(C.wallHigh, light * 0.97)
+      g.fillRect(x, 0, band, b)
+    }
+    g.fillStyle = 'rgba(224, 179, 78, 0.18)'
+    g.fillRect(x - 0.6, 0, 1.2, b)
+  }
+  // a small flower, in rows, staggered: five round petals and a dot
+  const leafy = (cx, cy, r) => {
+    g.fillStyle = 'rgba(232, 196, 110, 0.17)'
+    for (let k = 0; k < 5; k++) {
+      const t = (k / 5) * Math.PI * 2 - Math.PI / 2
+      g.beginPath()
+      g.arc(cx + Math.cos(t) * r * 0.42, cy + Math.sin(t) * r * 0.42, r * 0.34, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.fillStyle = 'rgba(240, 206, 120, 0.4)'
+    g.beginPath()
+    g.arc(cx, cy, r * 0.18, 0, Math.PI * 2)
+    g.fill()
+  }
+  for (let row = 0, y = 0.08 * u; y < b; y += 0.17 * u, row++)
+    for (let x = (row % 2 ? 0.1 : 0.0) * u + band / 2; x < a + band; x += band * 2) leafy(x + (row % 2 ? band : 0) - band, y, 0.045 * u)
+  // darker up by the ceiling and down by the panelling, where the lamps don't reach
+  const fade = g.createLinearGradient(0, 0, 0, b)
+  fade.addColorStop(0, 'rgba(10, 30, 22, 0.42)')
+  fade.addColorStop(0.35, 'rgba(10, 30, 22, 0)')
+  fade.addColorStop(0.75, 'rgba(10, 30, 22, 0)')
+  fade.addColorStop(1, 'rgba(10, 30, 22, 0.25)')
+  g.fillStyle = fade
+  g.fillRect(0, 0, a, b)
 }
 
 function herringbone(g, a, b) {
@@ -457,6 +509,141 @@ const wrap = (text, n) =>
 
 // --------------------------------------------------------------- and the rest
 
+// ---- the new things
+const PENDANT = { drop: 0.3 } // how far a lamp hangs from the ceiling, to its shade
+const PENDANTS = [[-0.62, -0.66], [0.66, -0.66]]
+const GLOBE = { x: -0.62, z: -0.26, y: 0.52, r: 0.105, tilt: 0.41 }
+const CLOCK = { x: 1.18, z: -D + 0.2, s: 0.8 }
+const KILLUA = { x: -0.22, y: 0.262, z: -0.55 } // on the bench, at its left end
+
+// a schoolhouse lamp: a cord, a brass cap and a milky glass globe, lit
+function pendant(m) {
+  const d = PENDANT.drop
+  m.cyl(0.045, 0.03, 0.022, { at: [0, -0.022, 0], c: C.brass, sides: 12, r: 0.004, seg: 1, gloss: 0.9 })
+  m.tube([[0, -0.02, 0], [0, -d + 0.03, 0]], 0.0045, { c: '#2b2420', sides: 5, n: 2 })
+  m.cyl(0.024, 0.042, 0.05, { at: [0, -d - 0.02, 0], c: C.brass, sides: 12, r: 0.006, seg: 1, gloss: 0.9 })
+  m.cyl(0.044, 0.044, 0.012, { at: [0, -d - 0.03, 0], c: shade(C.brass, 0.8), sides: 12, r: 0.004, seg: 1, gloss: 0.9 })
+  m.ball([0.078, 0.07, 0.078], { at: [0, -d - 0.085, 0], c: '#fff4dc', glow: 1.7, detail: 2 })
+}
+
+// a globe on a three-legged stand, with a brass ring round it pole to pole
+function globeStand(m) {
+  const { y, r, tilt } = GLOBE
+  const wood = { c: C.oakDark, sides: 6, n: 6 }
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2 + 0.5
+    m.tube([[Math.cos(a) * 0.13, 0, Math.sin(a) * 0.13], [Math.cos(a) * 0.09, 0.16, Math.sin(a) * 0.09], [Math.cos(a) * 0.05, y - r - 0.07, Math.sin(a) * 0.05]], 0.011, wood)
+    m.ball(0.016, { at: [Math.cos(a) * 0.13, 0.01, Math.sin(a) * 0.13], c: C.brass, detail: 1, gloss: 0.8 })
+  }
+  m.cyl(0.06, 0.04, 0.03, { at: [0, y - r - 0.08, 0], c: C.oak, sides: 10, r: 0.008, seg: 1, gloss: 0.4 })
+  m.cyl(0.012, 0.012, 0.04, { at: [0, y - r - 0.05, 0], c: C.brass, sides: 6, r: 0.002, seg: 1 })
+  // the ring, a little away from the globe, from below it round one side to the top
+  m.at([0, y, 0], { rz: tilt }, () => {
+    const ring = Array.from({ length: 19 }, (_, i) => {
+      const t = -Math.PI / 2 + (i / 18) * Math.PI
+      return [Math.cos(t) * (r + 0.018), Math.sin(t) * (r + 0.018), 0]
+    }).map(([x, yy, z]) => [-x, yy, z])
+    m.tube(ring, 0.006, { c: C.brass, sides: 5, n: 36, gloss: 0.9 })
+    for (const s of [-1, 1]) m.ball(0.01, { at: [0, s * (r + 0.018), 0], c: C.brass, detail: 1, gloss: 0.9 })
+  })
+}
+
+// the globe itself: seas, and lands made up from a few waves on the sphere
+function globe(m) {
+  const { r } = GLOBE
+  const land = (x, y, z) => {
+    // (as the room has it, so taken back to the globe's own middle)
+    if (Math.hypot(x, y, z) > r * 1.6) [x, y, z] = [x - GLOBE.x, y - GLOBE.y, z - GLOBE.z]
+    const l = Math.hypot(x, y, z) || 1
+    const [a, b, c] = [x / l, y / l, z / l]
+    if (Math.abs(b) > 0.86) return '#f4f1ea'
+    const v = Math.sin(a * 3.3 + 1.2) * Math.cos(b * 2.6 - 0.4) + 0.8 * Math.sin(c * 4.1 + a * 1.7 + 0.6) + 0.45 * Math.sin(b * 6.3 + c * 2.2)
+    if (v > 0.1) return mix('#8fbf6a', '#d9c27f', Math.min(1, (v - 0.1) * 1.1 + Math.abs(b) * 0.3))
+    return mix('#3f86c8', '#2c6aa8', 0.5 + 0.5 * Math.sin(a * 9 + c * 7))
+  }
+  m.ball(r, { c: land, flat: true, detail: 3, gloss: 0.6 })
+  m.cyl(0.006, 0.006, r * 2 + 0.03, { mid: true, c: C.brass, sides: 5, r: 0 })
+}
+
+// a mantel clock on top of the bookcase: an arched oak case and a cream face;
+// its hands keep the real time
+function mantelClock(m) {
+  const wood = { c: C.oakDark, r: 0.01, seg: 2, gloss: 0.5 }
+  m.part('clock', [0, 0, 0], {}, () => {
+    m.box(0.22, 0.02, 0.1, { ...wood, c: C.oak })
+    m.box(0.19, 0.12, 0.085, { ...wood, at: [0, 0.02, 0] })
+    m.cyl(0.095, 0.095, 0.085, { at: [0, 0.135, -0.0425], rx: Math.PI / 2, c: C.oakDark, sides: 16, r: 0.008, seg: 1, gloss: 0.5 })
+    m.ball(0.014, { at: [0, 0.235, 0], c: C.brass, detail: 1, gloss: 0.9 })
+    m.cyl(0.072, 0.072, 0.006, { at: [0, 0.12, 0.043], rx: Math.PI / 2, c: C.brass, sides: 18, r: 0.002, seg: 1, gloss: 0.9 })
+    m.card(0.12, 0.12, 900, (g, a, b) => clockFace(g, a, b), { at: [0, 0.12, 0.05], c: '#fff6e2' })
+    for (const s of [-1, 1]) m.ball([0.016, 0.01, 0.016], { at: [s * 0.08, -0.004, 0.03], c: C.brass, detail: 1, gloss: 0.8 })
+  })
+  m.part('clock-hour', [0, 0.12, 0.054], {}, () => m.box(0.008, 0.036, 0.003, { at: [0, -0.006, 0], c: C.ink, r: 0.001, seg: 1 }))
+  m.part('clock-minute', [0, 0.12, 0.057], {}, () => m.box(0.005, 0.05, 0.003, { at: [0, -0.008, 0], c: C.ink, r: 0.001, seg: 1 }))
+  m.ball(0.006, { at: [0, 0.12, 0.06], c: C.brass, detail: 1 })
+}
+
+function clockFace(g, a, b) {
+  const cx = a / 2, cy = b / 2, R = a * 0.48
+  g.fillStyle = C.brass
+  g.fillRect(0, 0, a, b)
+  g.fillStyle = '#fff6e2'
+  g.beginPath()
+  g.arc(cx, cy, R, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = C.ink
+  for (let i = 0; i < 60; i++) {
+    const t = (i / 60) * Math.PI * 2, big = i % 5 === 0
+    g.lineWidth = big ? a * 0.022 : a * 0.008
+    g.beginPath()
+    g.moveTo(cx + Math.sin(t) * R * (big ? 0.78 : 0.86), cy - Math.cos(t) * R * (big ? 0.78 : 0.86))
+    g.lineTo(cx + Math.sin(t) * R * 0.93, cy - Math.cos(t) * R * 0.93)
+    g.stroke()
+  }
+  g.fillStyle = C.ink
+  g.font = `700 ${a * 0.13}px "Shelf Print", serif`
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  for (const [n, t] of [[12, 0], [3, 0.25], [6, 0.5], [9, 0.75]]) g.fillText(String(n), cx + Math.sin(t * Math.PI * 2) * R * 0.6, cy - Math.cos(t * Math.PI * 2) * R * 0.6)
+}
+
+// Killua, small and black, curled up asleep at one end of the bench. The head
+// and the eyelids move, so they are parts of their own.
+const FUR = '#2c2a36'
+function sleepingCat(m) {
+  const { x, y, z } = KILLUA
+  const f = { c: FUR, flat: true, chip: 0.03 }
+  m.part('killua', [x, y, z], { cast: false }, () => {
+    m.ball([0.125, 0.07, 0.095], { ...f, at: [0.01, 0.052, -0.005], detail: 2, warp: (px, py, pz) => [px, Math.max(py, -0.05), pz] })
+    m.ball([0.06, 0.055, 0.07], { ...f, at: [0.075, 0.055, -0.02], detail: 1 })
+    m.tube([[0.12, 0.02, -0.04], [0.14, 0.018, 0.04], [0.07, 0.016, 0.1], [-0.03, 0.016, 0.105], [-0.1, 0.02, 0.085]], (t) => lerp(0.02, 0.014, t), { ...f, sides: 6, n: 14 })
+    for (const px of [-0.085, -0.045]) m.ball([0.024, 0.017, 0.03], { ...f, at: [px, 0.016, 0.07], detail: 1 })
+  })
+  m.part('killua-head', [x - 0.095, y + 0.075, z + 0.035], { cast: false }, () => {
+    m.ball([0.068, 0.058, 0.062], { ...f, detail: 2 })
+    m.ball([0.03, 0.022, 0.022], { ...f, c: '#3a3846', at: [0, -0.018, 0.05], detail: 1 })
+    m.ball([0.007, 0.005, 0.004], { at: [0, -0.008, 0.07], c: '#d98a9a', detail: 1 })
+    for (const s of [-1, 1]) {
+      m.at([s * 0.036, 0.04, -0.005], { rz: -s * 0.38 }, () => {
+        m.cyl(0.028, 0, 0.05, { sides: 4, r: 0, flat: true, c: FUR, s: [1, 1, 0.62] })
+        m.cyl(0.016, 0, 0.032, { sides: 4, r: 0, flat: true, c: '#b9798a', s: [1, 1, 0.62], at: [0, 0.006, 0.008] })
+      })
+      // open eyes: gold, with a black slit
+      m.at([s * 0.026, 0.006, 0.05], { ry: s * 0.38 }, () => {
+        m.ball([0.0135, 0.015, 0.008], { c: '#f2c14e', glow: 0.25, detail: 1 })
+        m.ball([0.0035, 0.012, 0.004], { at: [0, 0, 0.006], c: '#141218', detail: 1 })
+      })
+    }
+  })
+  // eyelids: black, over the eyes, with the closed line pale on them
+  m.part('killua-lids', [x - 0.095, y + 0.075, z + 0.035], { cast: false }, () => {
+    for (const s of [-1, 1]) m.at([s * 0.026, 0.006, 0.052], { ry: s * 0.38 }, () => {
+      m.ball([0.016, 0.0175, 0.01], { c: FUR, flat: true, detail: 1 })
+      m.box(0.022, 0.0028, 0.003, { mid: true, at: [0, -0.002, 0.009], rz: s * 0.12, c: '#8d89a8', r: 0 })
+    })
+  })
+}
+
 function ladder(m) {
   const wood = { c: C.oakLight, r: 0.006, seg: 1, gloss: 0.4 }
   // leaning back on the bookcase
@@ -694,6 +881,113 @@ export function play(built) {
     { label: 'a pile of books: hop', corners: box(stackAt, [0.28, 0.22, 0.22], 0.1), visible: free, press: () => (stack.hop(1.3), stack.spin(1, 0.7)) },
   ]
 
+  // ---- the hanging lamps: pressed, they swing on their cords, and flicker
+  const V = (x, y, z) => new THREE.Vector3(x, y, z)
+  const hanging = PENDANTS.map(([x, z], k) => {
+    const it = toy(parts['pendant-' + k], { stiff: 9, damp: 0.45 })
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffd79a, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))
+    halo.scale.setScalar(0.42)
+    group.add(halo)
+    return { it, x, z, halo, hit: -9, phase: k * 2.1 }
+  })
+  const bulbAt = (l) => {
+    const v = V(0, -PENDANT.drop - 0.085, 0)
+    l.it.mesh.localToWorld(v)
+    return group.worldToLocal(v)
+  }
+  function swing(l, k) {
+    l.it.push(0, 0, (k ? -1 : 1) * 1.5)
+    l.hit = now
+  }
+
+  // ---- the globe: it turns slowly by itself, and spins when pressed
+  const turning = { mesh: parts.globe, q: parts.globe.quaternion.clone(), a: 0, v: 0.22 }
+  const UP = V(0, 1, 0), turnQ = new THREE.Quaternion()
+  function spinGlobe() {
+    turning.v += 11
+    puffs.send('star', [GLOBE.x, GLOBE.y + 0.14, GLOBE.z], 3, { size: 0.04, up: 0.3, wide: 0.18 })
+  }
+
+  // ---- the clock keeps the real time; pressed, it chimes and its hands race round
+  const hands = { hour: parts['clock-hour'], minute: parts['clock-minute'] }
+  let chimed = -99
+  function chime() {
+    chimed = now
+    puffs.send('star', [CLOCK.x, CASE.h + 0.25, CLOCK.z + 0.06], 4, { size: 0.035, up: 0.25, wide: 0.2 })
+  }
+  function moveClock() {
+    const d = new Date()
+    const c = now - chimed
+    const extra = c < 1.8 ? 120 * (1 - (1 - c / 1.8) ** 3) : 0 // (two hours, quickly)
+    const mins = ((d.getHours() % 12) * 60 + d.getMinutes() + d.getSeconds() / 60 + extra) % 720
+    hands.minute.rotation.z = -((mins % 60) / 60) * Math.PI * 2
+    hands.hour.rotation.z = -(mins / 720) * Math.PI * 2
+  }
+
+  // ---- Killua: asleep, breathing, a z now and then; pressed, they wake up,
+  // stretch, look round at you, blink, and settle back down
+  const kitty = { body: parts.killua, head: parts['killua-head'], lids: parts['killua-lids'] }
+  kitty.head.attach(kitty.lids)
+  const kq = kitty.head.quaternion.clone(), ks = kitty.body.scale.clone()
+  const ASLEEP = [0.42, 0.1, 0.34], AWAKE = [-0.16, 0.3, -0.04]
+  const pose = [...ASLEEP], poseV = [0, 0, 0]
+  let woke = -99, nextZ = 2
+  const AWAKE_FOR = 4.6
+  function wake() {
+    if (now - woke < AWAKE_FOR) {
+      puffs.send('heart', [KILLUA.x - 0.1, KILLUA.y + 0.2, KILLUA.z + 0.05], 3, { size: 0.05, up: 0.25, wide: 0.12 })
+      woke = Math.max(woke, now - 1.2) // (a fuss keeps them up a little longer)
+      return
+    }
+    woke = now
+  }
+  function moveKillua(dt) {
+    const a = now - woke, up = a < AWAKE_FOR
+    const want = up ? [AWAKE[0] + 0.06 * Math.sin(a * 2.3), AWAKE[1] + (a > 1.6 ? -0.5 * Math.sin((a - 1.6) * 1.1) : 0), AWAKE[2]] : ASLEEP
+    for (let n = Math.ceil(dt / 0.008), h = dt / Math.max(1, n), j = 0; j < n; j++)
+      for (let k = 0; k < 3; k++) {
+        poseV[k] += ((want[k] - pose[k]) * (up ? 70 : 14) - poseV[k] * (up ? 15 : 8)) * h
+        pose[k] += poseV[k] * h
+      }
+    kitty.head.quaternion.copy(kq)
+    kitty.head.rotateY(pose[1])
+    kitty.head.rotateX(pose[0])
+    kitty.head.rotateZ(pose[2])
+    // eyes shut while asleep, opening a moment after waking, with a blink or two
+    kitty.lids.visible = !up || a < 0.35 || (a > 2.2 && a < 2.33) || (a > 3.6 && a < 3.72) || a > AWAKE_FOR - 0.3
+    // breathing; and on waking, a stretch
+    const breath = Math.sin(now * (up ? 3 : 1.9))
+    const stretch = up && a < 1 ? Math.sin((a / 1) * Math.PI) : 0
+    kitty.body.scale.set(ks.x * (1 + 0.1 * stretch), ks.y * (1 + 0.035 * breath - 0.06 * stretch), ks.z * (1 + 0.015 * breath))
+    if (!up && now > nextZ && !still) {
+      nextZ = now + 1.5 + Math.random()
+      puffs.send('zzz', [KILLUA.x - 0.07, KILLUA.y + 0.16, KILLUA.z + 0.05], 1, { size: 0.055, up: 0.11, wide: 0.04, life: 2.4 })
+    }
+  }
+
+  function moveNew(dt) {
+    hanging.forEach((l) => {
+      if (!still) l.it.lean(Math.sin(now * 0.5 + l.phase) * 0.012)
+      l.it.tick(dt)
+      const f = now - l.hit
+      const flicker = f < 0.5 ? (Math.sin(f * 60) > 0 ? 1 : 0.35) : 1
+      l.halo.position.copy(bulbAt(l))
+      l.halo.material.opacity = 0.38 * flicker * (off ? 0.6 : 1)
+    })
+    turning.v += (0.22 - turning.v) * (1 - Math.exp(-dt * 0.7))
+    if (!still) turning.a += turning.v * dt
+    turning.mesh.quaternion.copy(turning.q).multiply(turnQ.setFromAxisAngle(UP, turning.a))
+    moveClock()
+    moveKillua(dt)
+  }
+
+  spots.push(
+    ...hanging.map((l, k) => ({ label: 'a hanging lamp: give it a swing', corners: () => around8(bulbAt(l).toArray(), [0.17, 0.2, 0.17]), visible: free, press: () => swing(l, k), sound: 'tap' })),
+    { label: 'the globe: give it a spin', corners: around8([GLOBE.x, GLOBE.y, GLOBE.z], [0.27, 0.27, 0.27]), visible: free, press: spinGlobe, sound: 'whirr' },
+    { label: 'the clock: hear it chime', corners: around8([CLOCK.x, CASE.h + 0.04 + 0.11 * CLOCK.s, CLOCK.z], [0.2, 0.22, 0.12]), visible: free, press: chime, sound: 'clock' },
+    { label: 'Killua, asleep on the bench: say hi', corners: around8([KILLUA.x - 0.03, KILLUA.y + 0.07, KILLUA.z + 0.02], [0.32, 0.17, 0.25]), visible: free, press: wake, sound: 'mew' },
+  )
+
   // ---- a moth that loves the lamp: it loops round the shade, bumps into it
   // now and then, and goes off to sit on the wall while the lamp is out
   const moth = new THREE.Group()
@@ -744,6 +1038,7 @@ export function play(built) {
       const dt = then ? Math.min(0.1, Math.max(0, time - then)) : 0
       then = now = time
       moveMoth(time, dt)
+      moveNew(dt)
       if (!still) sign.lean(Math.sin(time * 0.7) * 0.01)
       for (const t of toys) t.tick(dt)
       for (const wk of works) {
