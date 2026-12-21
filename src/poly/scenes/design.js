@@ -909,6 +909,39 @@ export function play(built) {
     shotDir = [Math.cos(a), Math.sin(a)]
   }
 
+  // ---- a sleigh and two reindeer cross the sky every half a minute or so,
+  // galloping, right past the moon, with sparkles falling off behind
+  const SW = 0.56
+  const sleighArt = [0, 1].map((p) => srgb(new THREE.CanvasTexture(sleighDrawing(p))))
+  const sleigh = new THREE.Mesh(new THREE.PlaneGeometry(SW, SW * (160 / 512)), new THREE.MeshBasicMaterial({ map: sleighArt[0], transparent: true, depthWrite: false, toneMapped: false }))
+  const sleighLamp = glowSprite(0xffd27a, 0.07, 0.95)
+  sleigh.add(sleighLamp)
+  sleighLamp.position.set(-SW * 0.02, -0.005, 0.01)
+  sleigh.visible = false
+  group.add(sleigh)
+  const SLEIGH = { long: 12, every: 30 }
+  let sleighFrom = now - SLEIGH.long - SLEIGH.every + 7, lastSpark = 0
+  function flySleigh() {
+    const k = (now - sleighFrom) / SLEIGH.long
+    if (k > 1 + SLEIGH.every / SLEIGH.long) (sleighFrom = now), (lastSpark = 0)
+    sleigh.visible = k >= 0 && k <= 1
+    if (!sleigh.visible) return
+    const x = lerp(W / 2 + 0.45, -W / 2 - 0.45, k)
+    const bob = Math.sin(now * 3.2)
+    const y = MOON[1] - 0.03 + (0.03 * (MOON[0] - x)) / (W / 2) + 0.022 * bob
+    sleigh.position.set(x, y, -D + 0.24)
+    sleigh.rotation.z = -0.05 - 0.06 * Math.cos(now * 3.2)
+    sleigh.material.map = sleighArt[Math.floor(now / 0.13) % 2]
+    sleighLamp.material.opacity = 0.75 + 0.2 * Math.sin(now * 13)
+    if (now - lastSpark > 0.05) {
+      lastSpark = now
+      const back = new THREE.Vector3(SW * 0.42, -0.03, 0.02)
+      sleigh.localToWorld(back)
+      group.worldToLocal(back)
+      burst(back, 1, rand() < 0.7 ? 0xffe08a : 0xbfe0ff, 0.05, 1.1)
+    }
+  }
+
   // ---- steam off the mug on the bike stall's counter
   const workshop = huts.find((h) => h.s.interiorType === 'workshop')
   const steam = workshop && Array.from({ length: 5 }, (_, k) => {
@@ -1162,7 +1195,7 @@ export function play(built) {
       s.p.material.opacity = Math.sin(k * Math.PI) * 0.5
     }
   }
-  return { tick: (t) => (tick(t), smoke(t)), spots }
+  return { tick: (t) => (tick(t), smoke(t), flySleigh()), spots }
 }
 
 // ------------------------------------------------------------------- drawn here
@@ -1180,6 +1213,124 @@ function softDot() {
 }
 
 // a streak of light, bright at its head (on the right)
+// A sleigh and two reindeer, flying left, as a dark shape against the sky:
+// p = 0 has their legs stretched out, 1 tucked under (the two steps of a gallop).
+function sleighDrawing(p) {
+  const out = Object.assign(document.createElement('canvas'), { width: 512, height: 160 })
+  const c = Object.assign(document.createElement('canvas'), { width: 512, height: 160 })
+  const g = c.getContext('2d')
+  const ink = '#141a46'
+  g.fillStyle = g.strokeStyle = ink
+  g.lineCap = g.lineJoin = 'round'
+  const deer = (x, y, lag) => {
+    const q = (p + lag) % 2 ? 1 : 0
+    g.beginPath()
+    g.ellipse(x, y, 34, 13, -0.08, 0, Math.PI * 2)
+    g.fill()
+    // neck and head, looking ahead
+    g.beginPath()
+    g.moveTo(x - 24, y - 8)
+    g.lineTo(x - 40, y - 34)
+    g.lineTo(x - 30, y - 38)
+    g.lineTo(x - 14, y - 6)
+    g.fill()
+    g.beginPath()
+    g.ellipse(x - 44, y - 36, 12, 7, 0.25, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.ellipse(x - 30, y - 42, 5, 3, -0.6, 0, Math.PI * 2) // (an ear)
+    g.fill()
+    // antlers
+    g.lineWidth = 3
+    g.beginPath()
+    for (const [dx, sp] of [[-38, -1], [-32, 1]]) {
+      g.moveTo(x + dx, y - 42)
+      g.lineTo(x + dx + sp * 4, y - 62)
+      g.moveTo(x + dx + sp * 2, y - 52)
+      g.lineTo(x + dx + sp * 10, y - 58)
+      g.moveTo(x + dx + sp * 3, y - 58)
+      g.lineTo(x + dx - sp * 4, y - 66)
+    }
+    g.stroke()
+    // legs: out front and behind, or tucked under
+    g.lineWidth = 5
+    g.beginPath()
+    const legs = q ? [[-22, -12, 10], [-14, -4, 12], [20, 6, 12], [28, 14, 10]] : [[-24, -50, 14], [-18, -44, 18], [22, 48, 16], [28, 56, 12]]
+    for (const [x0, x1, dy] of legs) {
+      g.moveTo(x + x0, y + 6)
+      g.lineTo(x + x1, y + 6 + dy + (q ? 8 : 4))
+    }
+    g.stroke()
+    g.lineWidth = 4
+    g.beginPath()
+    g.moveTo(x + 32, y - 4)
+    g.lineTo(x + 40, y - 10) // tail
+    g.stroke()
+  }
+  deer(78, 70, 0)
+  deer(178, 76, 1)
+  // the reins, to the sleigh
+  g.lineWidth = 2
+  g.beginPath()
+  g.moveTo(52, 64)
+  g.quadraticCurveTo(170, 96, 292, 88)
+  g.moveTo(152, 70)
+  g.quadraticCurveTo(220, 92, 292, 92)
+  g.stroke()
+  // the sleigh: a curled runner, a high back, a sack, and the driver with a hat
+  g.lineWidth = 6
+  g.beginPath()
+  g.moveTo(468, 138)
+  g.lineTo(300, 138)
+  g.quadraticCurveTo(268, 138, 270, 116)
+  g.quadraticCurveTo(272, 102, 286, 108)
+  g.stroke()
+  g.lineWidth = 4
+  for (const sx of [330, 430]) {
+    g.beginPath()
+    g.moveTo(sx, 138)
+    g.lineTo(sx, 122)
+    g.stroke()
+  }
+  g.beginPath()
+  g.moveTo(292, 96)
+  g.quadraticCurveTo(300, 124, 330, 124)
+  g.lineTo(458, 124)
+  g.quadraticCurveTo(486, 110, 476, 56)
+  g.quadraticCurveTo(452, 66, 440, 92)
+  g.lineTo(312, 92)
+  g.closePath()
+  g.fill()
+  g.beginPath()
+  g.ellipse(404, 70, 30, 26, 0.2, 0, Math.PI * 2) // the sack
+  g.fill()
+  g.beginPath()
+  g.ellipse(346, 74, 19, 24, 0, 0, Math.PI * 2) // the driver
+  g.fill()
+  g.beginPath()
+  g.arc(342, 42, 12, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.moveTo(330, 38)
+  g.lineTo(356, 36)
+  g.lineTo(368, 22)
+  g.lineTo(374, 26)
+  g.fill()
+  g.lineWidth = 5
+  g.beginPath()
+  g.moveTo(334, 70)
+  g.lineTo(306, 86) // an arm, holding the reins
+  g.stroke()
+  // with a glow of moonlight round the edge, so it shows against the sky
+  const o = out.getContext('2d')
+  o.shadowColor = 'rgba(200, 212, 255, 0.95)'
+  o.shadowBlur = 9
+  o.drawImage(c, 0, 0)
+  o.shadowBlur = 3
+  o.drawImage(c, 0, 0)
+  return out
+}
+
 function streakArt() {
   const c = Object.assign(document.createElement('canvas'), { width: 256, height: 16 })
   const g = c.getContext('2d')

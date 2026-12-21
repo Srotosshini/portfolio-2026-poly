@@ -795,7 +795,7 @@ export function play(built) {
   group.add(sun, fill)
   const flying = []
   const placed = new THREE.Object3D()
-  let popped = -99
+  let popped = -99, nextPop = 0
   function pop() {
     touch()
     popped = now
@@ -1057,7 +1057,15 @@ export function play(built) {
     const sw = now - sweep
     material.uniforms.uBulbs.value.x = sw < 0 || sw > 1.6 ? 99 : sw < 0.25 ? -99 : lerp(-W / 2 - 0.1, W / 2 + 0.1, (sw - 0.25) / 1.2)
 
-    // popcorn: up, over, and down onto the carpet, where it stays a while
+    // popcorn: up, over, and down onto the carpet, where it stays a while.
+    // (and by itself, now and then, one kernel pops: a little hop, mostly back in)
+    if (now > nextPop) {
+      nextPop = now + 3.5 + rand() * 4
+      const a = rand() * 6.28, out = 0.05 + rand() * 0.14
+      if (flying.length >= KERNELS) flying.shift()
+      flying.push({ p: new THREE.Vector3(BUCKET[0] + Math.cos(a) * 0.03, 0.25, BUCKET[2] + Math.sin(a) * 0.03), v: new THREE.Vector3(Math.cos(a) * out, 0.9 + rand() * 0.35, Math.sin(a) * out * 0.7), spin: new THREE.Vector3(rand(), rand(), rand()).multiplyScalar(7), born: now, rest: false })
+      popped = now - 0.25
+    }
     const heap = parts.heap
     const jig = now - popped < 0.5 ? Math.sin((now - popped) * 40) * 0.08 * (1 - (now - popped) / 0.5) : 0
     heap.scale.set(1 + jig, 1 - jig, 1 + jig)
