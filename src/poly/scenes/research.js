@@ -11,7 +11,7 @@
 // QUIET PLEASE sign. (Everything typed comes from src/data/research.js; what is
 // still a placeholder is typed as grey lines.)
 import * as THREE from 'three'
-import { circle, lerp, mix, mulberry, shade } from '../kit.js'
+import { circle, curve, lerp, mix, mulberry, shade } from '../kit.js'
 import { around8, calm, floaters, plainLit, toy } from '../fun.js'
 import { niche, rim, tape } from '../box.js'
 import { cell } from '../layout.js'
@@ -62,6 +62,15 @@ export function build(m) {
   m.part('globe', [GLOBE.x, GLOBE.y, GLOBE.z], { rz: GLOBE.tilt }, () => globe(m))
   m.at([CLOCK.x, CASE.h + 0.04, CLOCK.z], { s: CLOCK.s }, () => mantelClock(m))
   sleepingCat(m)
+  // ivy along the picture rail and off the top of the bookcase, the works on
+  // brass cords, a ledge of little things behind the bench, and a cup of tea
+  garland(m)
+  cords(m)
+  ledge(m)
+  oldMap(m)
+  hourglass(m)
+  ivyPot(m)
+  tea(m)
   // the room's own light, from the front, and a warm one from the ceiling
   m.light({ at: [0, H - 0.04, -0.08], dir: [0, -0.5, -0.86], w: W - 0.4, h: 0.06, c: '#ffe6c4', power: 0.62, rays: 40 })
   m.light({ at: [0, H - 0.05, -0.65], dir: [0, -1, 0], w: 0.8, h: 0.5, c: '#ffd9a6', power: 0.35, rays: 30 })
@@ -687,6 +696,242 @@ function floorBooks(m) {
   })
 }
 
+// ---------------------------------------------------------------- decorations
+
+const IVY = ['#4f8f45', '#5f9f4e', '#73b25a', '#8cc46a'] // (lighter than the wall, so they show)
+const LEDGE = { x: -0.06, w: 0.92, y: 0.515, z: BACK + 0.045 }
+const GLASS = { x: 0.3, y: LEDGE.y + 0.012, z: BACK + 0.05, mid: 0.062 } // the hourglass, and how high its middle is
+const TEA = { x: 0.31, y: 0.26, z: -0.55 } // on the bench, at its right end
+
+// a line of points sagging between hooks
+function swags(hooks, sag, z) {
+  const line = []
+  for (let i = 0; i + 1 < hooks.length; i++)
+    for (let k = i ? 1 : 0; k <= 10; k++) {
+      const t = k / 10
+      line.push([lerp(hooks[i][0], hooks[i + 1][0], t), lerp(hooks[i][1], hooks[i + 1][1], t) - sag * 4 * t * (1 - t), z])
+    }
+  return line
+}
+// Ivy leaves along a vine, hanging down and facing out. `every` is how far
+// apart they are; `s` how big.
+function ivy(m, line, { every = 0.032, s = 1, sides = 1.1 } = {}) {
+  m.tube(line, 0.0038, { c: '#5a6b3a', sides: 4, n: line.length * 2 })
+  let long = 0, before = line[0], next = every / 2, k = 0
+  for (let i = 1; i <= 300; i++) {
+    const p = curve(line, i / 300)
+    long += Math.hypot(p[0] - before[0], p[1] - before[1], p[2] - before[2])
+    before = p
+    if (long < next) continue
+    next += every * (0.8 + m.rand() * 0.4)
+    const side = k++ % 2 ? 1 : -1
+    const size = s * (0.75 + m.rand() * 0.45)
+    m.at(p, { rz: side * (0.5 + m.rand() * sides) }, () =>
+      m.at([0, 0, 0.004], { rx: 1.05 + m.rand() * 0.45 }, () => leaf(m, 0.058 * size, 0.05 * size, { c: IVY[Math.floor(m.rand() * IVY.length)], bend: 0.5, fold: 0.22, n: 4 })),
+    )
+  }
+}
+
+// a swag of ivy along the picture rail, over the works, with a few strands hanging
+function garland(m) {
+  const z = BACK + 0.035
+  const hooks = [[-0.9, 1.495], [-0.3, 1.495], [0.3, 1.495], [0.88, 1.495]]
+  ivy(m, swags(hooks, 0.06, z), { every: 0.021, s: 1.15 })
+  ivy(m, swags(hooks, 0.045, z + 0.006), { every: 0.04, s: 0.95 })
+  for (const [x, y, long] of [[-0.6, 1.435, 0.16], [0.0, 1.435, 0.11], [0.6, 1.435, 0.17], [-0.3, 1.49, 0.08], [0.3, 1.49, 0.07]])
+    ivy(m, [[x, y, z + 0.002], [x + 0.012, y - long * 0.5, z + 0.006], [x - 0.006, y - long, z + 0.008]], { every: 0.024, s: 0.9, sides: 0.4 })
+  for (const [x, y] of hooks) m.ball(0.008, { at: [x, y + 0.004, BACK + 0.026], c: C.brass, gloss: 0.9, detail: 1 })
+}
+
+// the top works hang from the picture rail on two brass cords each
+function cords(m) {
+  kind('work').slice(0, 3).forEach((_, i) => {
+    const [x, y, w, h] = HANG[i]
+    const top = y + h / 2 - 0.012
+    for (const s of [-1, 1]) {
+      const from = [x + s * w * 0.26, 1.49, BACK + 0.012], to = [x + s * w * 0.36, top, BACK + 0.01]
+      m.tube([from, to], 0.0018, { c: '#c9a14a', sides: 4, n: 2 })
+      m.ball(0.0055, { at: from, c: C.brass, gloss: 0.9, detail: 0 })
+    }
+  })
+}
+
+// A ledge on top of the panelling, behind the bench: two little framed prints
+// leaning on the wall, a jug of dried flowers, a few books between brass
+// bookends, and (made apart) an hourglass.
+function ledge(m) {
+  const { x, w, y, z } = LEDGE
+  m.box(w, 0.012, 0.09, { at: [x, y, z], c: C.oakLight, r: 0.004, seg: 1, gloss: 0.4 })
+  m.box(w, 0.012, 0.008, { at: [x, y + 0.012, z + 0.041], c: C.oak, r: 0.002, seg: 1 })
+  // the prints
+  const print = (px, pw, ph, frame, draw, turn) =>
+    m.at([px, y + 0.012, z - 0.012], { rx: -0.16, ry: turn }, () => {
+      m.box(pw, ph, 0.012, { c: frame, r: 0.003, seg: 1, gloss: 0.5 })
+      m.card(pw - 0.018, ph - 0.018, 900, draw, { at: [0, ph / 2, 0.0065], c: '#f6efe0' })
+    })
+  print(-0.45, 0.125, 0.16, C.oakDark, (g, a, b) => {
+    // a pressed flower
+    g.fillStyle = '#f6efe0'
+    g.fillRect(0, 0, a, b)
+    g.strokeStyle = '#6f8f4f'
+    g.lineWidth = a * 0.025
+    g.beginPath(), g.moveTo(a * 0.5, b * 0.9), g.quadraticCurveTo(a * 0.42, b * 0.6, a * 0.52, b * 0.32), g.stroke()
+    g.fillStyle = '#7f9f5a'
+    for (const [lx, ly, r] of [[0.38, 0.66, -0.6], [0.6, 0.56, 0.6]]) g.save(), g.translate(a * lx, b * ly), g.rotate(r), g.beginPath(), g.ellipse(0, 0, a * 0.1, a * 0.04, 0, 0, Math.PI * 2), g.fill(), g.restore()
+    g.fillStyle = '#e88aa0'
+    for (let k = 0; k < 5; k++) {
+      const t = (k / 5) * Math.PI * 2
+      g.beginPath(), g.arc(a * 0.52 + Math.cos(t) * a * 0.09, b * 0.28 + Math.sin(t) * a * 0.09, a * 0.08, 0, Math.PI * 2), g.fill()
+    }
+    g.fillStyle = '#f2c14e'
+    g.beginPath(), g.arc(a * 0.52, b * 0.28, a * 0.05, 0, Math.PI * 2), g.fill()
+  }, 0.12)
+  print(-0.31, 0.1, 0.12, '#23232b', (g, a, b) => {
+    // circles and a line, after the Bauhaus
+    g.fillStyle = '#f3ead8'
+    g.fillRect(0, 0, a, b)
+    g.fillStyle = '#d4553f'
+    g.beginPath(), g.arc(a * 0.4, b * 0.38, a * 0.24, 0, Math.PI * 2), g.fill()
+    g.fillStyle = '#2f4d8f'
+    g.fillRect(a * 0.45, b * 0.5, a * 0.34, b * 0.3)
+    g.fillStyle = '#22263f'
+    g.fillRect(a * 0.15, b * 0.84, a * 0.7, b * 0.025)
+  }, -0.1)
+  // the jug
+  m.at([-0.15, y + 0.012, z], {}, () =>
+    m.lathe([[0, 0], [0.026, 0], [0.03, 0.016], [0.029, 0.045], [0.02, 0.062], [0.022, 0.072], [0.019, 0.075], [0.016, 0.07]], { c: (px, py) => (py > 0.03 && py < 0.038 ? '#3f6fb0' : '#eef2f7'), sides: 14, flat: true, gloss: 0.6 }),
+  )
+  m.part('posy', [-0.15, y + 0.08, z], { cast: false }, () => posy(m))
+  // the books, between bookends
+  const rand = mulberry(5)
+  const list = ['#8f2f3a', '#2e6b52', '#e2d2b0', '#2f4d8f', '#c98a3c'].map((c) => ({ c, w: 0.022 + rand() * 0.01, h: 0.74 + rand() * 0.24, lean: 0, band: rand() < 0.5 ? C.brass : '#f3e1c0' }))
+  m.at([0.02, y + 0.012, z - 0.03], {}, () => {
+    const long = books(m, list, { h: 0.13, d: 0.07 })
+    for (const bx of [-0.004, (long ?? 0.13) + 0.004]) {
+      m.box(0.004, 0.075, 0.055, { at: [bx, 0, 0.035], c: C.brass, gloss: 0.9, r: 0.001 })
+      m.box(0.03, 0.003, 0.055, { at: [bx + (bx > 0 ? -0.013 : 0.013), 0, 0.035], c: C.brass, gloss: 0.9, r: 0 })
+    }
+  })
+}
+
+// an old map in a dark frame, on the left wall, over the plant
+function oldMap(m) {
+  const [w, h] = [0.44, 0.33]
+  m.at([-W / 2 + 0.004, 1.12, -0.52], { ry: Math.PI / 2 }, () => {
+    m.frame(w, h, 0.028, 0.026, { c: C.oakDark, r: 0.005, seg: 1, gloss: 0.5, round: 0.004, round2: 0.002 })
+    m.card(w - 0.056, h - 0.056, 700, (g, a, b) => chart(g, a, b), { at: [0, 0, 0.014], c: '#e8d3a2' })
+  })
+}
+// parchment, a coast with islands, a dotted way across the sea, a compass rose
+function chart(g, a, b) {
+  const rand = mulberry(23)
+  g.fillStyle = '#ead7a8'
+  g.fillRect(0, 0, a, b)
+  const edge = g.createRadialGradient(a / 2, b / 2, b * 0.2, a / 2, b / 2, a * 0.62)
+  edge.addColorStop(0, 'rgba(255, 245, 215, 0)')
+  edge.addColorStop(1, 'rgba(140, 95, 40, 0.45)')
+  g.fillStyle = edge
+  g.fillRect(0, 0, a, b)
+  const land = (cx, cy, r, n) => {
+    g.beginPath()
+    for (let k = 0; k <= n; k++) {
+      const t = (k / n) * Math.PI * 2, rr = r * (0.7 + rand() * 0.5)
+      const [x, y] = [cx + Math.cos(t) * rr * 1.3, cy + Math.sin(t) * rr]
+      k ? g.lineTo(x, y) : g.moveTo(x, y)
+    }
+    g.closePath()
+    g.fillStyle = '#c9b27a'
+    g.fill()
+    g.strokeStyle = '#7a5a30'
+    g.lineWidth = b * 0.006
+    g.stroke()
+  }
+  land(a * 0.18, b * 0.35, b * 0.2, 22)
+  land(a * 0.78, b * 0.68, b * 0.17, 20)
+  land(a * 0.58, b * 0.2, b * 0.06, 10)
+  land(a * 0.4, b * 0.8, b * 0.05, 9)
+  // the way across, dotted, and an X at the end
+  g.strokeStyle = '#9a3a2c'
+  g.lineWidth = b * 0.008
+  g.setLineDash([b * 0.02, b * 0.018])
+  g.beginPath(), g.moveTo(a * 0.27, b * 0.45), g.bezierCurveTo(a * 0.42, b * 0.62, a * 0.52, b * 0.4, a * 0.7, b * 0.6), g.stroke()
+  g.setLineDash([])
+  const [ex, ey, e] = [a * 0.72, b * 0.62, b * 0.025]
+  g.beginPath(), g.moveTo(ex - e, ey - e), g.lineTo(ex + e, ey + e), g.moveTo(ex + e, ey - e), g.lineTo(ex - e, ey + e), g.stroke()
+  // a compass rose
+  const [cx, cy, r] = [a * 0.85, b * 0.22, b * 0.12]
+  g.fillStyle = '#7a5a30'
+  for (let k = 0; k < 8; k++) {
+    const t = (k / 8) * Math.PI * 2, long = k % 2 ? r * 0.55 : r
+    g.beginPath(), g.moveTo(cx, cy), g.lineTo(cx + Math.cos(t - 0.18) * long * 0.3, cy + Math.sin(t - 0.18) * long * 0.3), g.lineTo(cx + Math.cos(t) * long, cy + Math.sin(t) * long), g.closePath(), g.fill()
+  }
+  g.strokeStyle = '#7a5a30'
+  g.lineWidth = b * 0.005
+  g.beginPath(), g.arc(cx, cy, r * 0.7, 0, Math.PI * 2), g.stroke()
+  // a few lines of latitude, faint
+  g.strokeStyle = 'rgba(122, 90, 48, 0.25)'
+  for (let k = 1; k < 4; k++) g.beginPath(), g.moveTo(0, (b * k) / 4), g.lineTo(a, (b * k) / 4), g.stroke()
+}
+
+// dried flowers: lavender, a few little roses and some bunny-tail grass
+function posy(m) {
+  const stems = [[-0.02, 0.15, '#8a73c9', 'lav'], [0.012, 0.17, '#8a73c9', 'lav'], [0.03, 0.13, '#e8a0a8', 'rose'], [-0.035, 0.12, '#f3e6c8', 'tail'], [0.0, 0.12, '#e8a0a8', 'rose'], [0.04, 0.16, '#f3e6c8', 'tail'], [-0.008, 0.185, '#8a73c9', 'lav']]
+  for (const [lean, h, c, type] of stems) {
+    const tip = [lean * 2.2, h - 0.07, lean * 0.6]
+    m.tube([[0, -0.02, 0], [lean * 0.8, h * 0.4 - 0.04, 0], tip], 0.0018, { c: '#7f8f5a', sides: 3, n: 5 })
+    if (type === 'lav') for (let k = 0; k < 6; k++) m.ball([0.006, 0.009, 0.006], { at: [tip[0] - lean * 0.08 * k, tip[1] - k * 0.009, tip[2]], c: shade(c, 0.9 + (k % 2) * 0.15), detail: 0 })
+    if (type === 'rose') m.ball(0.011, { at: tip, c, detail: 1, flat: true })
+    if (type === 'tail') m.ball([0.009, 0.014, 0.009], { at: [tip[0], tip[1] + 0.006, tip[2]], c, detail: 1 })
+  }
+}
+
+// An hourglass in an oak frame. Its middle is its pivot, so it can turn over;
+// the sand in each half is a part of its own, to run.
+function hourglass(m) {
+  const { x, y, z, mid } = GLASS
+  const at = [x, y + mid, z]
+  m.part('hourglass', at, {}, () => {
+    for (const py of [-mid, mid - 0.008]) m.cyl(0.033, 0.033, 0.008, { at: [0, py, 0], c: C.oakDark, sides: 12, r: 0.002, seg: 1, gloss: 0.4 })
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.5
+      m.cyl(0.0035, 0.0035, mid * 2 - 0.016, { at: [Math.cos(a) * 0.027, -mid + 0.008, Math.sin(a) * 0.027], c: C.oak, sides: 5, r: 0 })
+    }
+  })
+  m.part('hourglass-glass', at, { ghost: 0.14, cast: false }, () =>
+    m.lathe([[0.002, -0.054], [0.02, -0.05], [0.024, -0.034], [0.017, -0.014], [0.0035, 0], [0.017, 0.014], [0.024, 0.034], [0.02, 0.05], [0.002, 0.054]], { c: '#e6f0ff', sides: 14 }),
+  )
+  const sand = '#e2b66a'
+  m.part('sand-top', at, { cast: false }, () => m.lathe([[0.003, 0], [0.012, 0.01], [0.019, 0.022], [0.021, 0.03], [0, 0.031]], { c: sand, sides: 12, flat: true }))
+  m.part('sand-bottom', [x, y + 0.008, z], { cast: false }, () => m.lathe([[0, 0], [0.021, 0], [0.019, 0.01], [0.01, 0.02], [0, 0.025]], { c: sand, sides: 12, flat: true }))
+  m.part('sand-stream', at, { cast: false }, () => m.cyl(0.0012, 0.0012, mid - 0.01, { at: [0, -(mid - 0.01), 0], c: sand, sides: 4, r: 0 }))
+}
+
+// a little pot of ivy on top of the bookcase, trailing down its front corner
+function ivyPot(m) {
+  const [cx, , cz] = CASE_AT
+  const [x, y, z] = [cx + 0.18, CASE.h + 0.04, cz + 0.02]
+  m.at([x, y, z], {}, () => pot(m, 0.05, 0.07, { c: '#c9694a', rim: '#b85a3c' }))
+  const front = cz + CASE.d / 2 + 0.03, edge = cx + CASE.w / 2 + 0.012
+  ivy(m, [[x + 0.02, y + 0.07, z + 0.03], [x + 0.08, y + 0.06, front - 0.02], [edge, y + 0.01, front], [edge + 0.004, y - 0.12, front + 0.004], [edge - 0.004, y - 0.27, front + 0.006]], { every: 0.03 })
+  ivy(m, [[x - 0.03, y + 0.07, z + 0.03], [x - 0.08, y + 0.05, front - 0.01], [x - 0.12, y + 0.0, front + 0.002], [x - 0.13, y - 0.07, front + 0.006]], { every: 0.03, s: 0.9 })
+  for (let k = 0; k < 5; k++) m.at([x + (k - 2) * 0.016, y + 0.09 + (k % 2) * 0.012, z], { ry: k * 1.3, rx: -0.5 }, () => leaf(m, 0.05, 0.044, { c: IVY[k % IVY.length], bend: 0.6, n: 4 }))
+}
+
+// a cup of tea on a saucer (the cup lifts off it), and the book that was being read, face down
+function tea(m) {
+  const { x, y, z } = TEA
+  m.cyl(0.042, 0.036, 0.006, { at: [x, y, z], c: '#f4f6fb', sides: 16, r: 0.002, seg: 1, gloss: 0.6 })
+  m.part('tea', [x, y, z], {}, () => {
+    m.lathe([[0, 0.006], [0.018, 0.006], [0.026, 0.016], [0.03, 0.04], [0.031, 0.046], [0.028, 0.046], [0.026, 0.018], [0, 0.012]], { c: (px, py) => (py > 0.03 && py < 0.036 ? '#3f6fb0' : '#f4f6fb'), sides: 16, flat: true, gloss: 0.6 })
+    m.cyl(0.027, 0.027, 0.002, { at: [0, 0.038, 0], c: '#9a5a2c', sides: 16, r: 0, gloss: 0.8 })
+    m.tube([[0.029, 0.036, 0], [0.044, 0.034, 0], [0.046, 0.022, 0], [0.03, 0.016, 0]], 0.0035, { c: '#f4f6fb', sides: 5, n: 8 })
+  })
+  m.at([x - 0.17, y, z - 0.01], { ry: 0.45 }, () => {
+    for (const sd of [-1, 1]) m.at([0, 0.003, 0], { rz: sd * 0.32 }, () => m.box(0.075, 0.006, 0.11, { at: [sd * 0.038, 0, 0], c: '#2e6b52', r: 0.002, seg: 1 }))
+    m.box(0.13, 0.012, 0.104, { at: [0, 0.006, 0], c: '#f8f0dc', r: 0.003, seg: 1 })
+  })
+}
+
 // ======================================================================= play
 //   a drawer      slides out, its index cards stand up, and the eye comes in to
 //                 it; a card lifts out and its page comes up beside it
@@ -988,6 +1233,66 @@ export function play(built) {
     { label: 'Killua, asleep on the bench: say hi', corners: around8([KILLUA.x - 0.03, KILLUA.y + 0.07, KILLUA.z + 0.02], [0.32, 0.17, 0.25]), visible: free, press: wake, sound: 'mew' },
   )
 
+  // ---- the hourglass runs (and turns itself over a while after it runs out,
+  // or when pressed); steam comes off the tea; the dried flowers stir
+  const glass = parts.hourglass, sandTop = parts['sand-top'], sandBottom = parts['sand-bottom'], stream = parts['sand-stream']
+  for (const p of [parts['hourglass-glass'], sandTop, sandBottom, stream]) glass.attach(p)
+  const glassAt = glass.position.clone()
+  const sand = { t: 0.35, flipAt: -9, emptyAt: null, long: 40 }
+  const flip = () => {
+    if (now - sand.flipAt < 0.9) return
+    sand.flipAt = now
+    puffs.send('star', [GLASS.x, GLASS.y + GLASS.mid * 2 + 0.02, GLASS.z + 0.02], 3, { size: 0.03, up: 0.25, wide: 0.1 })
+  }
+  const cup = parts.tea, cupAt = cup.position.clone(), cupQ = cup.quaternion.clone()
+  let sipAt = -9
+  const steamMap = new THREE.CanvasTexture(softDot())
+  steamMap.colorSpace = THREE.SRGBColorSpace
+  const steam = Array.from({ length: 4 }, (_, i) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamMap, transparent: true, depthWrite: false, opacity: 0, toneMapped: false, color: '#ffffff' }))
+    group.add(sp)
+    return { sp, off: i / 4 }
+  })
+  const posy = parts.posy, posyQ = posy.quaternion.clone()
+  const sway = new THREE.Euler(), swayQ = new THREE.Quaternion()
+  function moveDecor(time, dt) {
+    // the sand: down from the top half into the bottom
+    const u = (now - sand.flipAt) / 0.8
+    if (u < 1) {
+      const k = u < 0 ? 0 : u * u * (3 - 2 * u)
+      glass.rotation.z = Math.PI * k
+      glass.position.y = glassAt.y + Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.05
+    } else if (glass.rotation.z) {
+      glass.rotation.z = 0
+      glass.position.y = glassAt.y
+      sand.t = 1 - sand.t
+      sand.emptyAt = null
+    } else if (!still) sand.t = Math.min(1, sand.t + dt / sand.long)
+    if (sand.t >= 1 && sand.emptyAt === null) sand.emptyAt = now
+    if (sand.emptyAt !== null && now - sand.emptyAt > 6 && u > 1) flip()
+    sandTop.scale.setScalar(Math.max(0.001, (1 - sand.t) ** (1 / 3)))
+    sandBottom.scale.setScalar(Math.max(0.001, sand.t ** (1 / 3)))
+    stream.visible = sand.t < 0.999 && u > 1
+    // the tea: a sip, now and then a wisp of steam
+    const v = now - sipAt
+    const lift = v < 1.6 ? Math.sin(Math.PI * Math.min(1, v / 1.6)) : 0
+    cup.position.set(cupAt.x - lift * 0.02, cupAt.y + lift * 0.09, cupAt.z + lift * 0.05)
+    cup.quaternion.copy(cupQ).multiply(swayQ.setFromEuler(sway.set(lift * 0.5, 0, lift * 0.25)))
+    for (const w of steam) {
+      const a = (time * 0.32 + w.off) % 1
+      const rise = still ? 0 : a
+      w.sp.position.set(cup.position.x + Math.sin(time * 1.7 + w.off * 9) * 0.012 * rise, cup.position.y + 0.05 + rise * 0.16, cup.position.z + 0.004)
+      w.sp.scale.setScalar(0.04 + rise * 0.09)
+      w.sp.material.opacity = still ? 0 : Math.sin(Math.PI * a) * 0.5 * (1 - lift * 0.7)
+    }
+    // the flowers stir a little
+    posy.quaternion.copy(posyQ).multiply(swayQ.setFromEuler(sway.set(Math.sin(time * 0.8) * 0.03, 0, Math.sin(time * 1.1 + 1) * 0.04 * (still ? 0 : 1))))
+  }
+  spots.push(
+    { label: 'the hourglass: turn it over', corners: around8([GLASS.x, GLASS.y + GLASS.mid, GLASS.z], [0.1, 0.15, 0.1]), visible: free, press: flip, sound: 'tap' },
+    { label: 'a cup of tea: take a sip', corners: around8([TEA.x, TEA.y + 0.03, TEA.z], [0.11, 0.08, 0.1]), visible: free, press: () => (sipAt = now), sound: 'tap' },
+  )
+
   // ---- a moth that loves the lamp: it loops round the shade, bumps into it
   // now and then, and goes off to sit on the wall while the lamp is out
   const moth = new THREE.Group()
@@ -1039,6 +1344,7 @@ export function play(built) {
       then = now = time
       moveMoth(time, dt)
       moveNew(dt)
+      moveDecor(time, dt)
       if (!still) sign.lean(Math.sin(time * 0.7) * 0.01)
       for (const t of toys) t.tick(dt)
       for (const wk of works) {
