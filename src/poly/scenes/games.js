@@ -861,6 +861,18 @@ function clawMove(parts, clock) {
         me.position.set(toy.at.x, lerp(falling.y, toy.at.y, k * k) + Math.max(0, Math.sin((t - BACK[1] - 0.5) * 12)) * 0.02 * smooth(0.8, 0.5, t - BACK[1]), toy.at.z)
         me.quaternion.copy(toy.q)
       }
+      // the others want to be picked: now and then each one wriggles, with a
+      // little hop, and they all perk up while the claw comes down
+      const keen = t > DROP[0] - 0.3 && t < GRAB[1] ? 1 : 0
+      list.forEach((o, i) => {
+        if (o === toy) return
+        const p = (time + i * 2.9) % (5.5 + (i % 3) * 1.5)
+        const k = keen ? (t * 1.6 + i * 0.13) % 1 : Math.min(1, p / 0.8)
+        const w = k < 1 ? Math.sin(k * Math.PI * 4) * (keen ? 0.09 : 0.14) * (1 - k) : 0
+        o.mesh.position.copy(o.at)
+        o.mesh.position.y += k < 1 ? Math.sin(k * Math.PI) * (keen ? 0.012 : 0.02) : 0
+        o.mesh.quaternion.setFromAxisAngle(Y, w).multiply(o.q)
+      })
     },
   }
 }

@@ -694,10 +694,56 @@ export function play(built) {
     { label: 'a pile of books: hop', corners: box(stackAt, [0.28, 0.22, 0.22], 0.1), visible: free, press: () => (stack.hop(1.3), stack.spin(1, 0.7)) },
   ]
 
+  // ---- a moth that loves the lamp: it loops round the shade, bumps into it
+  // now and then, and goes off to sit on the wall while the lamp is out
+  const moth = new THREE.Group()
+  {
+    const wingGeo = new THREE.CircleGeometry(0.016, 7, 0, Math.PI)
+    const wingMat = new THREE.MeshBasicMaterial({ color: '#efe2c4', side: THREE.DoubleSide, toneMapped: false })
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.0035, 0.014, 2, 5), new THREE.MeshBasicMaterial({ color: '#6b5a44' }))
+    body.rotation.x = Math.PI / 2
+    moth.add(body)
+    moth.wings = [-1, 1].map((sd) => {
+      const pivot = new THREE.Group()
+      const w = new THREE.Mesh(wingGeo, wingMat)
+      w.rotation.set(-Math.PI / 2, 0, sd > 0 ? -Math.PI / 2 : Math.PI / 2)
+      pivot.add(w)
+      moth.add(pivot)
+      return { pivot, sd }
+    })
+    moth.scale.setScalar(2)
+    group.add(moth)
+  }
+  const shade = lampAt.clone().add(new THREE.Vector3(0.03, 0.2, 0.02))
+  const perch = new THREE.Vector3(lampAt.x - 0.16, lampAt.y + 0.36, BACK + 0.012)
+  const mothAt = perch.clone(), mothWas = new THREE.Vector3()
+  let mothOff = 1
+  function moveMoth(time, dt) {
+    if (still) return void (moth.visible = false)
+    mothOff += ((off ? 1 : 0) - mothOff) * (1 - Math.exp(-dt * 1.4))
+    // a loop round the shade, wobbly, with a dart in to bump it every few seconds
+    const a = time * 2.1
+    const bump = Math.max(0, Math.sin(time * 0.9)) ** 8
+    const r = 0.15 * (1 - 0.65 * bump) + 0.02 * Math.sin(time * 7.3)
+    const around = new THREE.Vector3(shade.x + Math.cos(a) * r, shade.y + 0.04 * Math.sin(time * 3.1) + 0.03 * Math.sin(a * 0.5), shade.z + Math.sin(a) * r * 0.8 + 0.06)
+    mothWas.copy(mothAt)
+    mothAt.lerpVectors(around, perch, mothOff)
+    moth.position.copy(mothAt)
+    // facing the way it is going; on the wall it sits flat, wings open
+    const resting = mothOff > 0.97
+    if (!resting && dt > 0) {
+      const v = mothAt.clone().sub(mothWas)
+      if (v.lengthSq() > 1e-10) moth.rotation.set(0, Math.atan2(v.x, v.z), 0)
+    } else if (resting) moth.rotation.set(-Math.PI / 2, 0, 0.4)
+    const flap = resting ? 0.15 + 0.1 * Math.max(0, Math.sin(time * 1.3)) ** 6 : 0.25 + 0.9 * (0.5 + 0.5 * Math.sin(time * 38))
+    for (const { pivot, sd } of moth.wings) pivot.rotation.z = sd * flap
+  }
+
   return {
     tick(time) {
       const dt = then ? Math.min(0.1, Math.max(0, time - then)) : 0
       then = now = time
+      moveMoth(time, dt)
       if (!still) sign.lean(Math.sin(time * 0.7) * 0.01)
       for (const t of toys) t.tick(dt)
       for (const wk of works) {

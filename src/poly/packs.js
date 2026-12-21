@@ -254,10 +254,13 @@ export function packs(built, cases, idle) {
     stage.set(0, STAGE.y, STAGE.z)
     c.pack.position.copy(c.home).lerp(stage, k)
     c.pack.position.y += it.hop * (1 - k) + 0.16 * Math.sin(k * Math.PI)
+    // (on display, it floats a little and turns to and fro, as if on a slow stand)
+    const show = 1 - k
+    c.pack.position.y += show * 0.014 * Math.sin(now * 1.1 + i * 1.3)
     // it rattles before it goes (and one with nothing in it yet does only that)
     const rattle = c.out === 1 && (c.cards.length ? c.rip < 0.2 : c.shakes < 0.9) ? Math.sin(now * 46) * 0.05 : 0
     const thump = c.rip > 0 ? Math.sin(clamp(c.rip, 0, 1) * Math.PI) : 0
-    c.pack.rotation.set(0.1 * k, it.spin * (1 - k) + Math.PI * 2 * k * (c.out < 1 ? 1 : 0) + tilt.x * 0.16 * k, rattle)
+    c.pack.rotation.set(0.1 * k, it.spin * (1 - k) + Math.PI * 2 * k * (c.out < 1 ? 1 : 0) + tilt.x * 0.16 * k + show * 0.16 * Math.sin(now * 0.45 + i * 1.9), rattle)
     c.pack.scale.set(s * it.sx * (1 + 0.05 * thump), s * it.sy * (1 - 0.05 * thump), s)
 
     // its top comes off along the line, left to right, and drops away
