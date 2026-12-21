@@ -9,6 +9,7 @@ import { makeDock } from './dock.js'
 import { icons } from './icons.js'
 import { FLOOR, VIEW, SUN } from './scenes/delivery.js'
 import { site, boxes } from '../data/projects.js'
+import { sfx, isMuted, setMuted, soundOf, play } from './sound.js'
 
 const q = new URLSearchParams(location.search)
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
@@ -53,7 +54,8 @@ async function show(name, at = [0, 0, 0], size = 1, turn = 0, parent = scene) {
   built.look = looker(built.group) // so it can have the camera come in close
   built.camera = camera // (so a cat can look at where you point)
   built.night = shared.uNight // how far into the evening it is, 0 to 1
-  built.evening = () => setEvening(!evening)
+  built.evening = () => (setEvening(!evening), sfx.chime(evening))
+  built.sfx = sfx // (so a box can make its own sounds)
   made[name] = built
   const moves = module.play?.(built)
   if (typeof moves === 'function') players.push((built.tick = moves))
@@ -111,6 +113,7 @@ function press(group, spot, name) {
   b.addEventListener('blur', on(false))
   b.addEventListener('click', () => {
     if (swallow) return void (swallow = false)
+    if (name !== 'door') play(spot.sound ?? soundOf(spot.label))
     spot.press?.()
   })
   if (spot.drag) {
@@ -225,6 +228,7 @@ function openBox(id, { push = true } = {}) {
   close.item?.back?.()
   close.item = null
   close.box = c
+  sfx.whoosh(1)
   hovered = null
   document.body.dataset.open = id
   // (from one box straight to another is not a step further: the way back is still the shelf)
@@ -236,6 +240,7 @@ function openBox(id, { push = true } = {}) {
 function closeBox({ pop = false } = {}) {
   if (!close.box) return
   const id = close.box.id
+  sfx.whoosh(-1)
   card.close()
   close.item?.back?.()
   close.item = null
@@ -269,6 +274,26 @@ function onScreen(corners, group) {
   return [x0, y0, x1, y1]
 }
 const dock = makeDock(openBox)
+// (with a box open, the rest of the shelf dims a little round it, like a spotlight on it)
+const spotlight = Object.assign(document.createElement('div'), { id: 'spotlight' })
+spotlight.setAttribute('aria-hidden', 'true')
+canvas.after(spotlight)
+let lit = -1
+function aimSpotlight() {
+  const k = close.box ? close.inBox : 0
+  if (k < 0.01) {
+    if (lit !== 0) (spotlight.style.opacity = '0'), (lit = 0)
+    return
+  }
+  const [x0, y0, x1, y1] = onScreen(front(close.box), scene)
+  const st = spotlight.style
+  st.opacity = (k * (evening ? 1 : 0.85)).toFixed(3)
+  st.setProperty('--x', ((x0 + x1) / 2).toFixed(0) + 'px')
+  st.setProperty('--y', ((y0 + y1) / 2).toFixed(0) + 'px')
+  st.setProperty('--w', ((x1 - x0) * 0.86).toFixed(0) + 'px')
+  st.setProperty('--h', ((y1 - y0) * 0.92).toFixed(0) + 'px')
+  lit = 1
+}
 const front = (c) => [-1, 1].flatMap((sx) => [0, 1].flatMap((sy) => [0, 0.12].map((z) => v3([c.x + (sx * c.out.w) / 2, c.y + sy * c.out.h, z]))))
 // a press round the open box: back out to the shelf
 // (the canvas lets presses through, so they land on the page itself)
@@ -293,11 +318,22 @@ function doors(world) {
   }
 }
 const pulled = {}, rock = {} // (and they rock a little as they come)
+// (left alone on the shelf for a while, a box comes out by itself now and then, as if to say: me!)
+let busy = performance.now() / 1000, invite = { id: null, until: 0, next: 0 }
+const waving = {} // (and when they all wave, by the cheat code: till when each is out)
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => (busy = performance.now() / 1000), { passive: true })
+function invitation(now) {
+  if (still || !ready || unpacking || close.box || hovered || now - busy < 6 || now < invite.next) return
+  const ids = cells.filter((c) => made[c.id] && c.id !== invite.id).map((c) => c.id)
+  invite = { id: ids[Math.floor(Math.random() * ids.length)], until: now + 0.85, next: now + 3.4 + Math.random() * 1.6 }
+}
 function slideBoxes(dt) {
+  const now = performance.now() / 1000
+  invitation(now)
   for (const c of cells) {
     const g = made[c.id]?.group
     if (!g) continue
-    const want = hovered === c.id && !close.box ? 1 : 0
+    const want = (hovered === c.id || (invite.id === c.id && now < invite.until) || now < (waving[c.id] ?? 0)) && !close.box ? 1 : 0
     pulled[c.id] = (pulled[c.id] ?? 0) + (want - (pulled[c.id] ?? 0)) * (1 - Math.exp(-dt * 12))
     g.position.z = 0.16 * pulled[c.id]
     g.position.y = place(c)[1] + 0.03 * pulled[c.id]
@@ -359,8 +395,18 @@ for (const h of document.querySelectorAll('.masthead h1')) {
     return i ? [' ', w] : [w]
   }))
 }
-sky.addEventListener('click', () => setEvening(!evening))
+sky.addEventListener('click', () => (setEvening(!evening), sfx.chime(evening)))
 if (!room) document.body.append(sky)
+// ---- sound on or off, in the corner (it stays off once turned off)
+const hush = Object.assign(document.createElement('button'), { id: 'hush', type: 'button', className: 'round' })
+function showHush() {
+  hush.innerHTML = isMuted() ? icons.quiet : icons.sound
+  hush.setAttribute('aria-label', isMuted() ? 'turn the sound on' : 'turn the sound off')
+  hush.setAttribute('aria-pressed', String(!isMuted()))
+}
+showHush()
+hush.addEventListener('click', () => (setMuted(!isMuted()), showHush()))
+document.body.append(hush)
 function nightfall(dt) {
   const n = shared.uNight, to = evening ? 1 : 0
   // (above the wall, on a tall screen, there is only the background)
@@ -373,12 +419,49 @@ function nightfall(dt) {
 addEventListener('pointerdown', (e) => {
   if (still || unpacking || e.button || !(e.target === canvas || e.target === document.body || e.target === document.documentElement || e.target.classList?.contains('spot'))) return
   const n = e.target.classList?.contains('spot') ? 5 : 8
+  sparks(e.clientX, e.clientY, n)
+})
+function sparks(x, y, n, far = 1) {
   for (let i = 0; i < n; i++) {
     const s = Object.assign(document.createElement('i'), { className: 'spark' })
     const a = ((i + Math.random() * 0.6) / n) * Math.PI * 2, r = 26 + Math.random() * 30
-    s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px;--turn:${(Math.random() * 300 - 150).toFixed(0)}deg;--c:${['#ffd766', '#ff9cc2', '#aab4ff', '#7fd6c8', '#fffdf8'][i % 5]}`
+    s.style.cssText = `left:${x}px;top:${y}px;--x:${(Math.cos(a) * r * far).toFixed(0)}px;--y:${(Math.sin(a) * r * far).toFixed(0)}px;--turn:${(Math.random() * 300 - 150).toFixed(0)}deg;--c:${['#ffd766', '#ff9cc2', '#aab4ff', '#7fd6c8', '#fffdf8'][i % 5]}`
     s.addEventListener('animationend', () => s.remove())
     document.body.append(s)
+  }
+}
+
+// ---- two secrets, typed anywhere on the shelf: "meow" wakes the cats, and the
+// old cheat code (up up down down left right left right b a) has every box wave
+const typed = []
+const CHEAT = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea, [contenteditable]')) return
+  typed.push(e.key.length === 1 ? e.key.toLowerCase() : e.key)
+  if (typed.length > 10) typed.shift()
+  if (room || unpacking || close.box) return
+  if (typed.slice(-4).join('') === 'meow') {
+    typed.length = 0
+    for (const p of pressable) {
+      if (p.name !== 'shelf' || !/^(Tigger|Pieni)/.test(p.spot.label)) continue
+      setTimeout(() => {
+        p.spot.press?.()
+        sfx.mew()
+        const r = p.b.getBoundingClientRect()
+        sparks(r.left + r.width / 2, r.top + r.height / 3, 10, 1.6)
+      }, /Pieni/.test(p.spot.label) ? 380 : 0)
+    }
+  } else if (CHEAT.every((k, i) => typed[i] === k)) {
+    typed.length = 0
+    sfx.win()
+    const order = [...cells].filter((c) => made[c.id]).sort((a, b) => a.x - b.x)
+    order.forEach((c, i) => setTimeout(() => {
+      waving[c.id] = performance.now() / 1000 + 0.7
+      invite.next = performance.now() / 1000 + 5
+      const [x0, y0, x1] = onScreen(front(c), scene)
+      sparks((x0 + x1) / 2, y0, 12, 1.8)
+      sfx.bell(i + 2, { gain: 0.06 })
+    }, 200 + i * 170))
   }
 })
 
@@ -392,6 +475,26 @@ addEventListener('pointermove', (e) => {
 })
 // (with no pointer about, on a phone, the view drifts from side to side by itself)
 const noMouse = matchMedia('(hover: none)').matches && !still && !q.has('mx')
+// (and on a phone that can tell how it is held, tilting it looks into the shelf from the side)
+if (noMouse) {
+  let rest = null
+  const tilt = (e) => {
+    if (e.beta == null || e.gamma == null) return
+    const turned = Math.abs(screen.orientation?.angle ?? 0) === 90
+    const [across, up] = turned ? [e.beta * Math.sign(screen.orientation.angle), -e.gamma * Math.sign(screen.orientation.angle)] : [e.gamma, e.beta]
+    rest ??= { across, up }
+    // (it settles back to however it is being held, slowly)
+    rest.across += (across - rest.across) * 0.008
+    rest.up += (up - rest.up) * 0.008
+    tx = Math.max(-1, Math.min(1, (across - rest.across) / 16))
+    ty = Math.max(-1, Math.min(1, (up - rest.up) / 16))
+    pointed = performance.now() / 1000
+  }
+  const listen = () => addEventListener('deviceorientation', tilt)
+  const ask = globalThis.DeviceOrientationEvent?.requestPermission
+  if (typeof ask === 'function') addEventListener('pointerup', () => ask.call(DeviceOrientationEvent).then((r) => r === 'granted' && listen()).catch(() => {}), { once: true })
+  else listen()
+}
 function drift(t) {
   if (!noMouse || t - pointed < 2.5) return
   tx += (Math.sin(t * 0.42) * 0.7 - tx) * 0.02
@@ -486,6 +589,7 @@ function frame(now) {
   if (room) around()
   else throughWindow()
   renderer.render(scene, camera)
+  if (!room) aimSpotlight()
   placeButtons()
   placeTag()
   frames++
@@ -637,6 +741,7 @@ async function unpack(list, world) {
     const on = made[i].built.on
     const at = list[i][1]
     ;[0.55, 0.08, 0.85, 0.3, 1].forEach((k, step) => setTimeout(() => (on.y = lamps[i] * k), 120 + n * 190 + step * 65))
+    setTimeout(() => sfx.bell(n + 1, { gain: 0.03, dur: 1 }), 120 + n * 190)
     if (!at) return
     // (and a soft glow blooms out of it as they do)
     const c = cells.find((c) => c.id === list[i][0])

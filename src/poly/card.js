@@ -9,6 +9,7 @@ import { words as market } from '../data/design.js'
 import { words as cards } from '../data/sketches.js'
 import { trips } from './trips.js'
 import { icons } from './icons.js'
+import { sfx } from './sound.js'
 export { loop } from './loops.js'
 
 export const base = import.meta.env.BASE_URL
@@ -25,7 +26,7 @@ let opener = null, timer = 0
 let wants = {}
 
 function show(html, o = {}) {
-  if (card.hidden) opener = document.activeElement
+  if (card.hidden) (opener = document.activeElement), sfx.paper(1)
   wants = o
   clearTimeout(timer)
   delete document.body.dataset.paused

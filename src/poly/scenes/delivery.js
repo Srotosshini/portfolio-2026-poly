@@ -16,6 +16,7 @@ import { ginger, head, PIENI } from '../cats.js'
 import { day } from '../lit.js'
 import { site } from '../../data/projects.js'
 import { places } from '../../data/places.js'
+import { sfx } from '../sound.js'
 
 export const seed = 21
 export const atlas = 2048
@@ -765,6 +766,7 @@ export function play(built) {
     state.phase = 'opening'
     peekGoal = 0
     // it builds up: the box shakes harder and harder, and light leaks out of its seams
+    sfx.rumble(1.05)
     await tween(0.85, (k) => {
       tremble = k * k
       leak = smooth(0, 1, k)
@@ -772,8 +774,10 @@ export function play(built) {
     })
     // the last of the tape zips off and flies
     const from = peel
+    sfx.rip()
     await tween(0.22, (k) => (peel = lerp(from, TAPE_L + 0.01, k * k)))
     rip = { p: new THREE.Vector3(), v: new THREE.Vector3(1.6, 3.6, 0.6), r: 0, born: now }
+    sfx.burst()
     tremble = 0
     // the flaps burst open, it hops, and the light and everything spill out
     body.sv -= 7
@@ -863,6 +867,7 @@ export function play(built) {
         body.rv[0] += 0.6
         for (const f of flaps) f.v += 6 + rand() * 4
         state.phase = 'waiting'
+        sfx.thud()
         setTimeout(() => landed?.(), 250)
         const at = new THREE.Vector3(...inGroup(box, [0, 0.05, 0]))
         for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1.2], [0, -1.2]]) puff(at.clone().add(new THREE.Vector3(x * w * 0.5, 0, z * d * 0.5)), 3, 0xcfb69a, 0.7, 0.55)
