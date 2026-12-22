@@ -10,6 +10,7 @@ import { fit, letter } from '../type.js'
 import { CARD, PICTURE, cardsOf, chaseOf, pack, slab } from '../cards.js'
 import { packs } from '../packs.js'
 import { around8, calm, floaters, toy } from '../fun.js'
+import { EYES, head as catHead } from '../cats.js'
 import { boxes } from '../../data/projects.js'
 import { sets as SETS } from '../../data/sets.js'
 import { sketches, words } from '../../data/sketches.js'
@@ -265,26 +266,34 @@ function binder(m) {
 }
 
 // --------------------------------------------------------------------------- Cyan
-// Calico: a black head with a white muzzle that sweeps up one cheek and a thin
-// white stripe up beside the nose, white underneath, orange and black patches
-// on top, a ringed tail, and a hot pink collar. Lying down, facing +z, about
-// 0.5 long. The head, its eyelids, the tail and the front paw nearest the card
-// are parts of their own, so they can move.
+// Calico, as in Red Dot Rescue: tortoiseshell (black, with orange and a little
+// brown) and white underneath, a black head with a white muzzle and chin that
+// sweep up one cheek and a crooked white stripe up that side of the nose to
+// between the eyes, running down the throat to a white chest; a ringed tail
+// and a hot pink collar. The head is the one Tigger and Pieni have (cats.js).
+// Lying down, facing +z, about 0.5 long. The head, its eyelids, the tail and
+// the front paw nearest the card are parts of their own, so they can move.
 const CAT = { white: '#f4f0e8', orange: '#dd8740', black: '#2c2a31', brown: '#7c4a2a', eye: '#b8a64a', pink: '#ff2f9c' }
 const HEAD_AT = [0, 0.24, 0.032]
-const EYE = [0.047, 0.004, 0.0815]
+const HEAD_S = 0.232 // (cats.js makes heads 1 across)
+const EYE = EYES.at.map((v) => v * HEAD_S)
 // (a colour function is handed points from the middle of its own ball)
 function patches(x, y, z) {
   const n = Math.sin(x * 21 + 1.1) + Math.sin(z * 17 - 0.7) + 0.8 * Math.sin(y * 27 + x * 11 + z * 6)
-  return n > 0.55 ? CAT.orange : n < -0.45 ? CAT.black : n < -0.25 ? CAT.brown : CAT.white
+  return n > 0.3 ? CAT.orange : n > 0.05 ? CAT.brown : CAT.black
 }
-// white underneath and on the chest, patches on top
-const coat = (x, y, z) => (y < -0.02 || (z > 0.12 && y < 0.07) ? CAT.white : patches(x, y, z))
-const face = (x, y, z) => {
-  if (y < -0.07) return CAT.white // the throat
-  if (z > 0.03 && y < -0.012 + Math.max(0, x) * 0.5 && x > -0.035 && x < 0.1) return CAT.white // muzzle, up one cheek
-  if (z > 0.07 && y < 0.07 && x > -0.004 && x < 0.024 - y * 0.2) return CAT.white // the stripe beside the nose
-  return CAT.black
+// white along the belly and on the chest, tortoiseshell over the rest
+const coat = (x, y, z) => (y < -0.062 || (z > 0.13 && y < 0.04) ? CAT.white : patches(x, y, z))
+const MARKS = {
+  ear: CAT.black,
+  eye: CAT.eye,
+  tilt: 0.36,
+  head: (x, y, z) => {
+    if (y < -0.26 && z > -0.1) return CAT.white // the throat
+    if (z > 0.1 && y < -0.1 + Math.max(0, x - 0.03) * 0.42 && x > -0.2 && x < 0.33) return CAT.white // muzzle and chin, up one cheek
+    if (z > 0.22 && y < 0.12 && x > -0.012 + 0.025 * Math.sin(y * 26) && x < 0.125 - (y + 0.1) * 0.32) return CAT.white // the stripe
+    return CAT.black
+  },
 }
 function cyan(m) {
   const f = { flat: true, chip: 0.035 }
@@ -310,28 +319,18 @@ function cyan(m) {
   m.part('cyan-tail', [0.02, 0.05, -0.27], { cast: false }, () =>
     m.tube([[0, 0, -0.01], [0.11, -0.016, -0.04], [0.18, -0.018, 0.07], [0.176, -0.016, 0.19]], (t) => lerp(0.03, 0.022, t), { ...f, sides: 7, n: 12, c: (x, y, z) => (Math.sin(Math.atan2(z - 0.06, x - 0.05) * 9) > 0 ? CAT.orange : CAT.black) }),
   )
-  m.part('cyan-head', HEAD_AT, { cast: false }, () => {
-    m.ball([0.116, 0.098, 0.096], { ...f, chip: 0.03, detail: 2, c: face })
-    m.twice((side) => {
-      m.at([0.066, 0.06, 0.0], { rz: -0.42, rx: 0.06, ry: 0.2 }, () => {
-        m.cyl(0.045, 0, 0.082, { sides: 4, r: 0, flat: true, c: CAT.black, s: [1, 1, 0.62] })
-        m.cyl(0.026, 0, 0.056, { sides: 4, r: 0, flat: true, c: '#f6a6a6', s: [1, 1, 0.62], at: [0, 0.008, 0.0125] })
-      })
-      // round green-gold eyes, with tall pupils and a catchlight
-      m.at(EYE, { ry: 0.42 }, () => {
-        m.ball([0.019, 0.023, 0.009], { c: CAT.eye, gloss: 0.6, detail: 2 })
-        m.ball([0.0085, 0.019, 0.004], { at: [0, 0, 0.007], c: '#15100e', gloss: 0.9, detail: 1 })
-        m.ball([0.0058, 0.0066, 0.004], { at: [-0.006, 0.009, 0.0095], c: '#ffffff', glow: 0.15, detail: 1 })
-      })
-      m.ball([0.026, 0.019, 0.017], { at: [0.0185, -0.032, 0.085], c: CAT.white, detail: 1 })
-      m.ball([0.016, 0.0095, 0.005], { at: [0.074, -0.026, 0.0725], ry: 0.75, c: '#ffc2ba', detail: 1 })
-      for (const [y, lift] of [[-0.03, 0.03], [-0.04, -0.01]]) m.tube([[0.04, y, 0.092], [0.1, y + lift * 0.7, 0.085], [0.16, y + lift, 0.06]], (t) => lerp(0.0028, 0.0012, t), { c: '#ffffff', sides: 3, n: 4 })
-    })
-    m.ball([0.0115, 0.0085, 0.008], { at: [0, -0.0185, 0.1005], c: '#f08a8c', detail: 1, gloss: 0.4 })
-  })
+  m.part('cyan-head', HEAD_AT, { cast: false }, () => m.at([0, 0, 0], { s: HEAD_S }, () => catHead(m, MARKS)))
   // eyelids, to blink with: hidden while the eyes are open
   m.part('cyan-lids', [HEAD_AT[0], HEAD_AT[1] + EYE[1], HEAD_AT[2] + EYE[2]], { cast: false }, () =>
-    m.twice(() => m.at([EYE[0], 0, 0.001], { ry: 0.42 }, () => m.ball([0.0215, 0.025, 0.011], { c: CAT.black, detail: 2 }))),
+    m.twice(() =>
+      m.at([EYE[0], 0, 0.002], { ry: EYES.ry, rx: EYES.rx }, () => {
+        const [rx, ry, rz] = [0.0292, 0.0306, 0.0146]
+        m.ball([rx, ry, rz], { c: CAT.black, detail: 2 })
+        // a soft crease, curving down, so it reads as a shut eye
+        const on = (x, y) => [x, y, rz * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2 - (y / ry) ** 2)) + 0.0008]
+        m.tube([-0.023, -0.012, 0, 0.012, 0.023].map((x) => on(x, -0.002 - 0.008 * (1 - (x / 0.023) ** 2))), 0.0017, { c: '#8f8796', sides: 4, n: 10 })
+      }),
+    ),
   )
 }
 
