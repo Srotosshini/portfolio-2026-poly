@@ -43,7 +43,7 @@ export const GINGER = {
 
 // its middle is at 0, 0, 0
 // where the eyes are in a head (from its middle), for pupils added afterwards
-export const EYES = { at: [0.2, 0, 0.352], ry: 0.34, rx: -0.03 }
+export const EYES = { at: [0.2, 0.004, 0.352], ry: 0.34, rx: -0.03, r: [0.134, 0.141] } // (r: the eye's size, rim and all)
 
 export function head(m, coat, { pupils = true } = {}) {
   const f = { flat: true, chip: 0.025 }
@@ -53,7 +53,7 @@ export function head(m, coat, { pupils = true } = {}) {
     c: coat.head,
     // round cheeks, a small chin, a flat top
     warp: (x, y, z) => [
-      x * (1 + 0.1 * Math.exp(-(((y + 0.1) / 0.17) ** 2)) - 0.3 * smooth(-0.16, -0.42, y)),
+      x * (1 + 0.13 * Math.exp(-(((y + 0.1) / 0.17) ** 2)) - 0.3 * smooth(-0.16, -0.42, y)),
       y > 0.26 ? 0.26 + (y - 0.26) * 0.7 : y,
       z > 0.26 ? 0.26 + (z - 0.26) * 0.82 : z,
     ],
@@ -65,27 +65,29 @@ export function head(m, coat, { pupils = true } = {}) {
       m.lathe(ear(1), { ...f, sides: 10, c: coat.ear, s: [1, 1, 0.46], crease: 80 })
       m.lathe(ear(0.74), { ...f, chip: 0.015, sides: 10, c: PINK, s: [1, 1, 0.42], at: [0.002, 0.03, 0.05], crease: 80 })
     })
-    // eyes: big and round, dark pupils wide open, two catchlights each
+    // eyes: big and round, dark pupils wide open, two catchlights each (big
+    // eyes and big pupils are most of what makes a face cute)
     m.at(EYES.at, { ry: EYES.ry, rx: EYES.rx }, () => {
-      m.ball([0.122, 0.128, 0.034], { c: DARK, detail: 2 })
-      m.ball([0.108, 0.114, 0.041], { c: coat.eye, detail: 2, gloss: 0.5 })
+      m.ball([...EYES.r, 0.034], { c: DARK, detail: 2 })
+      m.ball([0.119, 0.126, 0.041], { c: coat.eye, detail: 2, gloss: 0.5 })
       // (pupils: false leaves them out, for a cat whose eyes move: the room adds them, see EYES)
-      if (pupils) m.ball([0.092, 0.1, 0.047], { at: [-0.004, -0.006, 0], c: '#140e0d', detail: 2, gloss: 0.9 })
-      m.ball([0.034, 0.038, 0.012], { at: [side * -0.024 - 0.012, 0.032, 0.046], c: '#ffffff', glow: 0.4, detail: 2 })
-      m.ball([0.016, 0.017, 0.007], { at: [side * 0.03 - 0.004, -0.04, 0.0475], c: '#ffffff', glow: 0.3, detail: 1 })
+      if (pupils) m.ball([0.104, 0.113, 0.047], { at: [-0.004, -0.007, 0], c: '#140e0d', detail: 2, gloss: 0.9 })
+      m.ball([0.041, 0.045, 0.012], { at: [side * -0.027 - 0.013, 0.037, 0.046], c: '#ffffff', glow: 0.4, detail: 2 })
+      m.ball([0.019, 0.02, 0.007], { at: [side * 0.034 - 0.004, -0.047, 0.0475], c: '#ffffff', glow: 0.3, detail: 1 })
       // a soft lash line along the top, flicking out at the corner
-      const top = [-0.1, -0.07, -0.035, 0, 0.035, 0.07, 0.1].map((x) => [x, 0.128 * Math.sqrt(Math.max(0, 1 - (x / 0.124) ** 2)) - 0.006, 0.03])
+      const top = [-0.11, -0.077, -0.038, 0, 0.038, 0.077, 0.11].map((x) => [x, 0.141 * Math.sqrt(Math.max(0, 1 - (x / 0.137) ** 2)) - 0.006, 0.03])
       m.tube(top, 0.008, { c: DARK, sides: 5, n: 14 })
-      m.tube([[side > 0 ? 0.098 : -0.098, 0.068, 0.03], [side > 0 ? 0.13 : -0.13, 0.1, 0.025]].map(([x, y, z]) => [Math.abs(x), y, z]), (t) => lerp(0.008, 0.003, t), { c: DARK, sides: 4, n: 3 })
+      m.tube([[side > 0 ? 0.108 : -0.108, 0.075, 0.03], [side > 0 ? 0.143 : -0.143, 0.11, 0.025]].map(([x, y, z]) => [Math.abs(x), y, z]), (t) => lerp(0.008, 0.003, t), { c: DARK, sides: 4, n: 3 })
     })
-    m.ball([0.118, 0.088, 0.085], { ...f, at: [0.076, -0.16, 0.345], c: WHITE, detail: 2 })
+    m.ball([0.112, 0.084, 0.085], { ...f, at: [0.074, -0.162, 0.345], c: WHITE, detail: 2 })
     m.tube([[0, -0.122, 0.43], [0.004, -0.17, 0.43], [0.045, -0.204, 0.424], [0.095, -0.19, 0.4], [0.125, -0.158, 0.385]], 0.0075, { c: '#a8706a', sides: 4, n: 10 })
-    m.ball([0.082, 0.05, 0.018], { at: [0.29, -0.13, 0.322], ry: 0.72, c: '#ffb2b6', detail: 2, glow: 0.08 })
+    // a rosy blush
+    m.ball([0.1, 0.058, 0.02], { at: [0.29, -0.148, 0.318], ry: 0.72, c: '#ffa3b5', detail: 2, glow: 0.12 })
     // whiskers
     for (const [y, z, lift] of [[-0.14, 0.4, 0.07], [-0.165, 0.4, -0.03], [-0.19, 0.39, -0.13]]) m.tube([[0.14, y, z], [0.36, y + lift * 0.7, z - 0.03], [0.6, y + lift, z - 0.12]], (t) => lerp(0.0075, 0.003, t), { c: '#ffffff', sides: 4, n: 5 })
   })
   m.ball([0.085, 0.055, 0.06], { ...f, at: [0, -0.245, 0.315], c: WHITE, detail: 2 })
-  m.ball([0.05, 0.034, 0.028], { at: [0, -0.098, 0.428], c: '#ee8f90', detail: 2, gloss: 0.4, warp: (x, y, z) => [x * (y < 0 ? 1 + y * 12 : 1), y, z] })
+  m.ball([0.044, 0.03, 0.028], { at: [0, -0.1, 0.428], c: '#ee8f90', detail: 2, gloss: 0.4, warp: (x, y, z) => [x * (y < 0 ? 1 + y * 12 : 1), y, z] })
 }
 
 // a paw at 0, 0, 0 with its toes towards +z
@@ -137,7 +139,7 @@ export function ginger(m, { pupils = true } = {}) {
     // the neck, white in front
     m.ball([0.43, 0.52, 0.4], { ...f, at: [-0.76, 0.74, 0.1], rz: 0.35, detail: 3, c: (x, y, z) => (x < -0.06 + y * 0.2 || (z > 0.16 && x < 0.12) ? WHITE : FUR) })
   })
-  m.part('ginger-head', [-0.95, 1.02, 0.18], { ry: -0.18, rz: 0.05, s: 1.1 }, () => m.at([0, 0.14, 0.1], {}, () => head(m, GINGER, { pupils })))
+  m.part('ginger-head', [-0.95, 1.02, 0.18], { ry: -0.18, rz: 0.05, s: 1.22 }, () => m.at([0, 0.14, 0.1], {}, () => head(m, GINGER, { pupils })))
   m.part('ginger-tail', [1.42, 0.12, 0.84], {}, () => tail(m, [[-0.34, 0.2, -0.82], [-0.04, 0.07, -0.5], [0.03, 0.0, -0.1], [0.03, -0.08, 0.15], [0.02, -0.42, 0.22], [-0.02, -0.85, 0.21], [0.07, -1.16, 0.22]], (t) => lerp(0.15, 0.095, t), GINGER))
 }
 

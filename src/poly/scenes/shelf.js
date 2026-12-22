@@ -746,8 +746,8 @@ export function play(built) {
     eye.position.set(side * EYES.at[0], 0.14 + EYES.at[1], 0.1 + EYES.at[2])
     eye.rotation.set(EYES.rx, side * EYES.ry, 0, 'YXZ')
     const p = new THREE.Mesh(pupilGeo, pupilMat)
-    p.scale.set(0.074, 0.084, 0.012)
-    p.position.z = 0.033
+    p.scale.set(0.085, 0.095, 0.012)
+    p.position.z = 0.034
     eye.add(p)
     gHead.add(eye)
     return p

@@ -628,27 +628,32 @@ function sleepingCat(m) {
     m.tube([[0.12, 0.02, -0.04], [0.14, 0.018, 0.04], [0.07, 0.016, 0.1], [-0.03, 0.016, 0.105], [-0.1, 0.02, 0.085]], (t) => lerp(0.02, 0.014, t), { ...f, sides: 6, n: 14 })
     for (const px of [-0.085, -0.045]) m.ball([0.024, 0.017, 0.03], { ...f, at: [px, 0.016, 0.07], detail: 1 })
   })
-  m.part('killua-head', [x - 0.095, y + 0.075, z + 0.035], { cast: false }, () => {
-    m.ball([0.068, 0.058, 0.062], { ...f, detail: 2 })
+  // (the head a size up from life: a big head is a cute one)
+  m.part('killua-head', [x - 0.095, y + 0.075, z + 0.035], { cast: false, s: 1.2 }, () => {
+    m.ball([0.068, 0.058, 0.062], { ...f, detail: 2, warp: (px, py, pz) => [px * (1 + 0.12 * Math.exp(-(((py + 0.015) / 0.025) ** 2))), py, pz] })
     m.ball([0.03, 0.022, 0.022], { ...f, c: '#3a3846', at: [0, -0.018, 0.05], detail: 1 })
-    m.ball([0.007, 0.005, 0.004], { at: [0, -0.008, 0.07], c: '#d98a9a', detail: 1 })
+    m.ball([0.0085, 0.006, 0.005], { at: [0, -0.008, 0.07], c: '#e898aa', detail: 1, gloss: 0.4 })
     for (const s of [-1, 1]) {
       m.at([s * 0.036, 0.04, -0.005], { rz: -s * 0.38 }, () => {
         m.cyl(0.028, 0, 0.05, { sides: 4, r: 0, flat: true, c: FUR, s: [1, 1, 0.62] })
         m.cyl(0.016, 0, 0.032, { sides: 4, r: 0, flat: true, c: '#b9798a', s: [1, 1, 0.62], at: [0, 0.006, 0.008] })
       })
-      // open eyes: gold, with a black slit
+      // open eyes: big and gold, round pupils, a catchlight
       m.at([s * 0.026, 0.006, 0.05], { ry: s * 0.38 }, () => {
-        m.ball([0.0135, 0.015, 0.008], { c: '#f2c14e', glow: 0.25, detail: 1 })
-        m.ball([0.0035, 0.012, 0.004], { at: [0, 0, 0.006], c: '#141218', detail: 1 })
+        m.ball([0.0155, 0.017, 0.008], { c: '#f2c14e', glow: 0.25, detail: 2 })
+        m.ball([0.009, 0.0115, 0.004], { at: [0, -0.001, 0.0062], c: '#141218', detail: 1 })
+        m.ball([0.0036, 0.004, 0.002], { at: [-s * 0.004, 0.005, 0.0095], c: '#ffffff', glow: 0.3, detail: 1 })
       })
+      // a little blush, pink on the black
+      m.ball([0.011, 0.0065, 0.004], { at: [s * 0.042, -0.016, 0.046], ry: s * 0.75, c: '#e58fa6', glow: 0.1, detail: 1 })
     }
   })
   // eyelids: black, over the eyes, with the closed line pale on them
-  m.part('killua-lids', [x - 0.095, y + 0.075, z + 0.035], { cast: false }, () => {
+  m.part('killua-lids', [x - 0.095, y + 0.075, z + 0.035], { cast: false, s: 1.2 }, () => {
     for (const s of [-1, 1]) m.at([s * 0.026, 0.006, 0.052], { ry: s * 0.38 }, () => {
-      m.ball([0.016, 0.0175, 0.01], { c: FUR, flat: true, detail: 1 })
-      m.box(0.022, 0.0028, 0.003, { mid: true, at: [0, -0.002, 0.009], rz: s * 0.12, c: '#8d89a8', r: 0 })
+      m.ball([0.0175, 0.019, 0.01], { c: FUR, flat: true, detail: 1 })
+      // the shut eye: a soft curve, down in the middle
+      m.tube([-0.012, -0.006, 0, 0.006, 0.012].map((px) => [px, -0.001 - 0.005 * (1 - (px / 0.012) ** 2), 0.0095 - 0.002 * (px / 0.012) ** 2]), 0.0013, { c: '#a19dbd', sides: 4, n: 8 })
     })
   })
 }

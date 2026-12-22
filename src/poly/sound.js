@@ -3,7 +3,7 @@
 // for the card, bells for the evening. Quiet till the first press or key (the
 // browser's rule), and the speaker button turns them off for good.
 let ctx = null, out = null, room = null, hiss = null
-let muted = localStorage.getItem('poly-sound') === 'off'
+let muted = globalThis.localStorage?.getItem('poly-sound') === 'off' // (there is none when the light is baked, in node)
 const VOLUME = 0.28
 
 function wake() {
@@ -35,7 +35,7 @@ function wake() {
   const h = hiss.getChannelData(0)
   for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1
 }
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true })
+for (const ev of ['pointerdown', 'keydown']) globalThis.addEventListener?.(ev, wake, { capture: true, passive: true })
 
 const live = () => ctx && !muted && ctx.state === 'running'
 const vary = (k = 0.06) => 1 + (Math.random() * 2 - 1) * k

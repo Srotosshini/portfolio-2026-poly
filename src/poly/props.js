@@ -7,6 +7,7 @@ export const HAND = '"Shelf Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS
 
 export { girl, shades } from './girl.js'
 export { ginger, pieni } from './cats.js'
+import { head as catHead, PIENI } from './cats.js'
 export { plush } from './plush.js'
 
 // a daisy, facing +z
@@ -19,7 +20,7 @@ export function daisy(m, r = 0.04, { petal = '#ffffff', eye = '#ffcf5c', n = 6, 
 }
 
 // -------------------------------------------------------------------- her cat
-// White, with a little brown patch on top of its head. Lying down, about 0.5 long.
+// Pieni, as a toy: white, with a tabby cap and a ringed tail. Lying down, about 0.5 long.
 
 export function cat(m, { fur = '#fffbf5', patch = '#8a6c57', rings = ['#3f3129', '#8a6d54'], look = 0 } = {}) {
   const f = { c: fur, flat: true, chip: 0.035 }
@@ -40,31 +41,8 @@ export function cat(m, { fur = '#fffbf5', patch = '#8a6c57', rings = ['#3f3129',
     m.tube([[0.076, 0, 0], [0, 0, 0.07], [-0.076, 0, 0], [0, 0, -0.07]], 0.0125, { closed: true, n: 20, sides: 6, c: '#4169d8' })
     m.ball(0.0185, { at: [0, -0.018, 0.076], c: '#ffc94f', gloss: 0.8, detail: 1 })
   })
-  // the head
-  m.part('cat-head', [0, 0.24, 0.032], { ry: look, cast: false }, () => {
-    const R = [0.116, 0.098, 0.096]
-    m.ball(R, {
-      flat: true,
-      chip: 0.03,
-      detail: 2,
-      c: (x, y, z) => (y > 0.066 && x > -0.052 && x < 0.05 && z > -0.045 ? patch : fur),
-    })
-    m.twice((side) => {
-      m.at([0.066, 0.06, 0.0], { rz: -0.42, rx: 0.06, ry: 0.2 }, () => {
-        m.cyl(0.045, 0, 0.082, { sides: 4, r: 0, flat: true, c: side > 0 ? fur : fur, s: [1, 1, 0.62] })
-        m.cyl(0.026, 0, 0.056, { sides: 4, r: 0, flat: true, c: '#f6a6a6', s: [1, 1, 0.62], at: [0, 0.008, 0.0125] })
-      })
-      // eyes
-      m.at([0.047, 0.004, 0.0815], { ry: 0.42 }, () => {
-        m.ball([0.0165, 0.0215, 0.009], { c: '#1c1513', gloss: 0.85 })
-        m.ball([0.0062, 0.0072, 0.004], { at: [-0.005, 0.0085, 0.007], c: '#ffffff', glow: 0.12, detail: 1 })
-        m.ball([0.0032, 0.004, 0.003], { at: [0.005, -0.008, 0.0075], c: '#ffffff', glow: 0.1, detail: 1 })
-      })
-      m.ball([0.026, 0.019, 0.017], { at: [0.0185, -0.032, 0.085], c: '#ffffff', detail: 1, flat: false })
-      m.ball([0.016, 0.0095, 0.005], { at: [0.074, -0.026, 0.0725], ry: 0.75, c: '#ffc2ba', detail: 1 })
-    })
-    m.ball([0.0115, 0.0085, 0.008], { at: [0, -0.0185, 0.1005], c: '#f08a8c', detail: 1, gloss: 0.4 })
-  })
+  // the head: Pieni's own (cats.js), at the size of a toy, and big for the body, to be cute
+  m.part('cat-head', [0, 0.24, 0.032], { ry: look, cast: false }, () => m.at([0, 0, 0], { s: 0.26 }, () => catHead(m, PIENI)))
   return ground
 }
 

@@ -275,7 +275,7 @@ function binder(m) {
 // the front paw nearest the card are parts of their own, so they can move.
 const CAT = { white: '#f4f0e8', orange: '#dd8740', black: '#2c2a31', brown: '#7c4a2a', eye: '#b8a64a', pink: '#ff2f9c' }
 const HEAD_AT = [0, 0.24, 0.032]
-const HEAD_S = 0.232 // (cats.js makes heads 1 across)
+const HEAD_S = 0.25 // (cats.js makes heads 1 across; a big head is a cute one)
 const EYE = EYES.at.map((v) => v * HEAD_S)
 // (a colour function is handed points from the middle of its own ball)
 function patches(x, y, z) {
@@ -324,11 +324,12 @@ function cyan(m) {
   m.part('cyan-lids', [HEAD_AT[0], HEAD_AT[1] + EYE[1], HEAD_AT[2] + EYE[2]], { cast: false }, () =>
     m.twice(() =>
       m.at([EYE[0], 0, 0.002], { ry: EYES.ry, rx: EYES.rx }, () => {
-        const [rx, ry, rz] = [0.0292, 0.0306, 0.0146]
+        const [rx, ry, rz] = [EYES.r[0] * HEAD_S * 1.03, EYES.r[1] * HEAD_S * 1.03, 0.063 * HEAD_S]
         m.ball([rx, ry, rz], { c: CAT.black, detail: 2 })
         // a soft crease, curving down, so it reads as a shut eye
         const on = (x, y) => [x, y, rz * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2 - (y / ry) ** 2)) + 0.0008]
-        m.tube([-0.023, -0.012, 0, 0.012, 0.023].map((x) => on(x, -0.002 - 0.008 * (1 - (x / 0.023) ** 2))), 0.0017, { c: '#8f8796', sides: 4, n: 10 })
+        const e = rx * 0.78
+        m.tube([-e, -e / 2, 0, e / 2, e].map((x) => on(x, -0.002 - 0.008 * (1 - (x / e) ** 2))), 0.0017, { c: '#8f8796', sides: 4, n: 10 })
       }),
     ),
   )
