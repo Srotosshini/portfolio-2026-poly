@@ -605,15 +605,19 @@ function pennant(m, text, felt, ink) {
     g.fillRect(0, 0, w, h)
     g.fillStyle = ink
     g.globalAlpha = 0.95
+    // the school's torch, on a patch at the wide end
+    const S = h * 0.5
+    torch(g, w * 0.085, h * 0.25, S, ink, felt)
+    g.fillStyle = ink
     // smaller and smaller, like the pennant itself
     g.textBaseline = 'middle'
     const letters = [...text].map((ch, i) => {
-      const size = h * lerp(0.36, 0.17, i / (text.length - 1))
+      const size = h * lerp(0.3, 0.15, i / (text.length - 1))
       g.font = `700 ${size}px ${HAND}`
       return { ch, size, wide: g.measureText(ch).width * 0.97 }
     })
-    const fit = Math.min(1, (w * 0.7) / letters.reduce((s, l) => s + l.wide, 0))
-    let at = w * 0.1
+    const fit = Math.min(1, (w * 0.56) / letters.reduce((s, l) => s + l.wide, 0))
+    let at = w * 0.085 + S + w * 0.03
     for (const l of letters) {
       g.font = `700 ${l.size * fit}px ${HAND}`
       g.fillText(l.ch, at, h * 0.52)
@@ -626,6 +630,61 @@ function pennant(m, text, felt, ink) {
   const wave = (x, y, z) => [x, y, z + 0.012 * Math.sin(x * 13) * smooth(0, 0.2, x) + 0.006]
   m.extrude(soften([[0, -0.1], [0.46, -0.004], [0.46, 0.004], [0, 0.1]], 0.008, 2), 0.007, { c: '#ffffff', uv, bounce: felt, r: 0.002, seg: 1, warp: wave })
   m.box(0.022, 0.23, 0.018, { mid: true, at: [-0.008, 0, 0.01], c: C.butter, r: 0.006 })
+}
+
+// The NYU torch, in a square patch with a stitched edge: a flame, a cup, and a
+// handle that tapers to a knob, in the felt's colour on the ink's.
+function torch(g, x, y, S, patch, flame) {
+  g.save()
+  g.globalAlpha = 1
+  g.fillStyle = patch
+  g.beginPath()
+  g.roundRect(x, y, S, S, S * 0.06)
+  g.fill()
+  g.strokeStyle = flame
+  g.lineWidth = S * 0.025
+  g.setLineDash([S * 0.06, S * 0.045])
+  g.beginPath()
+  g.roundRect(x + S * 0.06, y + S * 0.06, S * 0.88, S * 0.88, S * 0.04)
+  g.stroke()
+  g.setLineDash([])
+  const cx = x + S / 2, top = y + S * 0.1
+  g.fillStyle = flame
+  // (a touch bigger than drawn below, so it reads from across the room)
+  g.translate(cx, y + S * 0.5)
+  g.scale(1.1, 1.06)
+  g.translate(-cx, -(y + S * 0.5))
+  // the flame, leaning a little, with a tongue curling off it
+  g.beginPath()
+  g.moveTo(cx + S * 0.02, top)
+  g.bezierCurveTo(cx + S * 0.2, top + S * 0.12, cx + S * 0.15, top + S * 0.27, cx, top + S * 0.29)
+  g.bezierCurveTo(cx - S * 0.15, top + S * 0.27, cx - S * 0.13, top + S * 0.12, cx - S * 0.03, top + S * 0.05)
+  g.quadraticCurveTo(cx - S * 0.02, top + S * 0.13, cx + S * 0.03, top + S * 0.15)
+  g.quadraticCurveTo(cx - S * 0.03, top + S * 0.07, cx + S * 0.02, top)
+  g.fill()
+  // the cup
+  g.beginPath()
+  g.moveTo(cx - S * 0.15, top + S * 0.32)
+  g.lineTo(cx + S * 0.15, top + S * 0.32)
+  g.lineTo(cx + S * 0.09, top + S * 0.41)
+  g.lineTo(cx - S * 0.09, top + S * 0.41)
+  g.closePath()
+  g.fill()
+  // the handle, with two bands
+  g.beginPath()
+  g.moveTo(cx - S * 0.08, top + S * 0.43)
+  g.lineTo(cx + S * 0.08, top + S * 0.43)
+  g.lineTo(cx + S * 0.045, top + S * 0.7)
+  g.lineTo(cx - S * 0.045, top + S * 0.7)
+  g.closePath()
+  g.fill()
+  g.fillStyle = patch
+  for (const k of [0.52, 0.6]) g.fillRect(cx - S * 0.09, top + S * k, S * 0.18, S * 0.022)
+  g.fillStyle = flame
+  g.beginPath()
+  g.arc(cx, top + S * 0.72, S * 0.05, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
 }
 
 function wallNote(m) {
